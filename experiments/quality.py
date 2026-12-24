@@ -5,11 +5,12 @@
     python experiments/quality.py known-item --lucene-python ... --lucene-index ...
 
 prepare     nạp 60 truy vấn trong queries/topics.txt vào kho, ghi kết quả của Lucene ra queries/lucene_run.json
-            và chép vào thư mục runs của kho, để danh sách gán nhãn gộp cả tài liệu do Lucene tìm được. Sau đó hai
-            người mở trang Đánh giá, mỗi người tự gán nhãn mà không xem nhãn của nhau, rồi tải bảng nhãn về
-            queries/judgments.csv. Đề tài cần ít nhất 50 truy vấn; được bỏ những truy vấn thấy không rõ nghĩa.
-report      tính lại kappa, Precision@10, MAP, nDCG@10 từ judgments.csv, và hiệu nDCG@10 so với Lucene kèm
-            khoảng tin cậy 95% (lấy mẫu lại theo truy vấn). Không cần cài Lucene.
+            và chép vào thư mục runs của kho, để danh sách gán nhãn gộp cả tài liệu do Lucene tìm được. Số nhãn cần
+            gán được ghi ra results/pool.json. Sau đó hai người mở trang Đánh giá, mỗi người tự gán nhãn mà không
+            xem nhãn của nhau, rồi tải bảng nhãn về thư mục queries. Đề tài cần ít nhất 50 truy vấn; được bỏ những
+            truy vấn thấy không rõ nghĩa.
+report      tính lại kappa, Precision@10, MAP, nDCG@10 từ mọi tệp queries/*judgments*.csv, và hiệu nDCG@10 so với
+            Lucene kèm khoảng tin cậy 95% (lấy mẫu lại theo truy vấn). Không cần cài Lucene.
 known-item  phép thử không cần người gán nhãn: truy vấn được tạo từ một bài, đáp án là chính bài đó. Đây là số
             liệu bổ trợ, không thay cho nhãn của người.
 """
@@ -26,7 +27,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
-from common import CORPUS, QUERIES, SEED, add_lucene_options, ask_lucene, open_engine, save
+from common import CORPUS, QUERIES, SEED, add_lucene_options, ask_lucene, open_engine, save, summary
 from title_bonus import KINDS, make_cases
 
 from visearch.core.engine import Options
@@ -36,7 +37,7 @@ from visearch.service.store import Store
 
 LUCENE = "Lucene BM25"
 OURS = "ViSearch BM25"
-JUDGMENTS = QUERIES / "judgments.csv"
+JUDGMENTS = "*judgments*.csv"
 LUCENE_RUN = QUERIES / "lucene_run.json"
 RESAMPLES = 10_000
 
@@ -65,6 +66,7 @@ def prepare(args: argparse.Namespace) -> None:
     sizes = [len(evaluation.pool(query, runs.values())) for query, _ in topics]
     print(f"Đã nạp {len(topics)} truy vấn. Mỗi người cần gán {sum(sizes)} nhãn, "
           f"trung bình {np.mean(sizes):.1f} tài liệu mỗi truy vấn (nhiều nhất {max(sizes)}).")  # fmt: skip
+    save("pool", {"topics": len(topics), "judgments_per_person": sum(sizes), "docs_per_topic": summary(sizes)})
 
 
 def share_lucene_run() -> Path:
@@ -75,16 +77,28 @@ def share_lucene_run() -> Path:
 
 
 def report(_: argparse.Namespace) -> None:
-    if not JUDGMENTS.exists():
-        raise SystemExit(f"Chưa có {JUDGMENTS}. Hãy gán nhãn trên trang Đánh giá rồi tải bảng nhãn về đó.")
-    topics = [{"id": i, "query": query} for i, (query, _) in enumerate(read_topics())]
-    number = {topic["query"]: topic["id"] for topic in topics}
-    with JUDGMENTS.open(encoding="utf-8-sig", newline="") as file:
-        judgments = [
-            {"topic_id": number[query], "doc_id": int(row["doc_id"]), "grade": int(row["grade"]),
-             "annotator": evaluation.from_cell(row["annotator"])}
-            for row in csv.DictReader(file) if (query := evaluation.from_cell(row["query"])) in number
-        ]  # fmt: skip
+    files = sorted(QUERIES.glob(JUDGMENTS))
+    if not files:
+        raise SystemExit(
+            f"Chưa có tệp {QUERIES / JUDGMENTS}. Hãy gán nhãn trên trang Đánh giá rồi tải bảng nhãn về đó."
+        )
+    number = {query: i for i, (query, _) in enumerate(read_topics())}
+    topics = [{"id": i, "query": query} for query, i in number.items()]
+    grades: dict[tuple[int, int, str], int] = {}  # hai tệp có thể cùng chứa một nhãn, nhưng không được trái nhau
+    for path in files:
+        with path.open(encoding="utf-8-sig", newline="") as file:
+            rows = list(csv.DictReader(file))
+        for row in rows:
+            query, annotator = evaluation.from_cell(row["query"]), evaluation.from_cell(row["annotator"])
+            if query not in number:
+                continue
+            key, grade = (number[query], int(row["doc_id"]), annotator), int(row["grade"])
+            if grades.setdefault(key, grade) != grade:
+                raise SystemExit(f"{path.name}: nhãn của {annotator} cho “{query}” trái với tệp đọc trước.")
+    judgments = [
+        {"topic_id": topic, "doc_id": doc, "annotator": annotator, "grade": grade}
+        for (topic, doc, annotator), grade in grades.items()
+    ]
     runs = evaluation.systems(open_engine(), share_lucene_run())
     result = evaluation.evaluate_systems(topics, judgments, runs, 10)
     for row in result["systems"]:

@@ -106,29 +106,6 @@ def densities() -> None:
     write(fig, "mat-do")
 
 
-def compression() -> None:
-    # Danh sách dưới 10 phần tử chỉ có trong bảng của báo cáo: phần đầu tệp của Roaring lấn át mọi cột khác.
-    rows = [row for row in load("lists")["compression"]["groups"] if row["from"] >= 10]
-    fig, ax = figure(2.7)
-    places = np.arange(len(rows))
-    for shift, (name, key, color) in enumerate(
-        (("Elias–Fano", "elias_fano", BLUE), ("VByte", "vbyte", ORANGE), ("Roaring", "roaring", GREEN))
-    ):
-        values = [row["bits_per_posting"][key] for row in rows]
-        bars = ax.bar(places + (shift - 1) * 0.27, values, 0.25, color=color, label=name)
-        ax.bar_label(bars, [f"{value:.1f}".replace(".", ",") for value in values], padding=2, color=INK, fontsize=8)
-    for place, row in zip(places, rows, strict=True):
-        floor = row["bits_per_posting"]["entropy"]
-        ax.plot([place - 0.41, place + 0.41], [floor, floor], color=INK, linewidth=1.2,
-                label="cận dưới ⌈log₂ C(u, n)⌉ / n" if place == 0 else None)  # fmt: skip
-    ax.set(ylabel="bit mỗi phần tử", xlabel="số tài liệu chứa từ (df)")
-    names = [f"{number(row['from'])} đến {number(row['to'])}" for row in rows[:-1]]
-    ax.set_xticks(places, [*names, f"từ {number(rows[-1]['from'])} trở lên"])
-    ax.grid(axis="x", visible=False)
-    ax.legend(ncols=4, loc="lower center", bbox_to_anchor=(0.5, 1), handlelength=1.2, columnspacing=1.4)
-    write(fig, "nen")
-
-
 def latencies() -> None:
     rows = load("latency")["library"]
     fig, ax = figure(2.8)
@@ -142,12 +119,10 @@ def latencies() -> None:
         ax.step(times, share, where="post", color=color, label=name)
         here = int(at * times.size)
         ax.annotate(name, (times[here], share[here]), xytext=(9, -3), textcoords="offset points", color=INK)
-    for limit, name in ((10, "mức cho phép của Boole"), (30, "của xếp hạng")):
+    for limit, name in ((10, "yêu cầu\nBoole"), (30, "yêu cầu\nxếp hạng")):
         ax.axvline(limit, color=QUIET, linewidth=1, linestyle=(0, (3, 3)))
-        ax.annotate(
-            name, (limit, 0.02), xytext=(-4, 0), textcoords="offset points", rotation=90, ha="right", color=QUIET
-        )
-    log_axis(ax.xaxis, [0.01, 0.1, 1, 10, 30, 100])
+        ax.annotate(name, (limit, 0.03), xytext=(4, 0), textcoords="offset points", color=QUIET)
+    log_axis(ax.xaxis, [0.1, 1, 10, 30, 100])
     ax.yaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{100 * value:.0f}%"))
     ax.set_ylim(0, 1.02)
     write(fig, "do-tre")
@@ -193,7 +168,6 @@ def write(fig: Any, name: str) -> None:
 FIGURES: tuple[tuple[str, Callable[[], None]], ...] = (
     ("lists", intersections),
     ("lists", densities),
-    ("lists", compression),
     ("latency", latencies),
     ("lucene", versus_lucene),
     ("updates", growth),

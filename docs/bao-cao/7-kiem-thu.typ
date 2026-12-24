@@ -81,11 +81,13 @@ Sau khi bản đầu hoàn thành, bốn lượt rà soát độc lập được
 - _Đúng nhưng dễ vỡ._ Một chuỗi liền dài 60 000 ký tự trong tệp tải lên làm cây BK tính khoảng cách mất 25 giây; hết đĩa đúng lúc ghi thì lần lưu sau coi tệp dở là tệp tốt.
 - _Sai lặng lẽ._ Ngoặc kép cong do Word tự đổi không được hiểu là cụm từ, và người dùng không được báo.
 
-Mỗi phát hiện được sửa kèm một ca kiểm thử trượt trên mã cũ và đạt trên mã mới, rồi được một người khác kiểm lại. Các con số ở mục này đo trên phiên bản trước khi sửa và được chép lại từ `docs/nhat-ky.md`; mã đã nộp không còn những lỗi đó nên không đo lại được.
+Mỗi phát hiện được sửa kèm một ca kiểm thử trượt trên mã cũ và đạt trên mã mới, rồi được một lượt kiểm tra khác chạy lại. Các con số ở mục này đo trên phiên bản trước khi sửa và được chép lại từ `docs/nhat-ky.md`; mã đã nộp không còn những lỗi đó nên không đo lại được.
 
 == Hình thức hóa bằng Lean 4 <lean>
 
-Ba phần then chốt được viết lại và chứng minh bằng Lean 4 @lean4 trong thư mục `lean/`, khoảng 1100 dòng, không dùng thư viện ngoài và không có `sorry`.
+Ba phần then chốt được viết lại và chứng minh bằng Lean 4 @lean4 trong thư mục `lean/`, khoảng 1100 dòng, không dùng thư viện ngoài và không có `sorry` (@bang-lean).
+
+Tập lệnh `lean/check.py` dựng lại mọi chứng minh rồi hỏi Lean xem từng định lý dựa trên tiên đề nào; chỉ ba tiên đề chuẩn của Lean được chấp nhận, nên một chỗ `sorry` không thể lọt qua. Chứng minh đúng về một mô hình sai thì vô nghĩa, nên `lean/compare.py` còn đưa cùng dữ liệu ngẫu nhiên vào mô hình Lean và mã Python: 5000 cặp dãy, 6000 truy vấn trên chỉ mục thật có xóa tài liệu, 1200 lượt tìm trên cây BK. Hai bên trả lời giống nhau ở mọi ca.
 
 #figure(
   caption: [Các định lý chính đã được Lean kiểm tra.],
@@ -100,7 +102,5 @@ Ba phần then chốt được viết lại và chứng minh bằng Lean 4 @lean
     [`BKTree.search_build`], [Định lý 6.2], [Tìm trên cây dựng bằng cách chèn dần trả về đúng các từ cách $q$ không quá $r$, với mọi metric nhận giá trị tự nhiên],
   ),
 ) <bang-lean>
-
-Tập lệnh `lean/check.py` dựng lại mọi chứng minh rồi hỏi Lean xem từng định lý dựa trên tiên đề nào; chỉ ba tiên đề chuẩn của Lean được chấp nhận, nên một chỗ `sorry` không thể lọt qua. Chứng minh đúng về một mô hình sai thì vô nghĩa, nên `lean/compare.py` còn đưa cùng dữ liệu ngẫu nhiên vào mô hình Lean và mã Python: 5000 cặp dãy, 6000 truy vấn trên chỉ mục thật có xóa tài liệu, 1200 lượt tìm trên cây BK. Hai bên trả lời giống nhau ở mọi ca.
 
 *Giới hạn.* Lean chứng minh trên danh sách số nguyên của Lean, không phải trên mảng NumPy hay mã máy. Phép AND và OR trong mô hình có hai vế, còn mã Python gộp nhiều vế. Giao nhảy, xâu bit, tìm trên dữ liệu nén và WAND chỉ có chứng minh trên giấy cùng kiểm thử. Định lý về cây BK nhận ba tiên đề metric làm giả thiết; việc khoảng cách Levenshtein có trọng số thỏa chúng là Định lý 6.1, chứng minh trên giấy.

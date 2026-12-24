@@ -60,8 +60,9 @@ Lần đầu khởi động mất chừng nửa phút. Trình duyệt tự mở 
 - *Hai máy rời nhau*: chép nguyên thư mục `data/viwiki` sang máy kia. Mỗi người tải bảng nhãn của mình về rồi đặt chung một chỗ
   (bước 5). Số hiệu tài liệu của hai bản giống nhau nên ghép được.
 
-**5. Tải nhãn.** Trang Đánh giá, nút **Tải bảng nhãn (CSV)**. Đặt tệp vào `experiments/queries/` với tên bắt đầu bằng
-`judgments`, ví dụ `judgments.csv`, hoặc `judgments-an.csv` và `judgments-binh.csv` nếu có hai tệp.
+**5. Tải nhãn.** Trang Đánh giá, nút **Tải bảng nhãn (CSV)**. Đặt tệp `visearch-judgments.csv` vừa tải vào
+`experiments/queries/`. Có hai tệp thì đổi tên cho khác nhau, ví dụ `judgments-an.csv` và `judgments-binh.csv`; tập lệnh đọc
+mọi tệp CSV có chữ `judgments` trong tên.
 
 **6. Tính kết quả và dựng lại báo cáo.**
 

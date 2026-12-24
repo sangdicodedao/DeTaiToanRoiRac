@@ -80,12 +80,14 @@ def optimizer_gain(engine: SearchEngine, queries: list[str]) -> dict[str, Any]:
     assert all(np.array_equal(answers[as_written, text], answers[planned, text]) for text in queries)
     negated = np.array([" NOT " in f" {text.replace('(', ' ')}" for text in queries])
     groups = {"mọi truy vấn": np.ones_like(negated), "có NOT": negated, "không có NOT": ~negated}
+    slower = after > 1.1 * before
     rows: dict[str, dict[str, Any]] = {
         name: {
             "as_written_ms": summary(before[chosen]),
             "optimized_ms": summary(after[chosen]),
             "speedup": summary(before[chosen] / after[chosen]),
-            "slower_share": round(float(np.mean(after[chosen] > 1.1 * before[chosen])), 3),
+            "slower_share": round(float(np.mean(slower[chosen])), 3),
+            "slower_loss_ms": summary((after - before)[chosen & slower]),
         }
         for name, chosen in groups.items()
     }

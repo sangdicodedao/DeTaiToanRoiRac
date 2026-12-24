@@ -24,4 +24,4 @@ Một phòng ban, một lớp học hay một thư viện nhỏ thường có v�
 
 == Phạm vi
 
-Lõi (chỉ mục, thuật toán tập hợp, nén, xếp hạng, khoảng cách chuỗi) do nhóm tự cài. Thư viện ngoài chỉ dùng để đọc tệp, làm máy chủ và giao diện, và làm đối chứng khi đo (Lucene, Roaring). Ứng dụng phục vụ một kho trên một máy, không có đăng nhập và phân quyền, không quét ảnh thành chữ. Phần mở rộng tùy chọn của đề tài (tìm theo vectơ, chỉ mục FM) chưa làm.
+Lõi (chỉ mục, thuật toán tập hợp, nén, xếp hạng, khoảng cách chuỗi) được cài từ đầu, không dùng thư viện tìm kiếm nào. Thư viện ngoài chỉ dùng để đọc tệp, làm máy chủ và giao diện, và làm đối chứng khi đo (Lucene, Roaring). Ứng dụng phục vụ một kho trên một máy, không có đăng nhập và phân quyền, không quét ảnh thành chữ. Phần mở rộng tùy chọn của đề tài (tìm theo vectơ, chỉ mục FM) chưa làm.

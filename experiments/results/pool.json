@@ -1,0 +1,24 @@
+{
+ "measured_at": "2026-12-24T20:20",
+ "machine": {
+  "cpu": "11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz",
+  "ram_gb": 31.7,
+  "os": "Windows-10-10.0.19045-SP0",
+  "python": "3.13.14",
+  "numpy": "2.5.5",
+  "numba": "0.68.1",
+  "llvmlite": "0.50.0",
+  "pyroaring": "1.2.0"
+ },
+ "topics": 60,
+ "judgments_per_person": 1179,
+ "docs_per_topic": {
+  "n": 60,
+  "median": 19.0,
+  "q1": 19.0,
+  "q3": 20.0,
+  "p95": 23.05,
+  "max": 29.0,
+  "mean": 19.65
+ }
+}

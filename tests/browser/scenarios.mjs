@@ -92,6 +92,22 @@ export async function manyFilesGoInBatches(open) {
   await page.until(() => document.querySelector(".reports").innerText.includes("Đã thêm 51 tài liệu"));
 }
 
+/** Rớt mạng sau lượt đầu: 50 tệp đã tới nơi vẫn được tính, và trang nói rõ còn bao nhiêu tệp chưa nạp. */
+export async function aLostConnectionCountsTheFilesLeft(open) {
+  const page = await open("#/tai-lieu");
+  const first = await page.hold("POST");
+  await give(page, Object.fromEntries(Array.from({ length: 53 }, (_, i) => [`Vé đò ${i}.txt`, `Chuyến đò thứ ${i}.`])));
+  await first.caught;
+  first.release();
+  const second = await page.hold("POST");
+  await second.caught;
+  await page.offline(true);
+  await second.release();
+  assert.match(await page.until(() => document.querySelector("[role=alert]")?.innerText), /Còn 3 tệp chưa nạp/);
+  assert.match(await page.text(".reports"), /Đã thêm 50 tài liệu/);
+  page.errors.length = 0; // trình duyệt có ghi lại lượt gọi hỏng
+}
+
 /** Xóa một tài liệu: hộp hỏi lại nêu đúng tên, lúc chờ thì ghi là đang xóa, xong thì báo cho tới khi lật trang. */
 export async function deletingIsReportedUntilThePageTurns(open) {
   const page = await open("#/tai-lieu");

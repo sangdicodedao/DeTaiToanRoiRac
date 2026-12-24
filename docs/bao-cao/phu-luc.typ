@@ -33,7 +33,7 @@ Cần Python 3.12 trở lên và khoảng 3 GB đĩa trống.
 python run.py                                        # mở ứng dụng với kho trống
 pip install -r requirements-dev.txt -c constraints.txt
 pytest -n auto                                       # toàn bộ kiểm thử
-python experiments/run_all.py                        # tải dữ liệu, chạy E1–E12, vẽ hình
+python experiments/run_all.py                        # tải dữ liệu, chạy E1–E13, vẽ hình
 python experiments/run_all.py --only lucene known_item --lucene-python … --lucene-index …
 python lean/check.py                                 # dựng lại chứng minh Lean
 python lean/compare.py                               # so mô hình Lean với mã Python

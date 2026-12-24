@@ -50,7 +50,11 @@ Mỗi thuật toán của lõi được phát biểu và chứng minh: giao, h�
     [Thời gian so với Lucene (Pyserini)], [không quá 5 lần], [#so(lu.slower_than_pyserini) lần],
     [Dung lượng chỉ mục so với Lucene], [không quá 1,5 lần], [#so(lu.size_ratio) lần],
     [Bit mỗi phần tử: Elias–Fano, VByte, Roaring], [báo cáo], [#so(ds.compression.all.bits_per_posting.elias_fano)\; #so(ds.compression.all.bits_per_posting.vbyte)\; #so(ds.compression.all.bits_per_posting.roaring)],
-    [nDCG\@10 trên truy vấn có nhãn của người], [kém Lucene không quá 0,02], [chưa có nhãn],
+    [nDCG\@10 trên truy vấn có nhãn của người], [kém Lucene không quá 0,02],
+    if co-nhan {
+      let hieu = ket-qua("quality").ndcg_minus_lucene.mean
+      [#if hieu >= 0 [hơn] else [kém] #so(calc.abs(hieu), le: 3)]
+    } else [chưa có nhãn của người],
   ),
 )
 

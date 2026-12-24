@@ -104,6 +104,8 @@ def wrong_letter(word: str, rng: random.Random) -> str:
 
 
 def swapped_letters(word: str, rng: random.Random) -> str:
+    if len(word) < 2:
+        return word
     at = rng.randrange(len(word) - 1)
     return word[:at] + word[at + 1] + word[at] + word[at + 2 :]
 

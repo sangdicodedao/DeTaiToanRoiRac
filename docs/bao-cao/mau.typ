@@ -6,6 +6,8 @@
 // Mọi con số đo được trong báo cáo đọc thẳng từ experiments/results, không chép tay.
 
 #let ket-qua(ten) = json(goc + "experiments/results/" + ten + ".json")
+/// Hai người đã gán nhãn xong chưa. Do docs/build.py báo, vì Typst không hỏi được một tệp có tồn tại hay không.
+#let co-nhan = "co-nhan" in sys.inputs
 
 /// Viết số kiểu Việt Nam: dấu phẩy thập phân, khoảng trắng giữa các nhóm ba chữ số.
 #let so(x, le: auto) = {

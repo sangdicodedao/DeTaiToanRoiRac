@@ -1,0 +1,100 @@
+{
+ "measured_at": "2026-12-24T20:00",
+ "machine": {
+  "cpu": "11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz",
+  "ram_gb": 31.7,
+  "os": "Windows-10-10.0.19045-SP0",
+  "python": "3.13.14",
+  "numpy": "2.5.5",
+  "numba": "0.68.1",
+  "llvmlite": "0.50.0",
+  "pyroaring": "1.2.0"
+ },
+ "queries": 1500,
+ "rows": [
+  {
+   "typed": "đủ dấu",
+   "feature": "BM25 thay cho TF-IDF",
+   "off": {
+    "found10": 0.2187,
+    "mrr10": 0.1158
+   },
+   "on": {
+    "found10": 0.9233,
+    "mrr10": 0.8339
+   }
+  },
+  {
+   "typed": "đủ dấu",
+   "feature": "cộng điểm khi tên bài khớp",
+   "off": {
+    "found10": 0.9007,
+    "mrr10": 0.7765
+   },
+   "on": {
+    "found10": 0.9233,
+    "mrr10": 0.8339
+   }
+  },
+  {
+   "typed": "đủ dấu",
+   "feature": "chịu lỗi gõ, sai 1 chữ",
+   "off": {
+    "found10": 0.9233,
+    "mrr10": 0.8339
+   },
+   "on": {
+    "found10": 0.8827,
+    "mrr10": 0.7728
+   }
+  },
+  {
+   "typed": "không dấu",
+   "feature": "tìm cả từ có dấu",
+   "off": {
+    "found10": 0.5573,
+    "mrr10": 0.4743
+   },
+   "on": {
+    "found10": 0.886,
+    "mrr10": 0.7839
+   }
+  },
+  {
+   "typed": "sai một chữ",
+   "feature": "chịu lỗi gõ, sai 1 chữ",
+   "off": {
+    "found10": 0.698,
+    "mrr10": 0.5284
+   },
+   "on": {
+    "found10": 0.788,
+    "mrr10": 0.6689
+   }
+  },
+  {
+   "typed": "sai một chữ",
+   "feature": "theo câu gợi ý",
+   "off": {
+    "found10": 0.698,
+    "mrr10": 0.5284
+   },
+   "on": {
+    "found10": 0.804,
+    "mrr10": 0.6718
+   }
+  },
+  {
+   "typed": "quên bật bộ gõ",
+   "feature": "theo câu gợi ý",
+   "off": {
+    "found10": 0.578,
+    "mrr10": 0.4901
+   },
+   "on": {
+    "found10": 0.9,
+    "mrr10": 0.8016
+   }
+  }
+ ]
+}

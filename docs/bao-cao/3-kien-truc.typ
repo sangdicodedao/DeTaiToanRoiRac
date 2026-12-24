@@ -4,8 +4,9 @@
 
 == Ba lớp
 
+Mã nguồn chia ba lớp (@hinh-kien-truc). Lõi là một thư viện độc lập: nhận số hiệu và văn bản, trả về danh sách số hiệu có điểm; không biết tới tệp PDF, cơ sở dữ liệu hay web. Nhờ vậy lõi được kiểm thử, đo tốc độ và đối chiếu với Lucene mà không cần chạy máy chủ. Dịch vụ nối lõi với thế giới bên ngoài. Giao diện chỉ nói chuyện với dịch vụ qua REST, nên có thể thay bằng một chương trình khác. Một kiểm thử tự động bảo đảm không tệp nào trong lõi nhập gì từ hai lớp trên hoặc từ thư viện ngoài NumPy và Numba.
+
 #figure(
-  placement: auto,
   caption: [Ba lớp của ViSearch. Mũi tên chỉ chiều gọi; lớp dưới không biết gì về lớp trên.],
   khung(
     440, 186,
@@ -19,8 +20,6 @@
     nhan(254, 40, [HTTP, JSON]), nhan(255, 93, [lời gọi hàm]),
   ),
 ) <hinh-kien-truc>
-
-Mã nguồn chia ba lớp (@hinh-kien-truc). Lõi là một thư viện độc lập: nhận số hiệu và văn bản, trả về danh sách số hiệu có điểm; không biết tới tệp PDF, cơ sở dữ liệu hay web. Nhờ vậy lõi được kiểm thử, đo tốc độ và đối chiếu với Lucene mà không cần chạy máy chủ. Dịch vụ nối lõi với thế giới bên ngoài. Giao diện chỉ nói chuyện với dịch vụ qua REST, nên có thể thay bằng một chương trình khác. Một kiểm thử tự động bảo đảm không tệp nào trong lõi nhập gì từ hai lớp trên hoặc từ thư viện ngoài NumPy và Numba.
 
 == Một lượt tìm
 
@@ -42,4 +41,4 @@ Chỉ một luồng được ghi tại một thời điểm, và một khóa ở
 
 == Vì sao Python với Numba
 
-Đề tài gợi ý lõi bằng Rust hoặc C++. Nhóm chọn viết các vòng lặp nóng bằng một tập con của Python rồi để Numba @numba dịch thẳng ra mã máy, vì ba lý do. Người dùng cài bằng `pip` mà không cần trình biên dịch. Cùng một mã nguồn chạy được ở hai chế độ: mã máy khi sử dụng, và Python thường khi đo độ phủ và kiểm thử đột biến, nên thứ được kiểm thử đúng là thứ được chạy. Và tốc độ đủ đạt yêu cầu, như E6 và E8 cho thấy. Cái giá là lần chạy đầu tiên phải chờ biên dịch chừng nửa phút, sau đó mã máy được lưu lại.
+Đề tài gợi ý lõi bằng Rust hoặc C++. Nhóm chọn viết các vòng lặp nóng bằng một tập con của Python rồi để Numba @numba dịch thẳng ra mã máy, vì ba lý do. Người dùng cài bằng `pip` mà không cần trình biên dịch. Cùng một mã nguồn chạy được ở hai chế độ: mã máy khi sử dụng, và Python thường khi đo độ phủ và kiểm thử đột biến, nên thứ được kiểm thử đúng là thứ được chạy. Và tốc độ đủ đạt yêu cầu, như E6 và E8 cho thấy. Cái giá là lần chạy đầu tiên phải chờ biên dịch chừng mười giây; mã máy được lưu lại nên các lần sau mở ngay.

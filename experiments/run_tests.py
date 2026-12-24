@@ -21,9 +21,8 @@ from xml.etree import ElementTree
 from common import ROOT, save
 
 COMPILE = "from visearch.core.engine import compile_kernels; compile_kernels()"
-JOBS = max(
-    1, (os.cpu_count() or 2) // 2
-)  # một tiến trình mỗi nhân thật, để các ca có giới hạn thời gian không chen nhau
+# Một tiến trình mỗi nhân thật, để các ca có giới hạn thời gian không chen nhau.
+JOBS = max(1, (os.cpu_count() or 2) // 2)
 
 
 def pytest(*options: str, **settings: str) -> dict[str, Any]:

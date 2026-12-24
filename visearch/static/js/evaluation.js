@@ -251,7 +251,7 @@ export const JudgingPage = {
         <template v-else>
           <div class="field judging-progress">
             <span role="status">{{ data.annotator }} đã gán {{ graded }} trên {{ pool.length }} tài liệu.</span>
-            <div class="meter"><span :style="{ width: (graded / pool.length) * 100 + '%' }"></span></div>
+            <div class="meter"><span :style="{ width: (graded / pool.length) * 100 + '%', minWidth: graded ? '' : 0 }"></span></div>
           </div>
           <p class="quiet">Thứ tự đã được xáo trộn.<span class="extra"> Khi một tài liệu đang được chọn, có thể bấm phím 0, 1, 2.</span></p>
           <ol class="plain pool">
