@@ -1,0 +1,16 @@
+-r requirements.txt
+
+# kiểm thử và kiểm mã
+httpx2==2.18.1
+hypothesis==6.177.3
+mypy==2.5.0
+pytest==9.2.0
+pytest-cov==7.1.0
+pytest-xdist==3.9.0
+ruff==0.17.8
+
+# thực nghiệm và báo cáo
+matplotlib==3.11.2
+pyarrow==27.0.0
+pyroaring==1.2.0
+typst==0.15.2

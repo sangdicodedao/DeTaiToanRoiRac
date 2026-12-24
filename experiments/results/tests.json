@@ -1,0 +1,109 @@
+{
+ "measured_at": "2026-12-24T17:22",
+ "machine": {
+  "cpu": "11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz",
+  "ram_gb": 31.7,
+  "os": "Windows-10-10.0.19045-SP0",
+  "python": "3.13.14",
+  "numpy": "2.5.5",
+  "numba": "0.68.1",
+  "llvmlite": "0.50.0",
+  "pyroaring": "1.2.0"
+ },
+ "compiled": {
+  "passed": 822,
+  "skipped": 0,
+  "seconds": 77.4
+ },
+ "interpreted": {
+  "passed": 788,
+  "skipped": 34,
+  "seconds": 108.9
+ },
+ "core_branches": {
+  "covered": 856,
+  "branches": 864
+ },
+ "modules": {
+  "__init__": {
+   "covered": 7,
+   "branches": 8
+  },
+  "bits": {
+   "covered": 10,
+   "branches": 10
+  },
+  "bitset": {
+   "covered": 28,
+   "branches": 28
+  },
+  "elias_fano": {
+   "covered": 70,
+   "branches": 70
+  },
+  "engine": {
+   "covered": 86,
+   "branches": 86
+  },
+  "evaluator": {
+   "covered": 21,
+   "branches": 22
+  },
+  "files": {
+   "covered": 3,
+   "branches": 4
+  },
+  "fuzzy": {
+   "covered": 34,
+   "branches": 34
+  },
+  "index": {
+   "covered": 67,
+   "branches": 68
+  },
+  "metrics": {
+   "covered": 16,
+   "branches": 16
+  },
+  "optimizer": {
+   "covered": 20,
+   "branches": 20
+  },
+  "query": {
+   "covered": 70,
+   "branches": 72
+  },
+  "ranking": {
+   "covered": 98,
+   "branches": 98
+  },
+  "resolver": {
+   "covered": 64,
+   "branches": 64
+  },
+  "segment": {
+   "covered": 118,
+   "branches": 120
+  },
+  "setops": {
+   "covered": 38,
+   "branches": 38
+  },
+  "snippet": {
+   "covered": 30,
+   "branches": 30
+  },
+  "textproc": {
+   "covered": 44,
+   "branches": 44
+  },
+  "titles": {
+   "covered": 2,
+   "branches": 2
+  },
+  "vbyte": {
+   "covered": 30,
+   "branches": 30
+  }
+ }
+}

@@ -1,0 +1,66 @@
+[build-system]
+requires = ["setuptools>=80"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "visearch"
+version = "1.0.0"
+description = "Máy tìm kiếm văn bản tiếng Việt với chỉ mục ngược nén"
+readme = "README.md"
+requires-python = ">=3.12"
+dynamic = ["dependencies"]
+
+[project.scripts]
+visearch = "visearch.__main__:main"
+
+[tool.setuptools]
+packages = ["visearch", "visearch.core", "visearch.service"]
+
+[tool.setuptools.package-data]
+visearch = ["static/**/*", "samples/*"]
+
+[tool.setuptools.dynamic]
+dependencies = { file = ["requirements.txt"] }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra --strict-markers"
+filterwarnings = [
+    "error",
+    # Khi tắt JIT, phép nhân tràn 64 bit trong popcount là chủ ý; NumPy vẫn cảnh báo.
+    "ignore:overflow encountered in scalar:RuntimeWarning",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["visearch"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+exclude_also = ["raise AssertionError", "if __name__ == .__main__.:"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["visearch", "tests", "experiments"]
+strict = true
+# Hạt nhân Numba không ghi kiểu (Numba tự suy) nên trả về Any, nhưng thân hàm vẫn được kiểm tra.
+disallow_untyped_defs = false
+disallow_untyped_calls = false
+disallow_untyped_decorators = false
+warn_return_any = false
+
+[[tool.mypy.overrides]]
+module = ["numba.*", "docx.*", "pyarrow.*"]
+ignore_missing_imports = true
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+# RUF00x: chữ tiếng Việt, dấu gạch và ngoặc kép cong trong lời văn là chủ ý, không phải gõ nhầm.
+# SIM905: bảng âm đầu và vần viết thành một chuỗi rồi tách ra thì dễ đọc hơn hàng trăm chuỗi con.
+ignore = ["RUF001", "RUF002", "RUF003", "SIM905"]

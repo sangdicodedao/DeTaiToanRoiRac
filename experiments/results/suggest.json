@@ -1,0 +1,264 @@
+{
+ "measured_at": "2026-12-24T18:06",
+ "machine": {
+  "cpu": "11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz",
+  "ram_gb": 31.7,
+  "os": "Windows-10-10.0.19045-SP0",
+  "python": "3.13.14",
+  "numpy": "2.5.5",
+  "numba": "0.68.1",
+  "llvmlite": "0.50.0",
+  "pyroaring": "1.2.0"
+ },
+ "phrases": 600,
+ "foreign": 300,
+ "collections": {
+  "samples": {
+   "n_docs": 9,
+   "n_terms": 486,
+   "wrongly_corrected": {
+    "native": 0.0016666666666666668,
+    "foreign": 0.0,
+    "one_unknown_word": 0.0
+   },
+   "typos": {
+    "sai dấu thanh": {
+     "n": 95,
+     "right": 0.021052631578947368,
+     "other": 0.0
+    },
+    "thiếu một chữ": {
+     "n": 97,
+     "right": 0.030927835051546393,
+     "other": 0.061855670103092786
+    },
+    "thừa một chữ": {
+     "n": 100,
+     "right": 0.36,
+     "other": 0.04
+    },
+    "nhầm một chữ": {
+     "n": 100,
+     "right": 0.17,
+     "other": 0.1
+    },
+    "đảo hai chữ": {
+     "n": 100,
+     "right": 0.47,
+     "other": 0.06
+    },
+    "quên bật bộ gõ": {
+     "n": 100,
+     "right": 0.39,
+     "other": 0.01
+    }
+   },
+   "ms": {
+    "n": 1792,
+    "median": 0.19865,
+    "q1": 0.1118,
+    "q3": 0.30465,
+    "p95": 0.49992,
+    "max": 36.144,
+    "mean": 0.25421
+   }
+  },
+  "20": {
+   "n_docs": 20,
+   "n_terms": 1335,
+   "wrongly_corrected": {
+    "native": 0.005,
+    "foreign": 0.0,
+    "one_unknown_word": 0.0
+   },
+   "typos": {
+    "sai dấu thanh": {
+     "n": 95,
+     "right": 0.09473684210526316,
+     "other": 0.0
+    },
+    "thiếu một chữ": {
+     "n": 97,
+     "right": 0.1134020618556701,
+     "other": 0.08247422680412371
+    },
+    "thừa một chữ": {
+     "n": 100,
+     "right": 0.6,
+     "other": 0.06
+    },
+    "nhầm một chữ": {
+     "n": 100,
+     "right": 0.35,
+     "other": 0.14
+    },
+    "đảo hai chữ": {
+     "n": 100,
+     "right": 0.67,
+     "other": 0.12
+    },
+    "quên bật bộ gõ": {
+     "n": 100,
+     "right": 0.69,
+     "other": 0.0
+    }
+   },
+   "ms": {
+    "n": 1792,
+    "median": 0.2409,
+    "q1": 0.12515,
+    "q3": 0.37822,
+    "p95": 0.58174,
+    "max": 3.9495,
+    "mean": 0.26587
+   }
+  },
+  "200": {
+   "n_docs": 200,
+   "n_terms": 9941,
+   "wrongly_corrected": {
+    "native": 0.0016666666666666668,
+    "foreign": 0.01
+   },
+   "typos": {
+    "sai dấu thanh": {
+     "n": 95,
+     "right": 0.28421052631578947,
+     "other": 0.021052631578947368
+    },
+    "thiếu một chữ": {
+     "n": 97,
+     "right": 0.32989690721649484,
+     "other": 0.15463917525773196
+    },
+    "thừa một chữ": {
+     "n": 100,
+     "right": 0.83,
+     "other": 0.07
+    },
+    "nhầm một chữ": {
+     "n": 100,
+     "right": 0.64,
+     "other": 0.17
+    },
+    "đảo hai chữ": {
+     "n": 100,
+     "right": 0.8,
+     "other": 0.09
+    },
+    "quên bật bộ gõ": {
+     "n": 100,
+     "right": 0.96,
+     "other": 0.01
+    }
+   },
+   "ms": {
+    "n": 1492,
+    "median": 0.93995,
+    "q1": 0.54305,
+    "q3": 1.4429,
+    "p95": 2.2744,
+    "max": 4.0102,
+    "mean": 1.0399
+   }
+  },
+  "2000": {
+   "n_docs": 2000,
+   "n_terms": 53808,
+   "wrongly_corrected": {
+    "native": 0.0,
+    "foreign": 0.016666666666666666
+   },
+   "typos": {
+    "sai dấu thanh": {
+     "n": 95,
+     "right": 0.5473684210526316,
+     "other": 0.010526315789473684
+    },
+    "thiếu một chữ": {
+     "n": 97,
+     "right": 0.35051546391752575,
+     "other": 0.12371134020618557
+    },
+    "thừa một chữ": {
+     "n": 100,
+     "right": 0.85,
+     "other": 0.07
+    },
+    "nhầm một chữ": {
+     "n": 100,
+     "right": 0.68,
+     "other": 0.13
+    },
+    "đảo hai chữ": {
+     "n": 100,
+     "right": 0.87,
+     "other": 0.06
+    },
+    "quên bật bộ gõ": {
+     "n": 100,
+     "right": 0.98,
+     "other": 0.0
+    }
+   },
+   "ms": {
+    "n": 1492,
+    "median": 1.609,
+    "q1": 0.88457,
+    "q3": 2.724,
+    "p95": 5.0707,
+    "max": 9.5651,
+    "mean": 1.9944
+   }
+  },
+  "full": {
+   "n_docs": 100000,
+   "n_terms": 714562,
+   "wrongly_corrected": {
+    "native": 0.0033333333333333335,
+    "foreign": 0.006666666666666667
+   },
+   "typos": {
+    "sai dấu thanh": {
+     "n": 95,
+     "right": 0.7368421052631579,
+     "other": 0.07368421052631578
+    },
+    "thiếu một chữ": {
+     "n": 97,
+     "right": 0.4639175257731959,
+     "other": 0.17525773195876287
+    },
+    "thừa một chữ": {
+     "n": 100,
+     "right": 0.9,
+     "other": 0.06
+    },
+    "nhầm một chữ": {
+     "n": 100,
+     "right": 0.76,
+     "other": 0.12
+    },
+    "đảo hai chữ": {
+     "n": 100,
+     "right": 0.86,
+     "other": 0.06
+    },
+    "quên bật bộ gõ": {
+     "n": 100,
+     "right": 0.99,
+     "other": 0.0
+    }
+   },
+   "ms": {
+    "n": 1492,
+    "median": 5.8251,
+    "q1": 2.8828,
+    "q3": 13.794,
+    "p95": 39.727,
+    "max": 158.7,
+    "mean": 11.455
+   }
+  }
+ }
+}

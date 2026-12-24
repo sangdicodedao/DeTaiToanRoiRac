@@ -1,0 +1,11 @@
+HƯỚNG DẪN VIẾT TRUY VẤN TÌM KIẾM
+
+Cách đơn giản nhất là gõ vài từ cần tìm, có dấu hoặc không dấu. Máy tìm kiếm xếp tài liệu sát nhất lên đầu.
+
+Muốn tìm đúng một cụm từ, đặt nó trong dấu ngoặc kép. Ví dụ "phòng đọc" chỉ khớp khi hai tiếng này đứng liền nhau.
+
+Ba phép toán AND, OR, NOT ứng với phép giao, phép hợp và phần bù của tập hợp. Truy vấn thư AND viện trả về giao của hai tập: tập tài liệu có tiếng "thư" và tập tài liệu có tiếng "viện". Dấu ngoặc tròn quyết định phép nào tính trước.
+
+Khi không chắc chính tả, thêm ~1 hoặc ~2 vào sau từ. Truy vấn kiễm~1 vẫn tìm được "kiểm", vì hai từ chỉ khác nhau dấu thanh.
+
+Mẹo: bắt đầu bằng ít từ, xem kết quả, rồi mới thêm từ để thu hẹp.

@@ -1,1 +1,83 @@
-# DeTaiToanRoiRac
+# ViSearch
+
+Máy tìm kiếm văn bản tiếng Việt với chỉ mục ngược. Đề tài 04, học phần Toán rời rạc, Trường Đại học Việt Nhật, ĐHQGHN.
+
+- Nạp tệp PDF, DOCX, TXT; thêm hoặc xóa tài liệu là chỉ mục cập nhật ngay.
+- Tìm có dấu hoặc không dấu, tìm khi gõ sai một hai chữ, tìm đúng cụm từ.
+- Truy vấn AND, OR, NOT có ngoặc, kèm cây truy vấn và từng bước tính.
+- Xếp hạng BM25 hoặc TF-IDF, có trích đoạn tô sáng và lời giải thích điểm.
+- Trang đánh giá chất lượng (Precision@k, MAP, nDCG@k, kappa) và trang quản trị (dung lượng chỉ mục, thời gian truy vấn).
+
+Mọi thuật toán của đề tài được tự cài đặt trong `visearch/core` và có chứng minh trong báo cáo.
+
+## Chạy
+
+Cần Python 3.12 trở lên.
+
+```
+git clone https://github.com/sangdicodedao/DeTaiToanRoiRac.git
+cd DeTaiToanRoiRac
+python run.py
+```
+
+Trên Windows có thể nhấp đúp `run.bat`. Lần đầu, `run.py` tạo môi trường riêng trong `.venv` và cài các gói cần thiết nên
+phải có Internet; các lần sau chạy ngay. Trình duyệt tự mở `http://127.0.0.1:8000`. Kho còn trống thì vào trang Tài liệu,
+bấm "Nạp tài liệu mẫu" hoặc thêm tệp của bạn.
+
+Chạy bằng Docker: `docker compose up --build`, rồi mở `http://localhost:8000`.
+
+| Tham số của `run.py` | Ý nghĩa |
+|---|---|
+| `--data THƯ_MỤC` | nơi chứa kho tài liệu, mặc định `data/kho` |
+| `--port SỐ` | cổng mạng, mặc định 8000; `0` để máy tự chọn |
+| `--allow-host TÊN` | tên máy được phép truy cập khi mở cho mạng nội bộ |
+| `--no-browser` | không tự mở trình duyệt |
+
+## Viết truy vấn
+
+| Muốn tìm | Gõ |
+|---|---|
+| bài sát nhất với vài từ | `lịch sử việt nam` hoặc `lich su viet nam` |
+| đúng một cụm từ | `"phòng đọc"` |
+| bài có cả hai từ | `thư AND viện` |
+| một trong hai, trừ một từ | `(sách OR báo) AND NOT "nghỉ lễ"` |
+| từ không chắc chính tả | `kiễm~1`, `~2` cho phép sai nhiều hơn |
+
+## Kho 100 000 bài Wikipedia
+
+Các lệnh từ đây trở xuống dùng Python trong `.venv` (Windows: `.venv\Scripts\activate`; Linux, macOS:
+`source .venv/bin/activate`) và cần thêm các gói cho kiểm thử, thực nghiệm:
+
+```
+pip install -r requirements-dev.txt -c constraints.txt
+python experiments/prepare_corpus.py      # tải 278 MB, chiếm khoảng 1 GB đĩa
+python run.py --data data/viwiki
+```
+
+## Kiểm thử và thực nghiệm
+
+```
+pytest -n auto                            # toàn bộ kiểm thử
+python lean/check.py                      # dựng lại chứng minh Lean 4, cần elan
+python experiments/run_all.py             # chạy lại mọi thực nghiệm, ghi vào experiments/results
+python docs/build.py                      # dựng lại docs/bao-cao.pdf từ các kết quả đó
+```
+
+Phần so với Lucene cần một môi trường riêng, cách dựng nằm ở đầu tệp `experiments/lucene_baseline.py`.
+
+## Các thư mục
+
+| Thư mục | Nội dung |
+|---|---|
+| `visearch/core` | lõi: tách từ, danh sách nén, chỉ mục, truy vấn Boole, xếp hạng, tìm gần đúng, trích đoạn |
+| `visearch/service` | đọc tệp, kho SQLite, dịch vụ REST, trang đánh giá |
+| `visearch/static` | giao diện |
+| `tests` | kiểm thử đơn vị, đối chứng vét cạn, kiểm thử trên trình duyệt |
+| `experiments` | thực nghiệm, truy vấn dùng để đo và kết quả |
+| `lean` | chứng minh Lean 4 và phép so mô hình với mã Python |
+| `docs` | báo cáo, giải thích mã, nhật ký tiến độ, hướng dẫn gán nhãn |
+
+## Nguồn và giấy phép
+
+Kho thử lấy từ Wikipedia tiếng Việt, bản 1/11/2023 (CC BY-SA 3.0 và GFDL), không kèm trong kho mã này. Giao diện dùng
+Vue 3 (MIT) và phông Be Vietnam Pro (SIL OFL 1.1). Danh sách đầy đủ nằm ở phụ lục của báo cáo.

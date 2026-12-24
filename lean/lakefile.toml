@@ -1,0 +1,10 @@
+name = "ViSearch"
+version = "0.1.0"
+defaultTargets = ["ViSearch"]
+
+# Bắt buộc khai báo mọi biến trong phát biểu, để lỗi gõ tên không âm thầm biến thành biến mới.
+[leanOptions]
+autoImplicit = false
+
+[[lean_lib]]
+name = "ViSearch"

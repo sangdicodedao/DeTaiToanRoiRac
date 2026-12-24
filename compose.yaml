@@ -1,0 +1,11 @@
+# docker compose up   rồi mở http://localhost:8000
+services:
+  visearch:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - kho:/data
+
+volumes:
+  kho:

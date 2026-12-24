@@ -1,0 +1,160 @@
+#import "mau.typ": *
+
+#let ds = ket-qua("lists")
+#let mo = ket-qua("fuzzy")
+#let tre = ket-qua("latency")
+#let tang = ket-qua("speedup")
+#let lu = ket-qua("lucene")
+#let cn = ket-qua("updates")
+#let ten-bai = ket-qua("title_bonus")
+#let biet = ket-qua("known_item")
+#let goi-y = ket-qua("suggest")
+#let hinh(ten, chu-thich, ..o) = figure(image("../hinh/" + ten + ".svg", width: 100%), caption: chu-thich, ..o)
+/// Trung vị kèm khoảng tứ phân vị.
+#let tv(x, le: 2) = [#so(x.median, le: le) (#so(x.q1, le: le)–#so(x.q3, le: le))]
+#let may = lu.machine
+
+= Thực nghiệm <thuc-nghiem>
+
+== Cách đo
+
+*Dữ liệu.* 100 000 bài đầu tiên có từ 300 ký tự trở lên của Wikipedia tiếng Việt, bản kết xuất ngày 1/11/2023 @wikipedia, giấy phép CC BY-SA 3.0 và GFDL, tải ngày 23/12/2026: #so(cn.build.steps.last().tokens / 1e6, le: 1) triệu âm tiết, #so(ds.compression.all.lists) từ khác nhau, #so(ds.compression.all.postings / 1e6, le: 1) triệu cặp (từ, tài liệu).
+
+*Truy vấn.* 1000 truy vấn xếp hạng, một nửa là tên bài, một nửa là đoạn 2 đến 6 âm tiết liền nhau trong thân bài; 2000 truy vấn Boole ngẫu nhiên có 2 đến 6 lá. Từ và cụm từ đều lấy từ văn bản thật nên phân bố từ hiếm và từ phổ biến cũng thật. Các bộ truy vấn được lưu cùng mã nguồn.
+
+*Máy.* #may.cpu.split(" @").first().replace("11th Gen Intel(R) Core(TM)", "Intel Core"), 4 nhân, #so(may.ram_gb, le: 1) GB bộ nhớ, Windows 10, Python #may.python, NumPy #may.numpy, Numba #may.numba. Tệp chỉ mục nằm trong bộ nhớ khi đo.
+
+*Quy tắc.* Mỗi truy vấn được đo nhiều lượt và lấy trung vị; bộ nhớ đệm bị xóa trước mỗi lượt. Bảng ghi trung vị, khoảng tứ phân vị trong ngoặc, và p95. Mọi con số trong chương này được đọc tự động từ `experiments/results/`, và `experiments/run_all.py` chạy lại tất cả với hạt giống ngẫu nhiên cố định.
+
+== Cấu trúc dữ liệu
+
+#hinh("giao-danh-sach", [E1. Giao trộn và giao nhảy. Bên phải: dải màu là khoảng tứ phân vị trên 30 cặp từ thật.]) <hinh-e1>
+
+*E1. Trộn hay nhảy.* Thời gian trộn gần như không đổi theo tỷ lệ $|B|\/|A|$ vì luôn phải đọc hết $B$, còn thời gian nhảy giảm đều (@hinh-e1), đúng như Định lý 1.1 và 1.4. Trên các cặp từ thật, hai cách ngang nhau khi lệch khoảng 8 lần. Bằng nhau ở đó là do hằng số: mỗi bước nhảy có một nhánh rẽ mà bộ xử lý khó đoán trước. Chương trình chuyển sang nhảy từ tỷ lệ 16, khi lợi thế đã rõ trên hầu hết các cặp.
+
+#hinh("mat-do", [E2. Giao hai tập ngẫu nhiên cùng mật độ trong tập nền 100 000 phần tử.]) <hinh-e2>
+
+*E2. Danh sách hay xâu bit.* Thời gian của xâu bit không phụ thuộc mật độ (Mệnh đề 2.1); thời gian của danh sách tăng tỷ lệ với số phần tử (@hinh-e2). Nhưng nếu kết quả phải đổi lại thành danh sách để dùng tiếp thì chi phí đổi lấn át, nên lợi thế của xâu bit chỉ còn ở các tập rất dày. Vì vậy ViSearch lưu và truyền kết quả bằng danh sách, chỉ dùng xâu bit cho tập tài liệu còn sống và khi hợp từ ba danh sách trở lên.
+
+#let b = ds.compression.all.bits_per_posting
+#let dong-nen(ten, h) = (ten, so(h.lists), ..("elias_fano", "vbyte", "roaring", "entropy").map(k => so(h.bits_per_posting.at(k))))
+#figure(
+  caption: [E3. Số bit cho mỗi phần tử của danh sách tài liệu, trên toàn bộ chỉ mục.],
+  bang(
+    columns: (1fr, auto, auto, auto, auto, auto), align: (left, ..(right,) * 5),
+    dau: ([Số tài liệu chứa từ], [Số từ], [Elias–Fano], [VByte], [Roaring], [Cận dưới]),
+    ..ds.compression.groups.map(h => dong-nen(
+      if h.from == h.to { so(h.from) } else if h == ds.compression.groups.last() { [từ #so(h.from) trở lên] } else { [#so(h.from) đến #so(h.to)] }, h,
+    )).flatten(),
+    table.hline(stroke: 0.4pt),
+    ..dong-nen([*Cả chỉ mục*], ds.compression.all),
+  ),
+) <bang-e3>
+
+*E3. Nén.* Elias–Fano gọn nhất ở mọi độ dài (@bang-e3). Trên cả chỉ mục, nó chỉ hơn cận dưới $log_2 binom(u, n)\/n$ #so(b.elias_fano - b.entropy) bit, trong khi Mệnh đề 4.4 bảo đảm không quá 3. VByte không thể xuống dưới 8 bit, nên càng thua ở danh sách dài. Roaring @roaring thua ở danh sách ngắn vì phần đầu tệp cố định, mà ở đây đa số danh sách rất ngắn: #phan-tram(ds.compression.groups.first().lists / ds.compression.all.lists, le: 0) số từ chỉ có trong một tài liệu.
+
+#figure(
+  caption: [E4. Tra 300 từ gõ sai trên cây BK, so với tính khoảng cách tới mọi từ của từ điển.],
+  bang(
+    columns: (auto, auto, auto, auto, auto), align: (left, right, right, right, right),
+    dau: ([Bán kính], [Phần từ điển phải xét], [Trên cây (ms)], [Quét hết (ms)], [Số từ tìm được]),
+    ..(1, 2).map(d => {
+      let h = mo.lookup.at("delta " + str(d))
+      ([$delta = #d$], phan-tram(h.visited_share.median), tv(h.tree_ms), tv(h.scan_ms, le: 1), so(h.matches.median, le: 0))
+    }).flatten(),
+  ),
+) <bang-e4>
+
+*E4. Cây BK.* Ở cả 600 lượt tra, cây trả về đúng tập từ của phép quét. Bán kính càng lớn thì bất đẳng thức tam giác càng ít tác dụng (@bang-e4). Xếp lại các nút trong bộ nhớ theo thứ tự duyệt, không đổi hình dạng cây, giảm trung vị từ #so(mo.before_reordering.at("delta 1").tree_ms.median) xuống #so(mo.lookup.at("delta 1").tree_ms.median) ms với $delta = 1$ và từ #so(mo.before_reordering.at("delta 2").tree_ms.median) xuống #so(mo.lookup.at("delta 2").tree_ms.median) ms với $delta = 2$: số phép tính y hệt, chỉ bớt lần chờ bộ nhớ.
+
+== Tốc độ truy vấn
+
+#figure(
+  caption: [E6. Thời gian một truy vấn trên 100 000 văn bản (ms). Hai dòng cuối là cả lượt trả lời của máy chủ, gồm đọc kho, đoạn trích, giải thích điểm và JSON.],
+  bang(
+    columns: (1fr, auto, auto, auto, auto), align: (left, right, right, right, left),
+    dau: ([Cách tìm], [Trung vị (tứ phân vị)], [p95], [Lớn nhất], [Đề tài yêu cầu]),
+    ..tre.library.pairs().map(((ten, h)) => (
+      ten, tv(h), so(h.p95), so(h.max, le: 0),
+      if ten.starts-with("Boole") { "trung vị < 10" } else if ten == "xếp hạng BM25" { "trung vị < 30, p95 < 200" } else { "" },
+    )).flatten(),
+    table.hline(stroke: 0.4pt),
+    ..tre.rest.pairs().map(((ten, h)) => ("REST: " + ten, tv(h), so(h.p95), so(h.max, le: 0), "")).flatten(),
+  ),
+) <bang-e6>
+
+*E5. Bộ tối ưu Boole.* Cùng 1000 truy vấn được tính theo hai cách: đi thẳng theo cây người dùng viết, và theo kế hoạch đã tối ưu. Kết quả luôn trùng nhau. Với truy vấn có NOT, kế hoạch tối ưu nhanh gấp #so(tre.optimizer.at("có NOT").speedup.median, le: 1) lần (trung vị) và #so(tre.optimizer.at("có NOT").speedup.p95, le: 0) lần (p95); với truy vấn không có NOT, lợi ích đến từ thứ tự giao và giao nhảy: #so(tre.optimizer.at("không có NOT").speedup.median, le: 1) và #so(tre.optimizer.at("không có NOT").speedup.p95, le: 0) lần. Ở #phan-tram(tre.optimizer.at("mọi truy vấn").slower_share, le: 0) truy vấn, kế hoạch chậm hơn trên 10%, đều là những truy vấn chỉ mất vài phần trăm mili giây.
+
+*E6. Thời gian trả lời.* Cả hai chỉ tiêu N3 đều đạt với khoảng cách lớn (@bang-e6, @hinh-e6). Tìm chịu lỗi với $delta = 2$ chậm nhất vì mỗi từ ngắn có hàng nghìn biến thể.
+
+#hinh("do-tre", [E6. Phân bố thời gian truy vấn trong thư viện lõi.]) <hinh-e6>
+
+#figure(
+  caption: [E7. Các vòng tối ưu của tìm top-10, đo trên cùng 1000 truy vấn (riêng Python thuần: 5 truy vấn).],
+  bang(
+    columns: (1fr, auto, auto, auto, auto), align: (left, right, right, right, right),
+    dau: ([Bản], [Trung vị (ms)], [Trung bình (ms)], [p95 (ms)], [Tài liệu phải chấm]),
+    ..tang.stages.pairs().map(((ten, h)) => (ten, so(h.median, le: 3), so(h.mean, le: 3), so(h.p95), so(h.scored.median, le: 0))).flatten(),
+  ),
+) <bang-e7>
+
+#let ho-so = tang.stages.at("bỏ đếm tham chiếu").profile
+*E7. Hai vòng tối ưu.* Vòng thứ nhất giảm hằng số: bỏ nhánh rẽ và bộ đếm tham chiếu (@vong-lap-nong). Sau vòng này, cProfile cho thấy #phan-tram(ho-so.first().share, le: 0) thời gian nằm trong hàm #raw(ho-so.first().function.split(" ").first()), nên vòng thứ hai nhắm vào số tài liệu phải chấm: thay một cận cho cả kho bằng cận cho từng cửa sổ 16 tài liệu và xét cửa sổ hứa hẹn trước (T5). Cỡ 16 được chọn bằng cách quét từ 8 tới 256; nhỏ hơn thì bớt tài liệu phải chấm nhưng tốn công quét bảng cận.
+
+#let ty = (toc: lu.slower_than_pyserini, jvm: lu.slower_than_jvm, lon: lu.size_ratio)
+#figure(
+  caption: [E8. So với Lucene #lu.versions.at("lucene", default: ""): cùng bộ tách từ, cùng $k_1$, $b$, một luồng, 10 kết quả đầu, 1000 truy vấn.],
+  bang(
+    columns: (1fr, auto, auto, auto), align: (left, right, right, right),
+    dau: ([Hệ thống], [Trung vị (ms)], [p95 (ms)], [Chỉ mục (MB)]),
+    [ViSearch], tv(lu.systems.ViSearch, le: 3), so(lu.systems.ViSearch.p95), so(lu.bytes.ViSearch / 1e6, le: 1),
+    [Lucene gọi qua Pyserini], tv(lu.systems.at("Lucene qua Pyserini"), le: 3), so(lu.systems.at("Lucene qua Pyserini").p95), table.cell(rowspan: 2, align: horizon, so(lu.bytes.Lucene.comparable / 1e6, le: 1)),
+    [Lucene, chỉ tính trong máy ảo Java], tv(lu.systems.at("Lucene trong JVM"), le: 3), so(lu.systems.at("Lucene trong JVM").p95),
+  ),
+) <bang-e8>
+
+*E8. So với Lucene.* Lucene được gọi qua Pyserini @pyserini như đề tài nêu, và nhận thẳng dãy âm tiết do ViSearch tách. Trước khi đo, tập lệnh đối chiếu từng âm tiết ở từng vị trí của hai chỉ mục để chắc rằng hai bên lập chỉ mục cùng một thứ. Trung vị của ViSearch bằng #so(ty.toc) lần Lucene qua Pyserini và #so(ty.jvm) lần Lucene tính riêng trong máy ảo Java; đề tài cho phép tới 5 lần. Chỉ mục bằng #so(ty.lon) lần (cho phép 1,5). Phần của Lucene chỉ tính những tệp cùng vai trò: danh sách tài liệu, tần suất, vị trí, từ điển và độ dài.
+
+== Cập nhật tăng dần
+
+#let tt = cn.changes.states
+*E9.* Nạp cả kho mất #so(cn.build.steps.last().seconds, le: 0) giây kể cả đọc văn bản, tách từ và mọi lần gộp dọc đường; thời gian tăng gần như tuyến tính theo số âm tiết (@hinh-e9). Trên chỉ mục đã có 100 000 tài liệu, thêm một tài liệu mất trung vị #so(cn.changes.add_ms.median, le: 1) ms (p95 #so(cn.changes.add_ms.p95, le: 1)), ghi xuống đĩa thêm #so(cn.changes.write_ms.median, le: 1) ms, xóa một tài liệu mất #so(cn.changes.delete_ms.median, le: 1) ms. Sau khi thêm rồi xóa mỗi thứ #cn.changes.changes tài liệu, truy vấn có trung vị #so(tt.pairs().at(2).last().query_ms.median, le: 3) ms so với #so(tt.pairs().at(0).last().query_ms.median, le: 3) ms lúc đầu, với chỉ mục gồm #tt.pairs().at(2).last().segments đoạn.
+
+#hinh("lap-chi-muc", [E9. Tổng thời gian lập chỉ mục khi kho lớn dần tới 100 000 văn bản.]) <hinh-e9>
+
+== Chất lượng kết quả <chat-luong>
+
+*E10, E11. Tìm lại bài đã biết.* Phép thử này không cần người gán nhãn: lấy một bài ngẫu nhiên, tạo truy vấn từ chính bài đó, rồi xem bài đứng thứ mấy. Năm kiểu truy vấn mô phỏng năm cách người ta nhớ về một bài. Công thức cộng điểm tên bài được chọn trên một nửa số bài và báo cáo trên nửa còn lại.
+
+#let rut-gon(ten) = ten.replace("ViSearch BM25, không cộng điểm tên bài", "không cộng điểm tên")
+#let kieu = ("đúng tên", "tên thiếu 1 từ", "tên thêm 2 từ", "3 từ nội dung", "1 từ tên, 2 từ nội dung")
+#figure(
+  caption: [E11. nDCG\@10 của phép thử tìm lại bài đã biết, #so(biet.queries) truy vấn.],
+  bang(
+    columns: (1fr, ..(auto,) * 6), align: (left, ..(right,) * 6),
+    dau: ([Hệ thống], [Đúng tên], [Tên thiếu 1 từ], [Tên thêm 2 từ], [3 từ nội dung], [Lẫn lộn], [Chung]),
+    ..biet.systems.pairs().map(((ten, h)) => (rut-gon(ten), ..kieu.map(k => so(h.ndcg10_by_kind.at(k), le: 3)), so(h.ndcg10, le: 3))).flatten(),
+  ),
+) <bang-e11>
+
+#let hieu = biet.ndcg_minus_lucene
+#let khong-cong = hieu.at("ViSearch BM25, không cộng điểm tên bài")
+Khi không cộng điểm tên bài, ViSearch và Lucene cho chất lượng như nhau: hiệu nDCG\@10 là #so(khong-cong.mean, le: 4), khoảng tin cậy 95% từ #so(khong-cong.low, le: 4) tới #so(khong-cong.high, le: 4). Đây là điều phải có, vì hai bên cùng công thức. Phần hơn khi cộng điểm tên bài (#so(hieu.at("ViSearch BM25").mean, le: 3)) đến hoàn toàn từ các truy vấn dựng từ tên bài, nên không được hiểu là "tốt hơn Lucene" nói chung. Nhãn của người mới trả lời được câu hỏi đó.
+
+NHAN-NGUOI
+
+#let kho = (("9 bài mẫu", "samples"), ("20 bài", "20"), ("200 bài", "200"), ("2000 bài", "2000"), ("100\u{202f}000 bài", "full"))
+#let loi = ("sai dấu thanh", "thiếu một chữ", "thừa một chữ", "nhầm một chữ", "đảo hai chữ", "quên bật bộ gõ")
+#figure(
+  caption: [E12. Câu gợi ý trên các cỡ kho. Hai cột đầu: tỷ lệ câu gõ đúng bị sửa oan. Sáu cột sau: tỷ lệ câu gõ sai được sửa đúng.],
+  bang(
+    columns: (auto, ..(1fr,) * 8), align: (left, ..(right,) * 8),
+    dau: ([Cỡ kho], [Câu Việt], [Có chữ ngoại], [Sai \ dấu], [Thiếu chữ], [Thừa chữ], [Nhầm chữ], [Đảo chữ], [Quên bộ gõ]),
+    ..kho.map(((ten, khoa)) => {
+      let h = goi-y.collections.at(khoa)
+      (ten, phan-tram(h.wrongly_corrected.native), phan-tram(h.wrongly_corrected.foreign), ..loi.map(l => phan-tram(h.typos.at(l).right, le: 0)))
+    }).flatten(),
+  ),
+) <bang-e12>
+
+*E12. Gợi ý chính tả.* Thà im lặng còn hơn sửa oan: tỷ lệ sửa oan luôn dưới 2%, còn tỷ lệ sửa đúng tăng theo cỡ kho vì kho lớn có nhiều ngữ cảnh làm bằng chứng (@bang-e12).

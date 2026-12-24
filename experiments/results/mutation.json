@@ -1,0 +1,752 @@
+{
+ "setops": {
+  "mutants": 102,
+  "killed": 96,
+  "score": 0.9412,
+  "survivors": [
+   {
+    "line": 13,
+    "before": "16",
+    "after": "(17)",
+    "outcome": "sống"
+   },
+   {
+    "line": 31,
+    "before": "a[i] < b[j]",
+    "after": "(a[i] <= b[j])",
+    "outcome": "sống"
+   },
+   {
+    "line": 52,
+    "before": "a[i] < b[j]",
+    "after": "(a[i] <= b[j])",
+    "outcome": "sống"
+   },
+   {
+    "line": 121,
+    "before": "break",
+    "after": "continue",
+    "outcome": "sống"
+   },
+   {
+    "line": 125,
+    "before": "j += 1",
+    "after": "pass",
+    "outcome": "sống"
+   },
+   {
+    "line": 131,
+    "before": "a.size > b.size",
+    "after": "(a.size >= b.size)",
+    "outcome": "sống"
+   }
+  ],
+  "timeouts": [
+   {
+    "line": 32,
+    "before": "i += 1",
+    "after": "pass",
+    "outcome": "quá giờ"
+   },
+   {
+    "line": 34,
+    "before": "j += 1",
+    "after": "pass",
+    "outcome": "quá giờ"
+   },
+   {
+    "line": 81,
+    "before": "j += 1",
+    "after": "pass",
+    "outcome": "quá giờ"
+   },
+   {
+    "line": 100,
+    "before": "high += step",
+    "after": "pass",
+    "outcome": "quá giờ"
+   },
+   {
+    "line": 105,
+    "before": "low + high",
+    "after": "(low - high)",
+    "outcome": "quá giờ"
+   },
+   {
+    "line": 105,
+    "before": "1",
+    "after": "(2)",
+    "outcome": "quá giờ"
+   },
+   {
+    "line": 107,
+    "before": "mid + 1",
+    "after": "(mid - 1)",
+    "outcome": "quá giờ"
+   }
+  ]
+ },
+ "optimizer": {
+  "mutants": 18,
+  "killed": 18,
+  "score": 1.0,
+  "survivors": [],
+  "timeouts": []
+ },
+ "fuzzy": {
+  "mutants": 152,
+  "killed": 126,
+  "score": 0.8289,
+  "survivors": [
+   {
+    "line": 50,
+    "before": "1",
+    "after": "(2)",
+    "outcome": "sống"
+   },
+   {
+    "line": 61,
+    "before": "1",
+    "after": "(2)",
+    "outcome": "sống"
+   },
+   {
+    "line": 62,
+    "before": "1",
+    "after": "(2)",
+    "outcome": "sống"
+   },
+   {
+    "line": 63,
+    "before": "0",
+    "after": "(1)",
+    "outcome": "sống"
+   },
+   {
+    "line": 70,
+    "before": "next_node >= 0",
+    "after": "(next_node > 0)",
+    "outcome": "sống"
+   },
+   {
+    "line": 70,
+    "before": "0",
+    "after": "(1)",
+    "outcome": "sống"
+   },
+   {
+    "line": 72,
+    "before": "next_node < 0",
+    "after": "(next_node <= 0)",
+    "outcome": "sống"
+   },
+   {
+    "line": 72,
+    "before": "0",
+    "after": "(1)",
+    "outcome": "sống"
+   },
+   {
+    "line": 97,
+    "before": "next_node >= 0",
+    "after": "(next_node > 0)",
+    "outcome": "sống"
+   },
+   {
+    "line": 97,
+    "before": "0",
+    "after": "(1)",
+    "outcome": "sống"
+   },
+   {
+    "line": 117,
+    "before": "next_node >= 0",
+    "after": "(next_node > 0)",
+    "outcome": "sống"
+   },
+   {
+    "line": 117,
+    "before": "0",
+    "after": "(1)",
+    "outcome": "sống"
+   },
+   {
+    "line": 135,
+    "before": "child[node] >= 0",
+    "after": "(child[node] > 0)",
+    "outcome": "sống"
+   },
+   {
+    "line": 135,
+    "before": "0",
+    "after": "(1)",
+    "outcome": "sống"
+   },
+   {
+    "line": 135,
+    "before": "1",
+    "after": "(2)",
+    "outcome": "sống"
+   },
+   {
+    "line": 136,
+    "before": "sibling[node] >= 0",
+    "after": "(sibling[node] > 0)",
+    "outcome": "sống"
+   },
+   {
+    "line": 136,
+    "before": "0",
+    "after": "(1)",
+    "outcome": "sống"
+   },
+   {
+    "line": 136,
+    "before": "1",
+    "after": "(2)",
+    "outcome": "sống"
+   },
+   {
+    "line": 173,
+    "before": "0",
+    "after": "(1)",
+    "outcome": "sống"
+   },
+   {
+    "line": 204,
+    "before": "1",
+    "after": "(2)",
+    "outcome": "sống"
+   },
+   {
+    "line": 207,
+    "before": "last >= 2 * first",
+    "after": "(last > 2 * first)",
+    "outcome": "sống"
+   },
+   {
+    "line": 207,
+    "before": "2 * first",
+    "after": "(2 + first)",
+    "outcome": "sống"
+   },
+   {
+    "line": 207,
+    "before": "2",
+    "after": "(3)",
+    "outcome": "sống"
+   },
+   {
+    "line": 214,
+    "before": "1",
+    "after": "(2)",
+    "outcome": "sống"
+   },
+   {
+    "line": 215,
+    "before": "1",
+    "after": "(2)",
+    "outcome": "sống"
+   },
+   {
+    "line": 219,
+    "before": "True",
+    "after": "(False)",
+    "outcome": "sống"
+   }
+  ],
+  "timeouts": [
+   {
+    "line": 70,
+    "before": "next_node >= 0 and edge[next_node] != d",
+    "after": "(next_node >= 0 or edge[next_node] != d)",
+    "outcome": "quá giờ"
+   },
+   {
+    "line": 76,
+    "before": "break",
+    "after": "continue",
+    "outcome": "quá giờ"
+   },
+   {
+    "line": 136,
+    "before": "-1",
+    "after": "(1)",
+    "outcome": "quá giờ"
+   }
+  ]
+ },
+ "elias_fano": {
+  "mutants": 263,
+  "killed": 256,
+  "score": 0.9734,
+  "survivors": [
+   {
+    "line": 104,
+    "before": "x >= u or i >= n",
+    "after": "(x >= u and i >= n)",
+    "outcome": "sống"
+   },
+   {
+    "line": 104,
+    "before": "x >= u",
+    "after": "(x > u)",
+    "outcome": "sống"
+   },
+   {
+    "line": 104,
+    "before": "i >= n",
+    "after": "(i > n)",
+    "outcome": "sống"
+   },
+   {
+    "line": 147,
+    "before": "break",
+    "after": "continue",
+    "outcome": "sống"
+   },
+   {
+    "line": 201,
+    "before": "63",
+    "after": "(64)",
+    "outcome": "sống"
+   },
+   {
+    "line": 220,
+    "before": "x >= self.universe",
+    "after": "(x > self.universe)",
+    "outcome": "sống"
+   },
+   {
+    "line": 292,
+    "before": "1",
+    "after": "(2)",
+    "outcome": "sống"
+   }
+  ],
+  "timeouts": [
+   {
+    "line": 40,
+    "before": "n > 0",
+    "after": "(n >= 0)",
+    "outcome": "quá giờ"
+   },
+   {
+    "line": 41,
+    "before": "n << (width + 1)",
+    "after": "(n >> width + 1)",
+    "outcome": "quá giờ"
+   },
+   {
+    "line": 42,
+    "before": "width += 1",
+    "after": "pass",
+    "outcome": "quá giờ"
+   },
+   {
+    "line": 172,
+    "before": "high - low > 1",
+    "after": "(high - low >= 1)",
+    "outcome": "quá giờ"
+   },
+   {
+    "line": 172,
+    "before": "high - low",
+    "after": "(high + low)",
+    "outcome": "quá giờ"
+   },
+   {
+    "line": 173,
+    "before": "low + high",
+    "after": "(low - high)",
+    "outcome": "quá giờ"
+   },
+   {
+    "line": 173,
+    "before": "1",
+    "after": "(2)",
+    "outcome": "quá giờ"
+   },
+   {
+    "line": 237,
+    "before": "0",
+    "after": "(1)",
+    "outcome": "quá giờ"
+   },
+   {
+    "line": 240,
+    "before": "self.n << exponent",
+    "after": "(self.n >> exponent)",
+    "outcome": "quá giờ"
+   },
+   {
+    "line": 241,
+    "before": "exponent += 1",
+    "after": "pass",
+    "outcome": "quá giờ"
+   },
+   {
+    "line": 286,
+    "before": "first < after",
+    "after": "(first <= after)",
+    "outcome": "quá giờ"
+   },
+   {
+    "line": 287,
+    "before": "first + after",
+    "after": "(first - after)",
+    "outcome": "quá giờ"
+   },
+   {
+    "line": 287,
+    "before": "1",
+    "after": "(2)",
+    "outcome": "quá giờ"
+   },
+   {
+    "line": 289,
+    "before": "middle + 1",
+    "after": "(middle - 1)",
+    "outcome": "quá giờ"
+   }
+  ]
+ },
+ "ranking": {
+  "mutants": 291,
+  "killed": 268,
+  "score": 0.921,
+  "survivors": [
+   {
+    "line": 39,
+    "before": "4",
+    "after": "(5)",
+    "outcome": "sống"
+   },
+   {
+    "line": 40,
+    "before": "32",
+    "after": "(33)",
+    "outcome": "sống"
+   },
+   {
+    "line": 101,
+    "before": "1.0",
+    "after": "(2.0)",
+    "outcome": "sống"
+   },
+   {
+    "line": 112,
+    "before": "doc_a > doc_b",
+    "after": "(doc_a >= doc_b)",
+    "outcome": "sống"
+   },
+   {
+    "line": 155,
+    "before": "13",
+    "after": "(14)",
+    "outcome": "sống"
+   },
+   {
+    "line": 213,
+    "before": "0.0",
+    "after": "(1.0)",
+    "outcome": "sống"
+   },
+   {
+    "line": 252,
+    "before": "cur[r, DOC] < start",
+    "after": "(cur[r, DOC] <= start)",
+    "outcome": "sống"
+   },
+   {
+    "line": 261,
+    "before": "cur[order[b], DOC] > cur[r, DOC]",
+    "after": "(cur[order[b], DOC] >= cur[r, DOC])",
+    "outcome": "sống"
+   },
+   {
+    "line": 266,
+    "before": "1.0",
+    "after": "(2.0)",
+    "outcome": "sống"
+   },
+   {
+    "line": 268,
+    "before": "1",
+    "after": "(2)",
+    "outcome": "sống"
+   },
+   {
+    "line": 272,
+    "before": "break",
+    "after": "continue",
+    "outcome": "sống"
+   },
+   {
+    "line": 283,
+    "before": "cur[order[a], DOC] < d",
+    "after": "(cur[order[a], DOC] <= d)",
+    "outcome": "sống"
+   },
+   {
+    "line": 320,
+    "before": "cur[r, DOC] >= span",
+    "after": "(cur[r, DOC] > span)",
+    "outcome": "sống"
+   },
+   {
+    "line": 321,
+    "before": "break",
+    "after": "continue",
+    "outcome": "sống"
+   },
+   {
+    "line": 346,
+    "before": "0",
+    "after": "(1)",
+    "outcome": "sống"
+   },
+   {
+    "line": 347,
+    "before": "0",
+    "after": "(1)",
+    "outcome": "sống"
+   },
+   {
+    "line": 351,
+    "before": "0.0",
+    "after": "(1.0)",
+    "outcome": "sống"
+   },
+   {
+    "line": 351,
+    "before": "0.0",
+    "after": "(1.0)",
+    "outcome": "sống"
+   },
+   {
+    "line": 356,
+    "before": "True",
+    "after": "(False)",
+    "outcome": "sống"
+   },
+   {
+    "line": 375,
+    "before": "1",
+    "after": "(2)",
+    "outcome": "sống"
+   },
+   {
+    "line": 413,
+    "before": "1.0",
+    "after": "(2.0)",
+    "outcome": "sống"
+   },
+   {
+    "line": 424,
+    "before": "0",
+    "after": "(1)",
+    "outcome": "sống"
+   },
+   {
+    "line": 424,
+    "before": "0 < k < docs.size",
+    "after": "(0 < k <= docs.size)",
+    "outcome": "sống"
+   }
+  ],
+  "timeouts": [
+   {
+    "line": 123,
+    "before": "i - 1",
+    "after": "(i + 1)",
+    "outcome": "quá giờ"
+   },
+   {
+    "line": 123,
+    "before": "(i - 1) >> 1",
+    "after": "(i - 1 << 1)",
+    "outcome": "quá giờ"
+   },
+   {
+    "line": 125,
+    "before": "break",
+    "after": "continue",
+    "outcome": "quá giờ"
+   },
+   {
+    "line": 136,
+    "before": "break",
+    "after": "continue",
+    "outcome": "quá giờ"
+   },
+   {
+    "line": 138,
+    "before": "c += 1",
+    "after": "c -= 1",
+    "outcome": "quá giờ"
+   },
+   {
+    "line": 140,
+    "before": "break",
+    "after": "continue",
+    "outcome": "quá giờ"
+   },
+   {
+    "line": 224,
+    "before": "cur[r, DOC] == d",
+    "after": "(cur[r, DOC] != d)",
+    "outcome": "quá giờ"
+   },
+   {
+    "line": 226,
+    "before": "_seek(words, cur, r, span, d + 1)",
+    "after": "pass",
+    "outcome": "quá giờ"
+   },
+   {
+    "line": 226,
+    "before": "d + 1",
+    "after": "(d - 1)",
+    "outcome": "quá giờ"
+   },
+   {
+    "line": 263,
+    "before": "b -= 1",
+    "after": "pass",
+    "outcome": "quá giờ"
+   },
+   {
+    "line": 278,
+    "before": "break",
+    "after": "continue",
+    "outcome": "quá giờ"
+   },
+   {
+    "line": 280,
+    "before": "cur[order[0], DOC] < d",
+    "after": "(cur[order[0], DOC] <= d)",
+    "outcome": "quá giờ"
+   },
+   {
+    "line": 284,
+    "before": "_seek(words, cur, order[a], span, d)",
+    "after": "pass",
+    "outcome": "quá giờ"
+   }
+  ]
+ },
+ "snippet": {
+  "mutants": 119,
+  "killed": 108,
+  "score": 0.9076,
+  "survivors": [
+   {
+    "line": 17,
+    "before": "45",
+    "after": "(46)",
+    "outcome": "sống"
+   },
+   {
+    "line": 41,
+    "before": "1",
+    "after": "(2)",
+    "outcome": "sống"
+   },
+   {
+    "line": 41,
+    "before": "16",
+    "after": "(17)",
+    "outcome": "sống"
+   },
+   {
+    "line": 53,
+    "before": "codes > 0xFFFF",
+    "after": "(codes >= 65535)",
+    "outcome": "sống"
+   },
+   {
+    "line": 81,
+    "before": "0",
+    "after": "(1)",
+    "outcome": "sống"
+   },
+   {
+    "line": 81,
+    "before": "0",
+    "after": "(1)",
+    "outcome": "sống"
+   },
+   {
+    "line": 81,
+    "before": "0",
+    "after": "(1)",
+    "outcome": "sống"
+   },
+   {
+    "line": 83,
+    "before": "1",
+    "after": "(2)",
+    "outcome": "sống"
+   },
+   {
+    "line": 151,
+    "before": "True",
+    "after": "(False)",
+    "outcome": "sống"
+   },
+   {
+    "line": 153,
+    "before": "0",
+    "after": "(1)",
+    "outcome": "sống"
+   },
+   {
+    "line": 164,
+    "before": "True",
+    "after": "(False)",
+    "outcome": "sống"
+   }
+  ],
+  "timeouts": []
+ },
+ "textproc": {
+  "mutants": 105,
+  "killed": 102,
+  "score": 0.9714,
+  "survivors": [
+   {
+    "line": 48,
+    "before": "True",
+    "after": "(False)",
+    "outcome": "sống"
+   },
+   {
+    "line": 112,
+    "before": "end - start",
+    "after": "(end + start)",
+    "outcome": "sống"
+   },
+   {
+    "line": 208,
+    "before": "1",
+    "after": "(2)",
+    "outcome": "sống"
+   }
+  ],
+  "timeouts": [
+   {
+    "line": 99,
+    "before": "start += 1",
+    "after": "pass",
+    "outcome": "quá giờ"
+   },
+   {
+    "line": 106,
+    "before": "end += 1",
+    "after": "pass",
+    "outcome": "quá giờ"
+   }
+  ]
+ }
+}

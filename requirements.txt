@@ -1,0 +1,9 @@
+# pypdf cần gói này để mở PDF được bảo vệ bằng AES
+cryptography==51.0.1
+fastapi==0.168.4
+numba==0.68.1
+numpy==2.5.5
+pypdf==7.4.2
+python-docx==1.2.0
+python-multipart==0.0.37
+uvicorn==0.58.0

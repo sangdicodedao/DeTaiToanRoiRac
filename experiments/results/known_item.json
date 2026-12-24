@@ -1,0 +1,61 @@
+{
+ "measured_at": "2026-12-24T00:43",
+ "machine": {
+  "cpu": "11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz",
+  "ram_gb": 31.7,
+  "os": "Windows-10-10.0.19045-SP0",
+  "python": "3.13.14",
+  "numpy": "2.5.5",
+  "numba": "0.68.1",
+  "llvmlite": "0.50.0",
+  "pyroaring": "1.2.0"
+ },
+ "queries": 1500,
+ "systems": {
+  "ViSearch BM25": {
+   "ndcg10": 0.8621,
+   "mrr10": 0.8411,
+   "ndcg10_by_kind": {
+    "đúng tên": 0.9975,
+    "tên thiếu 1 từ": 0.8955,
+    "tên thêm 2 từ": 0.9815,
+    "3 từ nội dung": 0.6665,
+    "1 từ tên, 2 từ nội dung": 0.7693
+   }
+  },
+  "ViSearch BM25, không cộng điểm tên bài": {
+   "ndcg10": 0.8053,
+   "mrr10": 0.7748,
+   "ndcg10_by_kind": {
+    "đúng tên": 0.8798,
+    "tên thiếu 1 từ": 0.7291,
+    "tên thêm 2 từ": 0.9815,
+    "3 từ nội dung": 0.6665,
+    "1 từ tên, 2 từ nội dung": 0.7693
+   }
+  },
+  "Lucene BM25": {
+   "ndcg10": 0.8062,
+   "mrr10": 0.7765,
+   "ndcg10_by_kind": {
+    "đúng tên": 0.8797,
+    "tên thiếu 1 từ": 0.7363,
+    "tên thêm 2 từ": 0.9818,
+    "3 từ nội dung": 0.6591,
+    "1 từ tên, 2 từ nội dung": 0.774
+   }
+  }
+ },
+ "ndcg_minus_lucene": {
+  "ViSearch BM25": {
+   "mean": 0.0559,
+   "low": 0.0466,
+   "high": 0.0656
+  },
+  "ViSearch BM25, không cộng điểm tên bài": {
+   "mean": -0.0009,
+   "low": -0.0036,
+   "high": 0.0016
+  }
+ }
+}

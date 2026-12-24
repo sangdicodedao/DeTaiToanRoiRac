@@ -1,0 +1,18 @@
+ĐỀ CƯƠNG ÔN TẬP TOÁN RỜI RẠC
+
+Phần 1. Tập hợp và phép toán
+Tập hợp, tập con, tập lũy thừa. Phép giao, phép hợp, phép hiệu và phần bù. Luật De Morgan: phần bù của một hợp bằng giao của các phần bù. Biểu diễn tập hợp trên máy tính bằng xâu bit: mỗi phần tử của tập nền ứng với một bit, nên phép giao trở thành phép AND từng bit.
+
+Phần 2. Quy nạp toán học
+Bước cơ sở, bước quy nạp. Quy nạp mạnh. Bất biến vòng lặp là một dạng quy nạp dùng để chứng minh chương trình chạy đúng.
+
+Phần 3. Quan hệ và hàm
+Quan hệ tương đương, quan hệ thứ tự. Đơn ánh, toàn ánh, song ánh.
+
+Phần 4. Đồ thị và cây
+Bậc của đỉnh, đường đi, chu trình. Cây có gốc, cây nhị phân, cây biểu thức. Duyệt cây theo thứ tự trước, giữa, sau.
+
+Phần 5. Độ phức tạp
+Ký hiệu O lớn. Tìm kiếm nhị phân tốn O(log n) phép so sánh. Trộn hai danh sách đã sắp xếp tốn O(m + n).
+
+Bài tập gợi ý: chứng minh khoảng cách Levenshtein thỏa bất đẳng thức tam giác.

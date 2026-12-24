@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUTF8: "1"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  tests:
+    name: Kiểm thử (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "${{ matrix.python }}", cache: pip, cache-dependency-path: "*.txt" }
+      - uses: actions/setup-node@v7 # tests/test_static.py nhờ Node kiểm cú pháp các tệp js
+        with: { node-version: 22 }
+      - run: python -m pip install -r requirements-dev.txt -c constraints.txt
+      - name: Kiểm phong cách và kiểu
+        run: |
+          ruff check .
+          ruff format --check .
+          mypy
+      - name: Biên dịch lõi
+        run: python -c "from visearch.core.engine import compile_kernels; compile_kernels()"
+      - run: pytest -n auto
+
+  coverage:
+    name: Độ phủ nhánh của lõi, từ 85% trở lên
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: "*.txt" }
+      - run: python -m pip install -r requirements-dev.txt -c constraints.txt
+      - name: Chạy kiểm thử không biên dịch để đếm được từng dòng, từng nhánh
+        env: { NUMBA_DISABLE_JIT: "1" }
+        run: pytest -n auto --cov=visearch.core --cov-fail-under=85
+
+  bounds:
+    name: Kiểm truy cập ngoài mảng trong mã máy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: "*.txt" }
+      - run: python -m pip install -r requirements-dev.txt -c constraints.txt
+      - env: { NUMBA_BOUNDSCHECK: "1" }
+        run: |
+          python -c "from visearch.core.engine import compile_kernels; compile_kernels()"
+          pytest -n auto
+
+  lean:
+    name: Chứng minh Lean, không có sorry
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: "*.txt" }
+      - name: Cài Lean đúng phiên bản trong lean-toolchain
+        run: |
+          curl -sSfL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: python lean/check.py
+      - run: python -m pip install -r requirements.txt -c constraints.txt
+      - name: So mô hình Lean với mã Python
+        run: python lean/compare.py
+
+  docker:
+    name: Dựng ảnh Docker và gọi thử
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose up --build --detach
+      - name: Chờ ứng dụng trả lời
+        run: |
+          for _ in $(seq 60); do
+            curl --silent --fail http://localhost:8000/api/stats && exit 0
+            sleep 2
+          done
+          docker compose logs
+          exit 1

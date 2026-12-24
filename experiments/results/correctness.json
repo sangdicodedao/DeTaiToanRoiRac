@@ -1,0 +1,51 @@
+{
+ "measured_at": "2026-12-24T18:03",
+ "machine": {
+  "cpu": "11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz",
+  "ram_gb": 31.7,
+  "os": "Windows-10-10.0.19045-SP0",
+  "python": "3.13.14",
+  "numpy": "2.5.5",
+  "numba": "0.68.1",
+  "llvmlite": "0.50.0",
+  "pyroaring": "1.2.0"
+ },
+ "documents": 100000,
+ "boolean": {
+  "queries": 2000,
+  "equal": 2000,
+  "empty_results": 281,
+  "median_result_size": 12851,
+  "failures": []
+ },
+ "ranked": {
+  "bm25": {
+   "queries": 1000,
+   "wand_equals_exhaustive": 1000,
+   "equals_formula_on_raw_text": 1000,
+   "with_title_bonus_equals_formula": 1000,
+   "queries_with_a_title_match": 559,
+   "mean_documents_matching": 40557.1,
+   "mean_documents_scored": 328.6,
+   "failures": {
+    "wand": [],
+    "text": [],
+    "title": []
+   }
+  },
+  "tfidf": {
+   "queries": 1000,
+   "wand_equals_exhaustive": 1000,
+   "equals_formula_on_raw_text": 1000,
+   "with_title_bonus_equals_formula": 1000,
+   "queries_with_a_title_match": 559,
+   "mean_documents_matching": 40557.1,
+   "mean_documents_scored": 126.3,
+   "failures": {
+    "wand": [],
+    "text": [],
+    "title": []
+   }
+  }
+ }
+}

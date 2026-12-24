@@ -1,0 +1,17 @@
+__pycache__/
+*.egg-info/
+build/
+dist/
+.venv/
+.hypothesis/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage*
+coverage.xml
+htmlcov/
+
+# Kho tài liệu và chỉ mục, dựng lại được bằng experiments/prepare_corpus.py
+data/
+
+lean/.lake/

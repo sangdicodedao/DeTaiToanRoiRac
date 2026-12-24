@@ -1,0 +1,254 @@
+"""Kho tài liệu và nhãn đánh giá trong SQLite.
+
+SQLite là nguồn sự thật: chỉ mục luôn dựng lại được từ bảng ``documents``. Tên và nội dung được chuẩn hóa trước
+khi ghi, nên văn bản lấy ra dùng được ngay để đếm âm tiết và cắt đoạn trích.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import sqlite3
+from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from ..core.textproc import normalize_text, strip_diacritics
+
+BUSY_SECONDS = 30.0  # thời gian chờ một chương trình khác nhả khóa ghi
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS documents (
+    id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    title    TEXT NOT NULL,
+    source   TEXT NOT NULL,
+    added_at TEXT NOT NULL,
+    sha256   TEXT NOT NULL UNIQUE,
+    text     TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS documents_title ON documents (title);
+CREATE TABLE IF NOT EXISTS topics (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    query       TEXT NOT NULL UNIQUE,
+    description TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS judgments (
+    topic_id  INTEGER NOT NULL REFERENCES topics(id) ON DELETE CASCADE,
+    doc_id    INTEGER NOT NULL,
+    annotator TEXT NOT NULL,
+    grade     INTEGER NOT NULL CHECK (grade BETWEEN 0 AND 2),
+    judged_at TEXT NOT NULL,
+    PRIMARY KEY (topic_id, doc_id, annotator)
+);
+CREATE TABLE IF NOT EXISTS store (identity TEXT NOT NULL);
+INSERT INTO store SELECT lower(hex(randomblob(16))) WHERE NOT EXISTS (SELECT 1 FROM store);
+"""
+
+
+class DuplicateDocument(ValueError):
+    """Tài liệu trùng nội dung với một tài liệu đã có."""
+
+    def __init__(self, doc_id: int) -> None:
+        super().__init__(f"nội dung trùng với tài liệu số {doc_id}")
+        self.doc_id = doc_id
+
+
+def _now() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def _plain(text: str) -> str:
+    """Chữ thường không dấu, để lọc tên mà không phân biệt dấu và hoa thường."""
+    return strip_diacritics(normalize_text(text).lower())
+
+
+def _digest(title: str, text: str) -> str:
+    return hashlib.sha256(f"{title}\n{text}".encode()).hexdigest()
+
+
+class Store:
+    """Mỗi kết nối chỉ phục vụ một việc tại một thời điểm; chế độ WAL cho phép đọc trong lúc ghi."""
+
+    def __init__(self, path: Path | str) -> None:
+        self.path = Path(path)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self._idle: list[sqlite3.Connection] = []
+        try:
+            with self._connect() as db:
+                db.execute("PRAGMA journal_mode = WAL")
+                db.executescript(SCHEMA)
+                # Mã ngẫu nhiên của kho: chỉ mục ghi kèm mã này để không bị đem dùng cho kho khác.
+                self.identity = str(db.execute("SELECT identity FROM store").fetchone()[0])
+        except sqlite3.Error:
+            self.close()  # tệp không phải kho SQLite: không giữ nó mở
+            raise
+
+    @contextmanager
+    def _connect(self) -> Iterator[sqlite3.Connection]:
+        """Mượn một kết nối đang rảnh, hoặc mở kết nối mới; khối ``with`` là một giao dịch."""
+        try:
+            db = self._idle.pop()
+        except IndexError:
+            db = sqlite3.connect(self.path, timeout=BUSY_SECONDS, check_same_thread=False)
+            db.row_factory = sqlite3.Row
+            db.execute("PRAGMA foreign_keys = ON")
+        try:
+            with db:
+                yield db
+        finally:
+            self._idle.append(db)
+
+    def close(self) -> None:
+        """Đóng các kết nối đang rảnh; kho vẫn dùng tiếp được và sẽ mở lại khi cần."""
+        while self._idle:
+            self._idle.pop().close()
+
+    # ---- tài liệu ----------------------------------------------------------------------
+
+    def add(self, title: str, text: str, source: str) -> int:
+        title, text = normalize_text(title), normalize_text(text)
+        digest = _digest(title, text)
+        with self._connect() as db:
+            row = db.execute("SELECT id FROM documents WHERE sha256 = ?", (digest,)).fetchone()
+            if row is not None:
+                raise DuplicateDocument(row["id"])
+            cursor = db.execute(
+                "INSERT INTO documents (title, source, added_at, sha256, text) VALUES (?, ?, ?, ?, ?)",
+                (title, source, _now(), digest, text),
+            )
+            assert cursor.lastrowid is not None
+            return cursor.lastrowid
+
+    def add_many(self, rows: Iterable[tuple[str, str, str]]) -> int:
+        """Thêm hàng loạt (title, text, source) trong một giao dịch; bỏ qua bản trùng."""
+        now = _now()
+        clean = ((normalize_text(title), normalize_text(text), source) for title, text, source in rows)
+        with self._connect() as db:
+            before = db.total_changes
+            db.executemany(
+                "INSERT OR IGNORE INTO documents (title, source, added_at, sha256, text) VALUES (?, ?, ?, ?, ?)",
+                ((title, source, now, _digest(title, text), text) for title, text, source in clean),
+            )
+            return db.total_changes - before
+
+    def delete(self, doc_id: int) -> bool:
+        with self._connect() as db:
+            return db.execute("DELETE FROM documents WHERE id = ?", (doc_id,)).rowcount > 0
+
+    def get(self, doc_id: int) -> dict[str, Any] | None:
+        with self._connect() as db:
+            row = db.execute("SELECT * FROM documents WHERE id = ?", (doc_id,)).fetchone()
+        return dict(row) if row else None
+
+    def get_many(self, doc_ids: list[int]) -> dict[int, dict[str, Any]]:
+        if not doc_ids:
+            return {}
+        marks = ",".join("?" * len(doc_ids))
+        with self._connect() as db:
+            rows = db.execute(f"SELECT * FROM documents WHERE id IN ({marks})", doc_ids).fetchall()
+        return {row["id"]: dict(row) for row in rows}
+
+    def list_page(self, offset: int, limit: int, title: str = "") -> tuple[int, list[dict[str, Any]]]:
+        """(tổng số, một trang) tài liệu mới nhất trước, lọc theo tên nếu có.
+
+        Lọc không phân biệt dấu và hoa thường. Điều kiện lọc chỉ đọc chỉ mục ``documents_title``,
+        không mở nội dung các tài liệu.
+        """
+        with self._connect() as db:
+            if needle := _plain(title.strip()):
+                titles = db.execute("SELECT id, title FROM documents INDEXED BY documents_title")
+                found = sorted((row["id"] for row in titles if needle in _plain(row["title"])), reverse=True)
+                total, ids = len(found), found[offset : offset + limit]
+            else:
+                total = self.count()
+                page = "SELECT id FROM documents ORDER BY id DESC LIMIT ? OFFSET ?"
+                ids = [row["id"] for row in db.execute(page, (limit, offset))]
+            marks = ",".join("?" * len(ids))
+            rows = db.execute(
+                "SELECT id, title, source, added_at, length(text) AS n_chars FROM documents"
+                f" WHERE id IN ({marks}) ORDER BY id DESC",
+                ids,
+            ).fetchall()
+        return total, [dict(row) for row in rows]
+
+    def count(self) -> int:
+        with self._connect() as db:
+            return int(db.execute("SELECT COUNT(*) FROM documents").fetchone()[0])
+
+    def last_id(self) -> int:
+        """Số hiệu lớn nhất từng cấp, kể cả cho tài liệu đã xóa; 0 nếu chưa cấp số nào."""
+        with self._connect() as db:
+            row = db.execute("SELECT seq FROM sqlite_sequence WHERE name = 'documents'").fetchone()
+        return int(row[0]) if row else 0
+
+    def iter_texts(self, after: int = -1, limit: int | None = None) -> Iterator[tuple[int, str]]:
+        """Duyệt (id, tiêu đề + nội dung) theo id tăng dần: đúng văn bản được lập chỉ mục."""
+        with self._connect() as db:
+            cursor = db.execute(
+                "SELECT id, title, text FROM documents WHERE id > ? ORDER BY id LIMIT ?",
+                (after, -1 if limit is None else limit),
+            )
+            for row in cursor:
+                yield row["id"], indexed_text(row["title"], row["text"])
+
+    def iter_titles(self, after: int = -1) -> Iterator[tuple[int, str]]:
+        """Duyệt (id, tiêu đề) theo id tăng dần."""
+        with self._connect() as db:
+            for row in db.execute("SELECT id, title FROM documents WHERE id > ? ORDER BY id", (after,)):
+                yield row["id"], row["title"]
+
+    def ids(self) -> list[int]:
+        with self._connect() as db:
+            return [row["id"] for row in db.execute("SELECT id FROM documents ORDER BY id")]
+
+    # ---- truy vấn có nhãn (F6, N4) -----------------------------------------------------
+
+    def add_topic(self, query: str, description: str = "") -> int:
+        """Thêm truy vấn, hoặc cập nhật mô tả nếu đã có; mô tả rỗng không xóa mô tả cũ."""
+        with self._connect() as db:
+            db.execute(
+                "INSERT INTO topics (query, description) VALUES (?, ?) ON CONFLICT (query)"
+                " DO UPDATE SET description = excluded.description WHERE excluded.description <> ''",
+                (query, description),
+            )
+            row = db.execute("SELECT id FROM topics WHERE query = ?", (query,)).fetchone()
+        return int(row["id"])
+
+    def delete_topic(self, topic_id: int) -> bool:
+        with self._connect() as db:
+            return db.execute("DELETE FROM topics WHERE id = ?", (topic_id,)).rowcount > 0
+
+    def topics(self) -> list[dict[str, Any]]:
+        """Các truy vấn kèm số nhãn của từng người gán, chỉ tính tài liệu còn trong kho."""
+        with self._connect() as db:
+            topics = [dict(row) for row in db.execute("SELECT * FROM topics ORDER BY id")]
+            counts = db.execute(
+                "SELECT topic_id, annotator, COUNT(*) AS n FROM judgments"
+                " JOIN documents ON documents.id = doc_id GROUP BY topic_id, annotator"
+            ).fetchall()
+        for topic in topics:
+            topic["judged"] = {c["annotator"]: c["n"] for c in counts if c["topic_id"] == topic["id"]}
+        return topics
+
+    def judge(self, topic_id: int, doc_id: int, annotator: str, grade: int) -> None:
+        with self._connect() as db:
+            db.execute(
+                "INSERT INTO judgments (topic_id, doc_id, annotator, grade, judged_at)"
+                " VALUES (?, ?, ?, ?, ?) ON CONFLICT (topic_id, doc_id, annotator)"
+                " DO UPDATE SET grade = excluded.grade, judged_at = excluded.judged_at",
+                (topic_id, doc_id, annotator, grade, _now()),
+            )
+
+    def judgments(self) -> list[dict[str, Any]]:
+        """Mọi nhãn của các tài liệu còn trong kho."""
+        with self._connect() as db:
+            rows = db.execute(
+                "SELECT judgments.* FROM judgments JOIN documents ON documents.id = doc_id"
+                " ORDER BY topic_id, doc_id, annotator"
+            )
+            return [dict(row) for row in rows]
+
+
+def indexed_text(title: str, text: str) -> str:
+    """Văn bản đưa vào chỉ mục: tiêu đề và nội dung, cách nhau một dòng trống."""
+    return f"{title}\n\n{text}"
