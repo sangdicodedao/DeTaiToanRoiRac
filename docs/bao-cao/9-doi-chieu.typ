@@ -32,7 +32,7 @@
     [M6], [13 định lý trong Lean 4, không `sorry`, có kiểm tiên đề], [@lean],
     [R1, R2], [Lõi chỉ dùng NumPy và Numba; ba lớp tách rời], [`test_layers.py`, @kien-truc],
     [R3], [Phủ #phan-tram(ca.core_branches.covered / ca.core_branches.branches) nhánh của lõi; kiểm thử thuộc tính cho mọi bất biến; đột biến trên #db.len() mô-đun], [@kiem-thu],
-    [R4, R7], [Chạy bằng một lệnh; phụ thuộc cố định phiên bản; một tập lệnh chạy lại mọi thí nghiệm. Có Dockerfile nhưng chưa dựng thử vì máy phát triển không có Docker], [`README.md`, `run.py`, `run_all.py`],
+    [R4, R7], [Chạy bằng một lệnh, đã thử từ bản sao sạch trên Windows, Ubuntu và trong Docker; phụ thuộc cố định phiên bản; một tập lệnh chạy lại mọi thí nghiệm], [`README.md`, `run.py`, `Dockerfile`, `run_all.py`],
     [R5], [Nguồn, giấy phép, ngày truy cập], [@phu-luc-du-lieu],
     [R6], [Mỗi kết quả kèm lời giải thích; tệp hỏng được báo riêng, không làm hỏng lượt nạp], [@dau-vao-sai],
     [R8], [Đo lặp, trung vị và tứ phân vị, cấu hình máy, profiler, hai vòng tối ưu có số trước và sau], [E7],

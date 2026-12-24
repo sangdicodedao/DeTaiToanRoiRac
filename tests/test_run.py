@@ -12,6 +12,8 @@ import pytest
 
 import run
 
+pytest.importorskip("ensurepip", reason="bản Python này thiếu phần tạo môi trường riêng")
+
 BROKEN = [sys.executable, "-c", "raise SystemExit(1)"]
 
 

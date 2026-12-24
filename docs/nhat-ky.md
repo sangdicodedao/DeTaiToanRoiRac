@@ -863,9 +863,14 @@ Bản của MSYS2 tự nhận là `mingw_x86_64`, bản 32 bit tự nhận là `
 sang một bản 3.13 khác trên máy, và sẵn sàng sau 68 giây. Bộ kiểm thử chạy trên ba bản Python 3.13, 3.14 và 3.15: mỗi bản 782 ca đạt, 45
 ca bỏ qua vì máy đó không có Node.
 
+**Docker.** Cũng dựng từ bản nhân bản sạch: ảnh 646 MB, dựng mất 78 giây. Lõi được biên dịch ngay lúc dựng ảnh, nhờ vậy `docker compose up`
+sẵn sàng sau 3 giây. Ứng dụng trong ảnh chạy bằng một người dùng thường, không phải root. Tắt rồi mở lại, 9 tài liệu đã nạp vẫn còn, vì
+kho nằm ở một ổ riêng chứ không nằm trong ảnh.
+
 **Còn chưa ai kiểm.** Ghi ra đây để không ai tưởng là đã xong:
 
 - nhãn của người cho N4;
+- GitHub Actions: cấu hình đã có, chưa chạy lượt nào lúc viết chặng này;
 - nhiều tệp thật từ Word, LaTeX và máy quét (tệp thử phần lớn do chương trình tạo ra);
 - Firefox, Safari và phần mềm đọc màn hình;
 - mất điện thật (mới chỉ giết tiến trình và giả lập lỗi đĩa).

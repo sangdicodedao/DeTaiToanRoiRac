@@ -63,6 +63,7 @@ python experiments/run_all.py             # chạy lại mọi thực nghiệm, 
 python docs/build.py                      # dựng lại docs/bao-cao.pdf từ các kết quả đó
 ```
 
+Lean được cài bằng [elan](https://github.com/leanprover/elan); nó tự tải đúng phiên bản ghi trong `lean/lean-toolchain`.
 Phần so với Lucene cần một môi trường riêng, cách dựng nằm ở đầu tệp `experiments/lucene_baseline.py`.
 
 ## Các thư mục
