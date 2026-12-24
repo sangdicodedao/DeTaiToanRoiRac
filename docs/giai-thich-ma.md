@@ -720,7 +720,7 @@ không liên quan; giao diện luôn ghi kèm tỷ lệ kết quả đã có nh�
 
 **Vì sao không dùng luôn bộ tách từ tiếng Việt?** Tách từ ghép cần mô hình thống kê, có lúc sai, và khi sai thì người dùng không
 hiểu vì sao tìm không ra. Lấy âm tiết làm đơn vị thì không có sai số nào; từ ghép được tìm bằng cụm từ nhờ chỉ mục vị trí. Giá
-phải trả là chỉ mục phải lưu vị trí, chiếm gần bốn phần năm dung lượng.
+phải trả là chỉ mục phải lưu vị trí, chiếm khoảng ba phần tư dung lượng.
 
 **Elias–Fano hơn VByte ở đâu, thua ở đâu?** VByte không thể dùng ít hơn 8 bit mỗi phần tử, còn Elias–Fano tốn khoảng
 2 + log₂(u/n) bit, nên danh sách càng dày thì càng hơn. Trên kho thật nó gọn hơn ở mọi nhóm độ dài (E3). Nó thua khi các số mọc

@@ -1,5 +1,5 @@
 {
- "measured_at": "2026-12-24T21:35",
+ "measured_at": "2026-12-24T22:28",
  "machine": {
   "cpu": "11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz",
   "ram_gb": 31.7,
@@ -11,14 +11,14 @@
   "pyroaring": "1.2.0"
  },
  "compiled": {
-  "passed": 823,
+  "passed": 827,
   "skipped": 0,
-  "seconds": 73.8
+  "seconds": 67.8
  },
  "interpreted": {
-  "passed": 788,
+  "passed": 792,
   "skipped": 35,
-  "seconds": 89.2
+  "seconds": 84.7
  },
  "core_branches": {
   "covered": 856,

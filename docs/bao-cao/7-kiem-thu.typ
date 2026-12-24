@@ -78,7 +78,7 @@ Sau khi bản đầu hoàn thành, bốn lượt rà soát độc lập được
 
 - _Đúng mà vô ích._ Đoạn trích chứa đủ từ khóa như đặc tả, nhưng 75% kết thúc ngay tại từ khóa, nên người đọc không thấy phần quan trọng nằm sau nó.
 - _Tốt trên kho lớn, hại trên kho nhỏ._ Câu gợi ý chính tả dùng tần suất của từ làm bằng chứng. Với 100 000 bài nó hầu như không sai, nhưng với 9 tài liệu mẫu nó sửa oan 69,5% số câu gõ đúng. Bản mới đòi bằng chứng từ ngữ cảnh (E12).
-- _Đúng nhưng dễ vỡ._ Một chuỗi liền dài 60 000 ký tự trong tệp tải lên làm cây BK tính khoảng cách mất 25 giây; hết đĩa đúng lúc ghi thì lần lưu sau coi tệp dở là tệp tốt.
+- _Đúng nhưng dễ vỡ._ Hai chuỗi liền dài 60 000 ký tự trong một tệp tải lên làm cây BK mất 25 giây để tính khoảng cách giữa chúng; hết đĩa đúng lúc ghi thì lần lưu sau coi tệp dở là tệp tốt.
 - _Sai lặng lẽ._ Ngoặc kép cong do Word tự đổi không được hiểu là cụm từ, và người dùng không được báo.
 
 Mỗi phát hiện được sửa kèm một ca kiểm thử trượt trên mã cũ và đạt trên mã mới, rồi được một lượt kiểm tra khác chạy lại. Các con số ở mục này đo trên phiên bản trước khi sửa và được chép lại từ `docs/nhat-ky.md`; mã đã nộp không còn những lỗi đó nên không đo lại được.

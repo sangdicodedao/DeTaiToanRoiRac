@@ -6,7 +6,8 @@ thức nằm trong `experiments/results/`. Số đo trong nhật ký lấy ngay 
 dùng để so trước với sau.
 
 - Máy: Intel Core i7-1165G7 (4 nhân, 8 luồng), RAM 31,7 GB, Windows 10.
-- Kho thử lớn: 100 000 bài Wikipedia tiếng Việt, 77 274 609 âm tiết, 714 807 từ khác nhau.
+- Kho thử lớn: 100 000 bài Wikipedia tiếng Việt, 77 274 609 âm tiết, 714 562 từ khác nhau. Các chặng 2 và 8 ghi 714 807:
+  số đó đếm bằng bộ tách từ trước đợt sửa ở chặng 15.
 
 | Chặng | Nội dung | Ngày |
 |---|---|---|
@@ -23,6 +24,12 @@ dùng để so trước với sau.
 | 11 | Kiểm thử: làm sao biết mã đúng | 23–24/12 |
 | 12 | Chứng minh bằng Lean 4 | 23/12 |
 | 13 | Đối chứng với Lucene | 23/12 |
+| 14 | Để người khác phá: 111 phát hiện | 24/12 |
+| 15 | Sửa, rồi kiểm lại chính phần vừa sửa | 24/12 |
+| 16 | Đọc từng đột biến còn sống | 24/12 |
+| 17 | Đo chính thức, và những lần đo sai | 24/12 |
+| 18 | Mỗi tính năng giúp được bao nhiêu | 24/12 |
+| 19 | Đóng gói: chạy được trên máy không phải của mình | 24/12 |
 
 ---
 
@@ -393,7 +400,8 @@ nghìn lần. Biến thể càng xa thì phải hơn càng nhiều lần (30, 30
 học" không bị sửa oan.
 
 **Vấn đề: kho nhỏ thì im lặng.** Với 9 tài liệu, "mượn sáchh" không được sửa vì không bài nào viết liền "mượn sách". Sửa: khi không có
-bằng chứng ngữ cảnh nào, chấp nhận biến thể chỉ sai một chữ.
+bằng chứng ngữ cảnh nào, chấp nhận biến thể chỉ sai một chữ. (Cách sửa này sai: nó sửa oan phần lớn câu gõ đúng trên kho nhỏ. Chặng 14
+kể vì sao và quy tắc đang dùng.)
 
 ---
 
@@ -536,3 +544,328 @@ tròn kiểu Lucene thì 1 000 truy vấn trùng cả 1 000. Vậy khác biệt 
 
 **Tốc độ.** Có hai mốc: gọi qua Pyserini như đề bài nêu (khoảng 0,3 ms) và đo thẳng trong máy ảo Java (khoảng 0,14 ms). Báo cáo ghi cả
 hai, vì chỉ đưa mốc dễ hơn thì không trung thực.
+
+---
+
+## Chặng 14. Để người khác phá: 111 phát hiện
+
+**Mục tiêu.** Kiểm thử do chính người viết mã đặt ra chỉ hỏi những câu người đó đã nghĩ tới. Chặng này làm ngược lại: bốn lượt
+rà soát, mỗi lượt chỉ có một việc là tìm cách làm hỏng chương trình. Một lượt cho lõi, một cho dịch vụ và kho, một cho giao diện,
+một đối chiếu từng dòng của đề bài.
+
+**Đã thử bao nhiêu.**
+
+| Phép thử | Số ca |
+|---|---|
+| Giao, hợp, hiệu trên cặp dãy ngẫu nhiên | 273 769 cặp |
+| Dãy nén Elias–Fano và VByte; phép giao chạy thẳng trên dãy nén | 51 067 dãy; 45 565 phép |
+| Chuỗi truy vấn đúng cú pháp; sai cú pháp | 41 051; 247 591 |
+| Truy vấn Boole; truy vấn xếp hạng, so với vét cạn | 45 264; 45 264 |
+| Thêm, xóa, gộp đoạn | 13 361 bước |
+| Đọc trong lúc luồng khác đang ghi | 28 168 phiên bản |
+| Bộ ba từ để thử bất đẳng thức tam giác | 17 373 979 |
+| Tệp chỉ mục bị làm hỏng có chủ ý | 4 818 |
+| Giết tiến trình đang ghi; dừng giả lập ở từng thao tác đĩa | 28; 1 329 |
+
+**Kết quả.** Không phép thử nào làm sai được các thuật toán đã chứng minh. Nhưng có 111 phát hiện ở những chỗ mà chứng minh không
+nói tới: 8 nghiêm trọng, 39 vừa, 64 nhỏ, trong đó 109 cái tái hiện được. Đáng nói là lúc đó cả 421 ca kiểm thử đều đạt và đã đi qua
+765 trên 774 nhánh của lõi.
+
+**Tám lỗi nghiêm trọng.**
+
+| Hiện tượng | Nguyên nhân | Sửa |
+|---|---|---|
+| Một PDF có ký hiệu toán làm cả lượt nạp báo lỗi, các tệp đứng sau bị bỏ | Phông chữ đổi ký hiệu thành nửa cặp ký tự thay thế, thứ không ghi được thành UTF-8 | `_tidy` thay nửa cặp lẻ; lỗi của tệp nào chỉ dừng ở tệp đó |
+| Tệp có 40 000 dấu cách liền nhau làm cả ứng dụng đứng 8 đến 17 giây | Biểu thức `[^\S\n]+\n` thử lại từ từng dấu cách, tổng là O(n²) | Cắt cuối từng dòng bằng `rstrip`: 0,01 giây |
+| Thay tệp kho mà giữ thư mục chỉ mục thì tìm ra sai bài, không cảnh báo | Chỉ mục chỉ nhớ số hiệu tài liệu, không nhớ mình thuộc kho nào | Mỗi kho có mã nhận dạng, ghi cả vào tệp kê khai của chỉ mục |
+| Khôi phục tệp kho từ bản cũ thì mọi lượt nạp đều lỗi | Chỉ mục đi trước kho nên từ chối số hiệu mới | Thấy chỉ mục đi trước thì dựng lại |
+| Nạp tệp xong, trang tự nhảy về Tài liệu, mất câu đang gõ | Lệnh chuyển trang chạy vô điều kiện, lời báo nằm trong trang đã đóng | Tách trạng thái nạp khỏi trang; chỉ chuyển khi người dùng còn ở đó |
+| Gõ đúng "bình chữa cháy" lại được gợi ý "bình chưa cháy" | Kho nhỏ thiếu từ, mà từ vắng mặt bị coi là gõ sai | Đòi bằng chứng (mục 1 dưới đây) |
+| Đặt dự án trong vài thư mục lồng nhau thì không khởi động được | Numba thêm tới 158 ký tự vào đường dẫn, vượt giới hạn 260 của Windows | `_unlimited` thêm tiền tố `\\?\` để bỏ giới hạn |
+| Phần tìm mất 1,6 ms nhưng trả lời mất tới 409 ms (p95) | Mỗi đoạn trích dò lại từ khóa trong toàn văn | Lấy chỗ khớp từ chỉ mục vị trí (mục 2) |
+
+### Ba lỗi đáng đào sâu
+
+**1. Sửa oan người gõ đúng.** Quy tắc ở chặng 8 là: không có bằng chứng ngữ cảnh nào thì chấp nhận biến thể chỉ sai một chữ. Với
+100 000 bài, từ đúng nào cũng có mặt, nên vắng mặt là dấu hiệu gõ sai. Với 9 bài thì ngược lại: đa số từ đúng đều vắng mặt. Phép đo
+cũ chỉ chạy trên kho lớn nên không thấy. Đo lại trên 600 cụm từ thật, đúng chính tả, ở nhiều cỡ kho:
+
+| Cỡ kho | Bị sửa oan, quy tắc cũ | Quy tắc mới |
+|---|---|---|
+| 9 bài mẫu | 69,5% | 0,2% |
+| 20 bài | 17,3% | 0,5% |
+| 200 bài | 1,8% | 0,2% |
+| 2 000 bài | 0,3% | 0,0% |
+
+Quy tắc mới (`_correct` trong `visearch/core/engine.py`) hỏi trước hết "chữ đã gõ là loại gì":
+
+```python
+if own_df:
+    wrong = found >= (own + 1) * MIN_RATIO[best.distance]
+elif is_syllable(word):
+    wrong = found >= (2 if before or after else ENOUGH_EVIDENCE)
+else:
+    wrong = found > 0 or not _unaccented([word])
+```
+
+`own` là số tài liệu có từ đã gõ đứng cạnh các từ bên cạnh nó, `found` là số đó của từ định thay. Từ có trong kho chỉ bị thay khi từ
+kia hơn 30 lần (khác dấu) hoặc 300 lần (khác một chữ). Từ vắng mặt nhưng viết đúng một âm tiết tiếng Việt thì phải có ít nhất hai tài
+liệu làm chứng. Chỉ thứ không thể là chữ Việt, như "sáchh", mới bị thay dễ hơn.
+
+Ý nghĩa: *không thấy* không phải là bằng chứng *không có*; nó mạnh hay yếu tùy cỡ kho. Và giữa hai loại sai, sửa oan tệ hơn im lặng:
+người gõ sai mà không được nhắc thì tự nhìn lại, còn người gõ đúng mà bị nhắc thì mất tin vào ứng dụng.
+
+**2. Tìm nhanh, trả lời chậm.** Bản cũ tách lại toàn văn mỗi kết quả thành âm tiết rồi so từng cái với từ khóa: phần tìm mất 1,6 ms,
+mười đoạn trích mất 80,5 ms. Trong khi đó chỉ mục vị trí đã biết từ khóa là âm tiết *thứ mấy*. Việc còn lại chỉ là đổi "âm tiết thứ
+i" thành "ký tự thứ mấy", và việc đó làm được trên cả mảng (`token_bounds` trong `visearch/core/snippet.py`):
+
+```python
+codes = np.frombuffer(normalized.encode("utf-32-le", "surrogatepass"), dtype=np.uint32)
+inside = np.zeros(codes.size + 2, dtype=bool)
+inside[1:-1] = _in_token()[np.minimum(codes, 0xFFFF)]
+...
+edges = np.flatnonzero(inside[1:] != inside[:-1])
+return edges[::2], edges[1::2]
+```
+
+`inside[i]` cho biết ký tự có thuộc một âm tiết hay không. Âm tiết bắt đầu hoặc kết thúc đúng ở chỗ hai ký tự kề nhau khác loại, nên các
+mép xen kẽ nhau: mép thứ nhất, thứ ba, thứ năm… là đầu, các mép còn lại là cuối. Hai ô thừa ở hai đầu mảng lo cho âm tiết nằm sát
+mép văn bản. Kết quả: 7,0 ns mỗi ký tự thay vì 74,2.
+
+**3. Đúng đặc tả mà vô ích.** 1 244 trên 1 650 đoạn trích dừng ngay tại từ khóa: tìm "bệnh viện" thì đoạn trích kết thúc ở "làm giám
+đốc Bệnh viện …", đúng lúc người đọc cần biết bệnh viện nào. Đặc tả chỉ nói "cửa sổ chứa nhiều từ khóa nhất", mà cửa sổ đầu tiên đạt
+mức đó luôn có từ khóa cuối nằm sát mép phải. Bản mới chọn nhóm chỗ khớp trước, đặt nó vào giữa, rồi lùi về đầu câu nếu gần đó có.
+
+### Những phát hiện khác đáng nhớ
+
+- Tệp có hai chuỗi liền dài 60 000 ký tự làm cây BK mất 25,5 giây để tính khoảng cách giữa chúng, và lặp lại mỗi lần khởi động. Từ
+  dài hơn 64 ký tự nay không vào cây.
+- Hết đĩa đúng lúc ghi: lần lưu sau coi tệp dở dang là tệp tốt, rồi xóa bản cũ còn lành.
+- 15 trên 150 lượt nạp báo lỗi khi một chương trình khác đang mở tệp chỉ mục, dù tài liệu đã vào kho.
+- Hàm chuẩn hóa NFC của Python chậm bậc hai trên Windows với văn bản hơn 2 triệu ký tự. Nay văn bản được cắt khúc trước khi chuẩn hóa.
+- Word tự đổi ngoặc kép thẳng thành cong, nên cụm từ dán từ Word không được hiểu là cụm từ, và không ai báo cho người dùng.
+- Ba trong năm ví dụ ở trang đầu cho 0 kết quả trên chính bộ tài liệu mẫu.
+- Trang tìm ghi "tìm trong 1,24 ms" trong khi người dùng chờ 1 389 ms.
+- Cố ý cấy 24 lỗi vào phần người dùng nhìn thấy: 15 lỗi không bị kiểm thử nào bắt, kể cả một lỗi làm lộ nhãn của người gán kia.
+
+**Ý nghĩa.** Chứng minh trả lời câu "thuật toán có đúng với đặc tả không". Nó không trả lời "đặc tả có đúng là điều người dùng cần
+không" (đoạn trích, gợi ý), cũng không trả lời "giả định của đặc tả có luôn đúng không" (đĩa đầy, tệp lạ, hai tiến trình). Hai câu sau
+phải đem dùng thử mới biết.
+
+---
+
+## Chặng 15. Sửa, rồi kiểm lại chính phần vừa sửa
+
+**Cách làm.** Mỗi phát hiện được sửa kèm một ca kiểm thử trượt trên mã cũ và đạt trên mã mới. Sau đó một lượt kiểm khác chạy lại từng
+ca tái hiện, vì bản sửa cũng là mã mới và cũng có thể sai. Tính tới cuối dự án, bộ kiểm thử tăng từ 421 lên 827 ca.
+
+**Hiệu ứng nuốt cú bấm.** Bản đầu dùng View Transitions của trình duyệt: nó chụp trang cũ, chụp trang mới rồi hòa hai tấm ảnh. Trong lúc
+đó người dùng bấm vào *ảnh*, nên cú bấm mất. Thử 5 532 cú bấm quanh lúc chuyển trang thì mất 3 397. Cách thay thế, tên thường gọi là
+FLIP, nằm trong `visearch/static/js/motion.js`: đo chỗ cũ, đổi trang ngay, đo chỗ mới, rồi cho *phần tử thật* chạy từ chỗ cũ về chỗ mới.
+
+```js
+const before = standing();
+await update();
+...
+const [x, y, zoom] = [old.left - left, old.top - top, Math.min(1, old.size / size)];
+const frames = { transform: [`translate(${x}px, ${y}px) scale(${zoom})`, "none"], transformOrigin: ["0 0", "0 0"] };
+moves.push(element.animate(frames, { duration: 240, easing: "cubic-bezier(0.2, 0, 0, 1)" }));
+```
+
+Trang mới dùng được ngay từ khung hình đầu tiên, phần chuyển động chỉ là cách vẽ. Thử lại: mất 0 trên 5 672 cú bấm.
+
+**Bản sửa đẻ ra lỗi mới.** Ba lỗi dưới đây không có ở bản đầu; lượt kiểm lại bắt được chúng.
+
+| Bản sửa | Lỗi mới | Sửa tiếp |
+|---|---|---|
+| Đọc tệp TXT gõ bằng phông TCVN3 (.VnTime) | Tệp tiếng Pháp bị coi là .VnTime: "dû" thành "dỷ", "©" thành "â" | `_from_8_bit` đọc thử theo ba bảng mã rồi chọn cách cho ra nhiều âm tiết tiếng Việt hơn |
+| Khóa thư mục kho để hai cửa sổ không ghi đè nhau | Kho bị chương trình khác khóa thì chờ 36,4 giây rồi báo sai nguyên nhân | `_why_not_opened` đọc mã lỗi của SQLite và nói đúng việc cần làm |
+| Báo lỗi khi không mở được kho | Mở hỏng giữa chừng thì tệp khóa không được nhả, lần sau tưởng kho đang được dùng | `ExitStack`: mở tới đâu thì hẹn đóng tới đó |
+
+```python
+with ExitStack() as undo:  # mở được nửa chừng rồi gặp lỗi thì đóng lại những gì đã mở
+    self._lock = FolderLock(folder)
+    undo.callback(self._lock.release)
+    ...
+    undo.pop_all()
+```
+
+Lỗi ở bất kỳ dòng nào bên trong đều làm các lệnh đã hẹn chạy ngược từ cuối lên. Tới được `pop_all` nghĩa là mọi thứ đã mở xong, nên
+bỏ hết các lệnh hẹn đó.
+
+**Đọc tệp thật.**
+
+| Trường hợp | Trước | Sau |
+|---|---|---|
+| DOCX có cột gộp dọc 400 hàng | 7 đến 13 giây, chữ trong ô bị đọc lặp 400 lần | 0,03 giây, mỗi ô đọc một lần |
+| DOCX có 500 000 đoạn trống | 12 đến 18 giây | 1,0 giây; phần chữ quá 50 MB thì từ chối |
+| Chữ trong hộp chữ, ô điều khiển nội dung, chữ chèn khi theo dõi thay đổi | Mất, không báo | Đọc đủ, đúng thứ tự |
+| PDF mã hóa AES nhưng mở không cần mật khẩu | Báo là tệp hỏng | Đọc bình thường |
+| Văn bản TCVN3 | Ra chữ sai | Tự chuyển và báo cho người dùng; nhầm 57 trên 248 956 dòng thử (0,023%) |
+
+**Kiểm giao diện.** Bảy trang ở hai bề ngang 1280 và 375 điểm ảnh, trên Chrome và Edge. Các luồng thao tác chính nay là 33 ca chạy trong
+trình duyệt thật (`tests/browser/scenarios.mjs`).
+
+---
+
+## Chặng 16. Đọc từng đột biến còn sống
+
+**Vấn đề.** `experiments/mutation.py` cố ý làm sai 1 056 chỗ trong bảy mô-đun của lõi. Kiểm thử bắt được 945, còn 111 chỗ sai không ai
+biết. Một đột biến còn sống có hai cách hiểu trái ngược: kiểm thử có lỗ hổng, hoặc chỗ sai đó không đổi câu trả lời nào. Con số
+phần trăm không phân biệt được, nên phải đọc từng cái.
+
+**Lỗ hổng thật.** Mười hai ca được viết thêm, trong đó có:
+
+- *Nhiều tài liệu cùng điểm 0.* Từ có trong mọi tài liệu có ln(N/n) = 0, nên TF-IDF cho mọi tài liệu điểm 0 và thứ tự hoàn toàn do luật
+  phá hòa quyết định (số hiệu nhỏ đứng trước). Chưa ca nào đi qua chỗ này.
+- *Các cửa sổ hứa hẹn nhất toàn tài liệu đã xóa.* WAND xét trước 32 cửa sổ có cận cao nhất để ngưỡng lên nhanh. Nếu ở đó không còn tài
+  liệu nào sống thì ngưỡng vẫn bằng 0 và lượt sau phải lo tất cả.
+- *Từ chỉ xuất hiện ở đoạn chỉ mục sau*, và *cách chọn đầu câu của đoạn trích*.
+
+Không ca nào lộ ra lỗi trong mã, nhưng từ nay ai sửa hỏng những chỗ đó thì sẽ biết ngay. Ngoài ra có ba điều kiện mà làm sai cũng không
+đổi gì, vì chúng thừa: bỏ khỏi lõi.
+
+**Chạy lại:** 974 trên 1 050 bị bắt. 76 cái còn lại đã đọc hết và xếp loại:
+
+| Vì sao không làm sai câu trả lời | Số |
+|---|---|
+| Hai vế của phép so sánh không bao giờ bằng nhau, hoặc khi bằng nhau thì hai nhánh cho cùng kết quả | 30 |
+| Chỉ làm thừa việc hoặc cấp thừa bộ nhớ | 18 |
+| Giá trị canh, hoặc giá trị không ai đọc | 16 |
+| Tham số về tốc độ và trình bày | 7 |
+| Lời tự kiểm hai dãy dài bằng nhau, luôn đúng | 5 |
+
+**Ý nghĩa.** Độ phủ nói dòng nào đã *chạy*, đột biến nói dòng nào đã được *kiểm*. Hai con số này khác nhau: trước chặng này độ phủ đã
+gần 99% mà vẫn còn những chỗ sửa sai không ai hay.
+
+---
+
+## Chặng 17. Đo chính thức, và những lần đo sai
+
+**Mục tiêu.** Mọi con số trong báo cáo phải đo trên cùng một bản mã, lúc máy rảnh, bằng tập lệnh có trong kho mã.
+
+**Bốn lần đo sai.** Cả bốn đều sai ở phép đo, không phải ở chương trình, và cả bốn đều cho ra những con số trông rất bình thường.
+
+1. *Máy đang bận.* Lượt đo đầu của E5 chạy đúng lúc chương trình khác chiếm bộ xử lý. Từ đó chỉ nhận lượt đo khi cả máy bận dưới 19%,
+   tức gần như chỉ có tiến trình đo (một luồng trên tám là 12,5%).
+2. *Đo đồng hồ của Windows thay vì đo chương trình.* Truy vấn qua REST mất khoảng 30 ms, trong khi lõi trả lời chưa tới 1 ms. Phần
+   chênh là do phép đo mở kết nối mới cho từng truy vấn, mà Windows đánh thức bên đang chờ theo nhịp 15,6 ms. Trình duyệt thật giữ kết
+   nối mở, nên phép đo cũng phải giữ. Số đúng là 4,70 ms.
+3. *So một bản mã với chính nó.* E7 so bản có và không có bộ đếm tham chiếu bằng cách đổi cờ biên dịch trước khi nạp lõi. Nhưng một
+   tệp dùng chung đã nạp lõi từ trước, nên hai giai đoạn chạy cùng một mã. Sửa: nạp muộn, và tự dừng nếu lõi đã nạp sớm:
+
+   ```python
+   assert not any(name.startswith("visearch") for name in sys.modules), "lõi đã nạp rồi thì không đổi được cờ nữa"
+   ```
+
+4. *Số đúng, câu chữ sai.* Lời văn của báo cáo viết trước khi có số chính thức. Khi số mới về, bốn câu không còn đúng:
+
+| Thí nghiệm | Câu đã viết | Số đo nói gì |
+|---|---|---|
+| E1 | Thời gian trộn không đổi khi B dài hơn A | Giảm dần rồi chững lại: 0,792 ms khi hai dãy bằng nhau, 0,073 ms khi lệch 4 096 lần |
+| E2 | Chi phí đổi xâu bit về danh sách lấn át phần lợi | Xâu bit vẫn thắng từ mật độ khoảng 1/256, kể cả khi phải đổi về danh sách |
+| E5 | Bộ tối ưu có lúc thiệt vài phần trăm mili giây | Trung vị của phần thiệt là 0,13 ms, nhiều nhất 1,2 ms |
+| E6 | Boole đạt yêu cầu với khoảng cách lớn | 6,23 ms so với mức 10 ms: đạt, nhưng không xa |
+
+Nay số trong báo cáo được đọc thẳng từ `experiments/results/` lúc dựng, nên không thể chép sai. Câu chữ thì vẫn phải người đọc lại
+sau mỗi lần đo.
+
+**Kết quả so với đề bài** (100 000 văn bản):
+
+| Đề yêu cầu | Đo được |
+|---|---|
+| Boole trùng vét cạn ở 2 000 truy vấn | 2 000 |
+| WAND trùng vét cạn ở 1 000 truy vấn | 1 000 với BM25, 1 000 với TF-IDF |
+| Boole: trung vị dưới 10 ms | 6,23 ms |
+| Top 10: trung vị dưới 30 ms, p95 dưới 200 ms | 0,449 ms và 1,30 ms |
+| Trung vị không chậm quá 5 lần Lucene qua Pyserini | 0,80 lần; so với riêng máy ảo Java: 1,85 lần |
+| Chỉ mục nén không lớn quá 1,5 lần Lucene | 0,886 lần |
+
+**Hai vòng tối ưu, đo lại trên cùng 1 000 truy vấn** (riêng Python thuần: 5 truy vấn):
+
+| Bản | Trung vị (ms) | Tài liệu phải chấm, trung vị |
+|---|---|---|
+| Python thuần | 2 462 | 3 547 |
+| Biên dịch bằng Numba | 1,691 | 2 271 |
+| Bỏ nhánh rẽ và bộ đếm tham chiếu trong vòng lặp nóng | 0,632 | 2 271 |
+| Cận trên theo cửa sổ 16 tài liệu | 0,214 | 99 |
+
+Vòng thứ nhất làm mỗi bước rẻ đi mà số bước giữ nguyên; vòng thứ hai bớt số bước. Profiler quyết định thứ tự: sau vòng một, 83% thời
+gian nằm trong `_wand`, nên muốn nhanh nữa thì chỉ còn cách chấm ít tài liệu hơn.
+
+---
+
+## Chặng 18. Mỗi tính năng giúp được bao nhiêu
+
+**Câu hỏi.** Có tính năng chưa chắc có ích. `experiments/run_features.py` (E13) lấy 1 500 truy vấn tìm bài đã biết, gõ theo bốn cách,
+rồi bật và tắt từng tính năng. Mỗi ô là tỷ lệ truy vấn có bài cần tìm trong mười kết quả đầu; trong ngoặc là MRR@10.
+
+| Người dùng gõ | Tính năng | Tắt | Bật |
+|---|---|---|---|
+| Đủ dấu | BM25 thay cho TF-IDF | 21,9% (0,116) | 92,3% (0,834) |
+| Đủ dấu | Cộng điểm khi tên bài khớp | 90,1% (0,776) | 92,3% (0,834) |
+| Đủ dấu | Chịu lỗi, sai 1 chữ | 92,3% (0,834) | **88,3% (0,773)** |
+| Không dấu | Tìm cả từ có dấu | 55,7% (0,474) | 88,6% (0,784) |
+| Sai một chữ | Chịu lỗi, sai 1 chữ | 69,8% (0,528) | 78,8% (0,669) |
+| Sai một chữ | Theo câu gợi ý | 69,8% (0,528) | 80,4% (0,672) |
+| Quên bật bộ gõ | Theo câu gợi ý | 57,8% (0,490) | 90,0% (0,802) |
+
+**Quyết định rút ra từ bảng.**
+
+- *Chịu lỗi tắt sẵn.* Nó giúp người gõ sai nhưng làm hại người gõ đúng, vì những từ gần giống chen vào kết quả.
+- *Câu gợi ý bật sẵn.* Nó giúp người gõ sai ngang mức đó, còn người gõ đúng hầu như không bị làm phiền (sửa oan 0,3%, E12). Hơn nữa
+  người dùng tự quyết định có bấm hay không.
+- *BM25 là mặc định.* TF-IDF của đề bài không xét độ dài văn bản nên bài càng dài càng dễ lên đầu. TF-IDF vẫn có trong tùy chọn để so sánh.
+- *Gõ không dấu là cách dùng thật*, không phải phần phụ: 88,6% so với 92,3% khi gõ đủ dấu.
+
+**Chuẩn bị nhãn cho N4.** Đề yêu cầu ít nhất 50 truy vấn có nhãn do hai người gán độc lập. Phần máy làm được đã xong:
+
+- 60 truy vấn, mỗi truy vấn kèm một câu nói rõ người tìm cần gì, để hai người hiểu giống nhau;
+- danh sách phải gán gộp mười kết quả đầu của ba cấu hình ViSearch và của Lucene, trộn ngẫu nhiên và không ghi hệ thống nào tìm ra,
+  trung bình 19,7 tài liệu mỗi truy vấn, 1 179 nhãn mỗi người;
+- trang Đánh giá chỉ cho mỗi người thấy nhãn của mình; `experiments/quality.py report` tính kappa, Precision@10, MAP, nDCG@10 và
+  khoảng tin cậy, rồi báo cáo tự nhận số mới khi dựng lại.
+
+Đường ống này đã chạy thử trọn vẹn bằng nhãn giả ở ngoài kho mã, chỉ để chắc rằng nó chạy. Nhãn giả không có mặt ở đâu trong bài nộp, và
+báo cáo ghi rõ N4 **chưa xong**. Máy không thể thay hai người: kappa đo mức hai *người* đồng ý với nhau.
+
+---
+
+## Chặng 19. Đóng gói: chạy được trên máy không phải của mình
+
+**Mục tiêu.** Người chấm tải mã về, gõ một lệnh, và dùng được. Cách kiểm duy nhất đáng tin là làm đúng như họ: nhân bản kho mã vào một thư
+mục lạ, tên có dấu và có dấu cách, rồi chạy.
+
+**Windows, thư mục mới tinh.** `python run.py`: 60,5 giây từ lúc gõ lệnh tới lúc tìm được, gồm cả tải gói và biên dịch ra mã máy. Từ lần
+thứ hai, bấm đúp `run.bat`: 2,5 giây.
+
+**Ba tình huống làm `run.py` bản đầu chết.**
+
+| Tình huống | Chuyện xảy ra | Sửa |
+|---|---|---|
+| Lệnh `python` trên Windows là bản của MSYS2 | Môi trường dựng ra có cấu trúc khác, và không cài được Numba | Thử từng bản Python có trên máy, dùng bản hợp đầu tiên |
+| Ubuntu mới cài, chưa có gói `python3-venv` | Báo "kiểm tra kết nối Internet", sai hẳn nguyên nhân | Nói đúng lệnh phải chạy: `sudo apt install python3-venv` |
+| Lần cài trước dừng giữa chừng | Môi trường có Python mà chưa có pip, nên lần nào chạy lại cũng hỏng | Chưa có pip thì dựng lại từ đầu |
+
+Tình huống đầu có thật ngay trên máy dùng để làm dự án. Mọi lần chạy trước đều dùng sẵn một môi trường đã dựng, nên không ai thấy.
+Bản Python hợp hay không được hỏi bằng chính nó:
+
+```python
+SUITABLE = (
+    "import os, sys, sysconfig; sys.exit(sys.version_info < (3, 12) or "
+    "os.name == 'nt' and not sysconfig.get_platform().startswith('win-'))"
+)
+```
+
+Bản của MSYS2 tự nhận là `mingw_x86_64`, bản 32 bit tự nhận là `win32`; chỉ bản thường mới bắt đầu bằng `win-`.
+
+**Linux.** Trên Ubuntu 24.04, cũng từ một bản nhân bản mới: `run.py` tự chuyển từ Python 3.12 của hệ thống, vốn thiếu phần tạo môi trường,
+sang một bản 3.13 khác trên máy, và sẵn sàng sau 68 giây. Bộ kiểm thử chạy trên ba bản Python 3.13, 3.14 và 3.15: mỗi bản 782 ca đạt, 45
+ca bỏ qua vì máy đó không có Node.
+
+**Còn chưa ai kiểm.** Ghi ra đây để không ai tưởng là đã xong:
+
+- nhãn của người cho N4;
+- nhiều tệp thật từ Word, LaTeX và máy quét (tệp thử phần lớn do chương trình tạo ra);
+- Firefox, Safari và phần mềm đọc màn hình;
+- mất điện thật (mới chỉ giết tiến trình và giả lập lỗi đĩa).
