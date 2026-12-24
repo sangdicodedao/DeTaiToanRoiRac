@@ -20,9 +20,9 @@ cd DeTaiToanRoiRac
 python run.py
 ```
 
-Trên Windows có thể nhấp đúp `run.bat`. Lần đầu, `run.py` tạo môi trường riêng trong `.venv` và cài các gói cần thiết nên
-phải có Internet; các lần sau chạy ngay. Trình duyệt tự mở `http://127.0.0.1:8000`. Kho còn trống thì vào trang Tài liệu,
-bấm "Nạp tài liệu mẫu" hoặc thêm tệp của bạn.
+Trên Windows có thể nhấp đúp `run.bat`; trên Ubuntu và Debian cần cài trước gói `python3-venv`. Lần đầu, `run.py` tạo
+môi trường riêng trong `.venv` và cài các gói cần thiết nên phải có Internet; các lần sau chạy ngay. Trình duyệt tự mở
+`http://127.0.0.1:8000`. Kho còn trống thì vào trang Tài liệu, bấm "Nạp tài liệu mẫu" hoặc thêm tệp của bạn.
 
 Chạy bằng Docker: `docker compose up --build`, rồi mở `http://localhost:8000`.
 
