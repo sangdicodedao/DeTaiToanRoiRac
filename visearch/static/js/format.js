@@ -30,10 +30,10 @@ export function day(iso) {
 
 export const isLink = (source) => /^https?:\/\//.test(source);
 
-/** Địa chỉ web viết lại cho dễ đọc: %C4%90 thành Đ. */
+/** Địa chỉ web viết lại cho dễ đọc: %C4%90 thành Đ, %2C thành dấu phẩy. Chỉ để hiện ra, không dùng làm đường dẫn. */
 export function readable(source) {
   try {
-    return decodeURI(source);
+    return decodeURIComponent(source);
   } catch {
     return source;
   }

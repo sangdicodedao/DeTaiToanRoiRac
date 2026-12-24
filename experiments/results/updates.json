@@ -1,0 +1,166 @@
+{
+ "measured_at": "2026-12-24T19:51",
+ "machine": {
+  "cpu": "11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz",
+  "ram_gb": 31.7,
+  "os": "Windows-10-10.0.19045-SP0",
+  "python": "3.13.14",
+  "numpy": "2.5.5",
+  "numba": "0.68.1",
+  "llvmlite": "0.50.0",
+  "pyroaring": "1.2.0"
+ },
+ "changes": {
+  "add_ms": {
+   "n": 300,
+   "median": 0.64945,
+   "q1": 0.40207,
+   "q3": 1.737,
+   "p95": 7.6576,
+   "max": 44.89,
+   "mean": 1.9864
+  },
+  "write_ms": {
+   "n": 300,
+   "median": 3.992,
+   "q1": 3.8043,
+   "q3": 4.391,
+   "p95": 6.9081,
+   "max": 11.468,
+   "mean": 4.3796
+  },
+  "delete_ms": {
+   "n": 300,
+   "median": 0.1464,
+   "q1": 0.10708,
+   "q3": 0.3319,
+   "p95": 1.4228,
+   "max": 12.71,
+   "mean": 0.39583
+  },
+  "compact_s": 2.7,
+  "changes": 300,
+  "states": {
+   "trước khi đổi": {
+    "segments": 1,
+    "deleted": 0,
+    "query_ms": {
+     "n": 1000,
+     "median": 0.23755,
+     "q1": 0.16697,
+     "q3": 0.3583,
+     "p95": 0.95164,
+     "max": 3.3381,
+     "mean": 0.33779
+    }
+   },
+   "sau khi thêm 300 tài liệu": {
+    "segments": 6,
+    "deleted": 0,
+    "query_ms": {
+     "n": 1000,
+     "median": 0.4238,
+     "q1": 0.29115,
+     "q3": 0.5967,
+     "p95": 1.2108,
+     "max": 3.4443,
+     "mean": 0.50931
+    }
+   },
+   "sau khi xóa thêm 300 tài liệu": {
+    "segments": 6,
+    "deleted": 300,
+    "query_ms": {
+     "n": 1000,
+     "median": 0.3956,
+     "q1": 0.2735,
+     "q3": 0.54543,
+     "p95": 1.1689,
+     "max": 3.7225,
+     "mean": 0.47693
+    }
+   },
+   "sau khi gộp lại": {
+    "segments": 1,
+    "deleted": 0,
+    "query_ms": {
+     "n": 1000,
+     "median": 0.25235,
+     "q1": 0.18095,
+     "q3": 0.40132,
+     "p95": 0.98846,
+     "max": 3.184,
+     "mean": 0.36241
+    }
+   }
+  }
+ },
+ "build": {
+  "merge_s": 4.52,
+  "save_s": 0.8,
+  "load_s": 0.45,
+  "bytes": 135677994,
+  "steps": [
+   {
+    "documents": 10000,
+    "tokens": 21404029,
+    "seconds": 10.13,
+    "segments": 1
+   },
+   {
+    "documents": 20000,
+    "tokens": 33938600,
+    "seconds": 20.72,
+    "segments": 1
+   },
+   {
+    "documents": 30000,
+    "tokens": 43943882,
+    "seconds": 27.18,
+    "segments": 2
+   },
+   {
+    "documents": 40000,
+    "tokens": 48093036,
+    "seconds": 29.72,
+    "segments": 3
+   },
+   {
+    "documents": 50000,
+    "tokens": 51256228,
+    "seconds": 35.35,
+    "segments": 1
+   },
+   {
+    "documents": 60000,
+    "tokens": 55662488,
+    "seconds": 37.97,
+    "segments": 2
+   },
+   {
+    "documents": 70000,
+    "tokens": 60614557,
+    "seconds": 48.48,
+    "segments": 2
+   },
+   {
+    "documents": 80000,
+    "tokens": 68682597,
+    "seconds": 56.24,
+    "segments": 2
+   },
+   {
+    "documents": 90000,
+    "tokens": 73805961,
+    "seconds": 59.1,
+    "segments": 3
+   },
+   {
+    "documents": 100000,
+    "tokens": 77274098,
+    "seconds": 61.65,
+    "segments": 3
+   }
+  ]
+ }
+}

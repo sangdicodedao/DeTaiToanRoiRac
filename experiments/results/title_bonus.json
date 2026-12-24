@@ -1,5 +1,5 @@
 {
- "measured_at": "2026-12-24T00:20",
+ "measured_at": "2026-12-24T19:42",
  "machine": {
   "cpu": "11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz",
   "ram_gb": 31.7,
@@ -14,354 +14,354 @@
  "halves": {
   "chọn": {
    "không cộng": {
-    "mean_mrr10": 0.772,
+    "mean_mrr10": 0.773,
     "kinds": {
      "đúng tên": {
-      "mrr10": 0.837,
-      "first": 0.757
+      "mrr10": 0.836,
+      "first": 0.763
      },
      "tên thiếu 1 từ": {
-      "mrr10": 0.708,
-      "first": 0.62
+      "mrr10": 0.67,
+      "first": 0.587
      },
      "tên thêm 2 từ": {
-      "mrr10": 0.95,
-      "first": 0.917
+      "mrr10": 0.958,
+      "first": 0.93
      },
      "3 từ nội dung": {
-      "mrr10": 0.616,
-      "first": 0.563
+      "mrr10": 0.648,
+      "first": 0.587
      },
      "1 từ tên, 2 từ nội dung": {
-      "mrr10": 0.751,
-      "first": 0.67
-     }
-    }
-   },
-   "luôn cộng, hệ số 0.25": {
-    "mean_mrr10": 0.824,
-    "kinds": {
-     "đúng tên": {
-      "mrr10": 0.975,
-      "first": 0.957
-     },
-     "tên thiếu 1 từ": {
-      "mrr10": 0.833,
-      "first": 0.767
-     },
-     "tên thêm 2 từ": {
-      "mrr10": 0.983,
-      "first": 0.97
-     },
-     "3 từ nội dung": {
-      "mrr10": 0.559,
-      "first": 0.5
-     },
-     "1 từ tên, 2 từ nội dung": {
-      "mrr10": 0.771,
-      "first": 0.7
-     }
-    }
-   },
-   "luôn cộng, hệ số 0.5": {
-    "mean_mrr10": 0.817,
-    "kinds": {
-     "đúng tên": {
-      "mrr10": 0.988,
-      "first": 0.98
-     },
-     "tên thiếu 1 từ": {
-      "mrr10": 0.853,
-      "first": 0.793
-     },
-     "tên thêm 2 từ": {
-      "mrr10": 0.994,
-      "first": 0.99
-     },
-     "3 từ nội dung": {
-      "mrr10": 0.509,
-      "first": 0.443
-     },
-     "1 từ tên, 2 từ nội dung": {
-      "mrr10": 0.74,
+      "mrr10": 0.752,
       "first": 0.66
      }
     }
    },
-   "luôn cộng, hệ số 1.0": {
-    "mean_mrr10": 0.787,
+   "luôn cộng, hệ số 0.25": {
+    "mean_mrr10": 0.835,
     "kinds": {
      "đúng tên": {
-      "mrr10": 0.993,
-      "first": 0.987
+      "mrr10": 0.975,
+      "first": 0.953
      },
      "tên thiếu 1 từ": {
-      "mrr10": 0.864,
-      "first": 0.81
+      "mrr10": 0.831,
+      "first": 0.763
+     },
+     "tên thêm 2 từ": {
+      "mrr10": 0.989,
+      "first": 0.98
+     },
+     "3 từ nội dung": {
+      "mrr10": 0.603,
+      "first": 0.54
+     },
+     "1 từ tên, 2 từ nội dung": {
+      "mrr10": 0.778,
+      "first": 0.703
+     }
+    }
+   },
+   "luôn cộng, hệ số 0.5": {
+    "mean_mrr10": 0.829,
+    "kinds": {
+     "đúng tên": {
+      "mrr10": 0.989,
+      "first": 0.98
+     },
+     "tên thiếu 1 từ": {
+      "mrr10": 0.856,
+      "first": 0.8
      },
      "tên thêm 2 từ": {
       "mrr10": 0.996,
       "first": 0.993
      },
      "3 từ nội dung": {
-      "mrr10": 0.408,
-      "first": 0.33
-     },
-     "1 từ tên, 2 từ nội dung": {
-      "mrr10": 0.674,
-      "first": 0.573
-     }
-    }
-   },
-   "đủ từ mới cộng, hệ số 0.5": {
-    "mean_mrr10": 0.837,
-    "kinds": {
-     "đúng tên": {
-      "mrr10": 0.994,
-      "first": 0.99
-     },
-     "tên thiếu 1 từ": {
-      "mrr10": 0.875,
-      "first": 0.83
-     },
-     "tên thêm 2 từ": {
-      "mrr10": 0.95,
-      "first": 0.917
-     },
-     "3 từ nội dung": {
-      "mrr10": 0.616,
-      "first": 0.563
-     },
-     "1 từ tên, 2 từ nội dung": {
-      "mrr10": 0.751,
-      "first": 0.67
-     }
-    }
-   },
-   "đủ từ mới cộng, hệ số 1.0": {
-    "mean_mrr10": 0.839,
-    "kinds": {
-     "đúng tên": {
-      "mrr10": 0.998,
-      "first": 0.997
-     },
-     "tên thiếu 1 từ": {
-      "mrr10": 0.879,
-      "first": 0.837
-     },
-     "tên thêm 2 từ": {
-      "mrr10": 0.95,
-      "first": 0.917
-     },
-     "3 từ nội dung": {
-      "mrr10": 0.616,
-      "first": 0.563
-     },
-     "1 từ tên, 2 từ nội dung": {
-      "mrr10": 0.751,
-      "first": 0.67
-     }
-    }
-   },
-   "đủ từ mới cộng, hệ số 2.0": {
-    "mean_mrr10": 0.839,
-    "kinds": {
-     "đúng tên": {
-      "mrr10": 0.998,
-      "first": 0.997
-     },
-     "tên thiếu 1 từ": {
-      "mrr10": 0.879,
-      "first": 0.837
-     },
-     "tên thêm 2 từ": {
-      "mrr10": 0.95,
-      "first": 0.917
-     },
-     "3 từ nội dung": {
-      "mrr10": 0.616,
-      "first": 0.563
-     },
-     "1 từ tên, 2 từ nội dung": {
-      "mrr10": 0.751,
-      "first": 0.67
-     }
-    }
-   }
-  },
-  "kiểm": {
-   "không cộng": {
-    "mean_mrr10": 0.775,
-    "kinds": {
-     "đúng tên": {
-      "mrr10": 0.853,
-      "first": 0.79
-     },
-     "tên thiếu 1 từ": {
-      "mrr10": 0.689,
-      "first": 0.603
-     },
-     "tên thêm 2 từ": {
-      "mrr10": 0.975,
-      "first": 0.957
-     },
-     "3 từ nội dung": {
-      "mrr10": 0.629,
-      "first": 0.547
-     },
-     "1 từ tên, 2 từ nội dung": {
-      "mrr10": 0.727,
-      "first": 0.623
-     }
-    }
-   },
-   "luôn cộng, hệ số 0.25": {
-    "mean_mrr10": 0.828,
-    "kinds": {
-     "đúng tên": {
-      "mrr10": 0.984,
-      "first": 0.97
-     },
-     "tên thiếu 1 từ": {
-      "mrr10": 0.846,
-      "first": 0.783
-     },
-     "tên thêm 2 từ": {
-      "mrr10": 0.997,
-      "first": 0.993
-     },
-     "3 từ nội dung": {
-      "mrr10": 0.566,
+      "mrr10": 0.547,
       "first": 0.477
      },
      "1 từ tên, 2 từ nội dung": {
-      "mrr10": 0.749,
-      "first": 0.657
-     }
-    }
-   },
-   "luôn cộng, hệ số 0.5": {
-    "mean_mrr10": 0.818,
-    "kinds": {
-     "đúng tên": {
-      "mrr10": 0.988,
-      "first": 0.977
-     },
-     "tên thiếu 1 từ": {
-      "mrr10": 0.86,
-      "first": 0.803
-     },
-     "tên thêm 2 từ": {
-      "mrr10": 0.998,
-      "first": 0.997
-     },
-     "3 từ nội dung": {
-      "mrr10": 0.521,
-      "first": 0.44
-     },
-     "1 từ tên, 2 từ nội dung": {
-      "mrr10": 0.725,
-      "first": 0.627
+      "mrr10": 0.755,
+      "first": 0.677
      }
     }
    },
    "luôn cộng, hệ số 1.0": {
-    "mean_mrr10": 0.793,
+    "mean_mrr10": 0.797,
     "kinds": {
      "đúng tên": {
-      "mrr10": 0.997,
-      "first": 0.993
+      "mrr10": 0.993,
+      "first": 0.987
      },
      "tên thiếu 1 từ": {
-      "mrr10": 0.871,
-      "first": 0.82
+      "mrr10": 0.868,
+      "first": 0.817
      },
      "tên thêm 2 từ": {
       "mrr10": 0.998,
       "first": 0.997
      },
      "3 từ nội dung": {
-      "mrr10": 0.42,
-      "first": 0.33
+      "mrr10": 0.427,
+      "first": 0.337
      },
      "1 từ tên, 2 từ nội dung": {
-      "mrr10": 0.68,
-      "first": 0.577
+      "mrr10": 0.7,
+      "first": 0.603
      }
     }
    },
    "đủ từ mới cộng, hệ số 0.5": {
-    "mean_mrr10": 0.84,
+    "mean_mrr10": 0.846,
+    "kinds": {
+     "đúng tên": {
+      "mrr10": 0.993,
+      "first": 0.987
+     },
+     "tên thiếu 1 từ": {
+      "mrr10": 0.877,
+      "first": 0.833
+     },
+     "tên thêm 2 từ": {
+      "mrr10": 0.958,
+      "first": 0.93
+     },
+     "3 từ nội dung": {
+      "mrr10": 0.648,
+      "first": 0.587
+     },
+     "1 từ tên, 2 từ nội dung": {
+      "mrr10": 0.752,
+      "first": 0.66
+     }
+    }
+   },
+   "đủ từ mới cộng, hệ số 1.0": {
+    "mean_mrr10": 0.846,
     "kinds": {
      "đúng tên": {
       "mrr10": 0.995,
       "first": 0.99
      },
      "tên thiếu 1 từ": {
-      "mrr10": 0.872,
-      "first": 0.823
-     },
-     "tên thêm 2 từ": {
-      "mrr10": 0.975,
-      "first": 0.957
-     },
-     "3 từ nội dung": {
-      "mrr10": 0.629,
-      "first": 0.547
-     },
-     "1 từ tên, 2 từ nội dung": {
-      "mrr10": 0.727,
-      "first": 0.623
-     }
-    }
-   },
-   "đủ từ mới cộng, hệ số 1.0": {
-    "mean_mrr10": 0.841,
-    "kinds": {
-     "đúng tên": {
-      "mrr10": 0.997,
-      "first": 0.993
-     },
-     "tên thiếu 1 từ": {
       "mrr10": 0.878,
-      "first": 0.833
+      "first": 0.837
      },
      "tên thêm 2 từ": {
-      "mrr10": 0.975,
-      "first": 0.957
+      "mrr10": 0.958,
+      "first": 0.93
      },
      "3 từ nội dung": {
-      "mrr10": 0.629,
-      "first": 0.547
+      "mrr10": 0.648,
+      "first": 0.587
      },
      "1 từ tên, 2 từ nội dung": {
-      "mrr10": 0.727,
-      "first": 0.623
+      "mrr10": 0.752,
+      "first": 0.66
      }
     }
    },
    "đủ từ mới cộng, hệ số 2.0": {
-    "mean_mrr10": 0.841,
+    "mean_mrr10": 0.846,
     "kinds": {
      "đúng tên": {
-      "mrr10": 0.997,
+      "mrr10": 0.995,
+      "first": 0.99
+     },
+     "tên thiếu 1 từ": {
+      "mrr10": 0.877,
+      "first": 0.833
+     },
+     "tên thêm 2 từ": {
+      "mrr10": 0.958,
+      "first": 0.93
+     },
+     "3 từ nội dung": {
+      "mrr10": 0.648,
+      "first": 0.587
+     },
+     "1 từ tên, 2 từ nội dung": {
+      "mrr10": 0.752,
+      "first": 0.66
+     }
+    }
+   }
+  },
+  "kiểm": {
+   "không cộng": {
+    "mean_mrr10": 0.777,
+    "kinds": {
+     "đúng tên": {
+      "mrr10": 0.856,
+      "first": 0.787
+     },
+     "tên thiếu 1 từ": {
+      "mrr10": 0.74,
+      "first": 0.65
+     },
+     "tên thêm 2 từ": {
+      "mrr10": 0.967,
+      "first": 0.943
+     },
+     "3 từ nội dung": {
+      "mrr10": 0.596,
+      "first": 0.523
+     },
+     "1 từ tên, 2 từ nội dung": {
+      "mrr10": 0.725,
+      "first": 0.63
+     }
+    }
+   },
+   "luôn cộng, hệ số 0.25": {
+    "mean_mrr10": 0.819,
+    "kinds": {
+     "đúng tên": {
+      "mrr10": 0.984,
+      "first": 0.973
+     },
+     "tên thiếu 1 từ": {
+      "mrr10": 0.856,
+      "first": 0.797
+     },
+     "tên thêm 2 từ": {
+      "mrr10": 0.99,
+      "first": 0.983
+     },
+     "3 từ nội dung": {
+      "mrr10": 0.523,
+      "first": 0.44
+     },
+     "1 từ tên, 2 từ nội dung": {
+      "mrr10": 0.741,
+      "first": 0.65
+     }
+    }
+   },
+   "luôn cộng, hệ số 0.5": {
+    "mean_mrr10": 0.808,
+    "kinds": {
+     "đúng tên": {
+      "mrr10": 0.986,
+      "first": 0.977
+     },
+     "tên thiếu 1 từ": {
+      "mrr10": 0.863,
+      "first": 0.803
+     },
+     "tên thêm 2 từ": {
+      "mrr10": 0.996,
+      "first": 0.993
+     },
+     "3 từ nội dung": {
+      "mrr10": 0.486,
+      "first": 0.41
+     },
+     "1 từ tên, 2 từ nội dung": {
+      "mrr10": 0.711,
+      "first": 0.61
+     }
+    }
+   },
+   "luôn cộng, hệ số 1.0": {
+    "mean_mrr10": 0.784,
+    "kinds": {
+     "đúng tên": {
+      "mrr10": 0.996,
       "first": 0.993
      },
      "tên thiếu 1 từ": {
-      "mrr10": 0.876,
-      "first": 0.83
+      "mrr10": 0.874,
+      "first": 0.82
      },
      "tên thêm 2 từ": {
-      "mrr10": 0.975,
-      "first": 0.957
+      "mrr10": 0.996,
+      "first": 0.993
      },
      "3 từ nội dung": {
-      "mrr10": 0.629,
-      "first": 0.547
+      "mrr10": 0.401,
+      "first": 0.323
      },
      "1 từ tên, 2 từ nội dung": {
-      "mrr10": 0.727,
-      "first": 0.623
+      "mrr10": 0.655,
+      "first": 0.547
+     }
+    }
+   },
+   "đủ từ mới cộng, hệ số 0.5": {
+    "mean_mrr10": 0.832,
+    "kinds": {
+     "đúng tên": {
+      "mrr10": 0.996,
+      "first": 0.993
+     },
+     "tên thiếu 1 từ": {
+      "mrr10": 0.875,
+      "first": 0.823
+     },
+     "tên thêm 2 từ": {
+      "mrr10": 0.967,
+      "first": 0.943
+     },
+     "3 từ nội dung": {
+      "mrr10": 0.596,
+      "first": 0.523
+     },
+     "1 từ tên, 2 từ nội dung": {
+      "mrr10": 0.725,
+      "first": 0.63
+     }
+    }
+   },
+   "đủ từ mới cộng, hệ số 1.0": {
+    "mean_mrr10": 0.834,
+    "kinds": {
+     "đúng tên": {
+      "mrr10": 1.0,
+      "first": 1.0
+     },
+     "tên thiếu 1 từ": {
+      "mrr10": 0.883,
+      "first": 0.837
+     },
+     "tên thêm 2 từ": {
+      "mrr10": 0.967,
+      "first": 0.943
+     },
+     "3 từ nội dung": {
+      "mrr10": 0.596,
+      "first": 0.523
+     },
+     "1 từ tên, 2 từ nội dung": {
+      "mrr10": 0.725,
+      "first": 0.63
+     }
+    }
+   },
+   "đủ từ mới cộng, hệ số 2.0": {
+    "mean_mrr10": 0.834,
+    "kinds": {
+     "đúng tên": {
+      "mrr10": 1.0,
+      "first": 1.0
+     },
+     "tên thiếu 1 từ": {
+      "mrr10": 0.882,
+      "first": 0.837
+     },
+     "tên thêm 2 từ": {
+      "mrr10": 0.967,
+      "first": 0.943
+     },
+     "3 từ nội dung": {
+      "mrr10": 0.596,
+      "first": 0.523
+     },
+     "1 từ tên, 2 từ nội dung": {
+      "mrr10": 0.725,
+      "first": 0.63
      }
     }
    }

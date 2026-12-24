@@ -1,5 +1,5 @@
 {
- "measured_at": "2026-12-24T00:43",
+ "measured_at": "2026-12-24T19:42",
  "machine": {
   "cpu": "11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz",
   "ram_gb": 31.7,
@@ -13,49 +13,49 @@
  "queries": 1500,
  "systems": {
   "ViSearch BM25": {
-   "ndcg10": 0.8621,
-   "mrr10": 0.8411,
+   "ndcg10": 0.8556,
+   "mrr10": 0.8339,
    "ndcg10_by_kind": {
-    "đúng tên": 0.9975,
-    "tên thiếu 1 từ": 0.8955,
-    "tên thêm 2 từ": 0.9815,
-    "3 từ nội dung": 0.6665,
-    "1 từ tên, 2 từ nội dung": 0.7693
+    "đúng tên": 1.0,
+    "tên thiếu 1 từ": 0.9015,
+    "tên thêm 2 từ": 0.9735,
+    "3 từ nội dung": 0.6343,
+    "1 từ tên, 2 từ nội dung": 0.7688
    }
   },
   "ViSearch BM25, không cộng điểm tên bài": {
-   "ndcg10": 0.8053,
-   "mrr10": 0.7748,
+   "ndcg10": 0.8069,
+   "mrr10": 0.7765,
    "ndcg10_by_kind": {
-    "đúng tên": 0.8798,
-    "tên thiếu 1 từ": 0.7291,
-    "tên thêm 2 từ": 0.9815,
-    "3 từ nội dung": 0.6665,
-    "1 từ tên, 2 từ nội dung": 0.7693
+    "đúng tên": 0.8805,
+    "tên thiếu 1 từ": 0.7776,
+    "tên thêm 2 từ": 0.9735,
+    "3 từ nội dung": 0.6343,
+    "1 từ tên, 2 từ nội dung": 0.7688
    }
   },
   "Lucene BM25": {
-   "ndcg10": 0.8062,
-   "mrr10": 0.7765,
+   "ndcg10": 0.8072,
+   "mrr10": 0.7768,
    "ndcg10_by_kind": {
-    "đúng tên": 0.8797,
-    "tên thiếu 1 từ": 0.7363,
-    "tên thêm 2 từ": 0.9818,
-    "3 từ nội dung": 0.6591,
-    "1 từ tên, 2 từ nội dung": 0.774
+    "đúng tên": 0.8796,
+    "tên thiếu 1 từ": 0.78,
+    "tên thêm 2 từ": 0.9735,
+    "3 từ nội dung": 0.6322,
+    "1 từ tên, 2 từ nội dung": 0.7707
    }
   }
  },
  "ndcg_minus_lucene": {
   "ViSearch BM25": {
-   "mean": 0.0559,
-   "low": 0.0466,
-   "high": 0.0656
+   "mean": 0.0484,
+   "low": 0.0399,
+   "high": 0.0574
   },
   "ViSearch BM25, không cộng điểm tên bài": {
-   "mean": -0.0009,
-   "low": -0.0036,
-   "high": 0.0016
+   "mean": -0.0003,
+   "low": -0.0027,
+   "high": 0.0021
   }
  }
 }
