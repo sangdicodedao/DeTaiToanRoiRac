@@ -59,8 +59,8 @@ def install() -> None:
     if INSTALLED.exists() and INSTALLED.read_text(encoding="utf-8") == wanted:
         return
     print("Đang cài đặt, chỉ làm một lần. Cần Internet và vài phút…", flush=True)
-    if not PIP.exists():  # kể cả khi lần trước dừng giữa chừng: đã có Python mà chưa có pip
-        subprocess.run([*find_python(), "-m", "venv", str(ENVIRONMENT)], check=True)
+    if not PIP.exists():  # chưa có gì, hoặc lần trước dừng giữa chừng và phần dở dang là của một bản Python khác
+        subprocess.run([*find_python(), "-m", "venv", "--clear", str(ENVIRONMENT)], check=True)
     pip = [str(PYTHON), "-m", "pip", "install", "--disable-pip-version-check", "--quiet"]
     subprocess.run([*pip, "-r", str(files[0]), "-c", str(files[1])], check=True)
     INSTALLED.write_text(wanted, encoding="utf-8")

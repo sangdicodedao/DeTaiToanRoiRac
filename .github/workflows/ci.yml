@@ -35,7 +35,7 @@ jobs:
           mypy
       - name: Biên dịch lõi
         run: python -c "from visearch.core.engine import compile_kernels; compile_kernels()"
-      - run: pytest -n auto
+      - run: pytest -n 2
 
   coverage:
     name: Độ phủ nhánh của lõi, từ 85% trở lên
@@ -47,7 +47,7 @@ jobs:
       - run: python -m pip install -r requirements-dev.txt -c constraints.txt
       - name: Chạy kiểm thử không biên dịch để đếm được từng dòng, từng nhánh
         env: { NUMBA_DISABLE_JIT: "1" }
-        run: pytest -n auto --cov=visearch.core --cov-fail-under=85
+        run: pytest -n 2 --cov=visearch.core --cov-fail-under=85
 
   bounds:
     name: Kiểm truy cập ngoài mảng trong mã máy
@@ -60,7 +60,7 @@ jobs:
       - env: { NUMBA_BOUNDSCHECK: "1" }
         run: |
           python -c "from visearch.core.engine import compile_kernels; compile_kernels()"
-          pytest -n auto
+          pytest -n 2
 
   lean:
     name: Chứng minh Lean, không có sorry

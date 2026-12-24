@@ -57,7 +57,7 @@ python run.py --data data/viwiki
 ## Kiểm thử và thực nghiệm
 
 ```
-pytest -n auto                            # toàn bộ kiểm thử
+pytest -n 2                               # toàn bộ kiểm thử, chừng hai phút
 python lean/check.py                      # dựng lại chứng minh Lean 4, cần elan
 python experiments/run_all.py             # chạy lại mọi thực nghiệm, ghi vào experiments/results
 python docs/build.py                      # dựng lại docs/bao-cao.pdf từ các kết quả đó

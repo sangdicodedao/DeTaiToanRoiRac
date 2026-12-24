@@ -28,12 +28,16 @@ def project(tmp_path: Path) -> Path:
 
 
 def test_a_launch_after_an_interrupted_one(project: Path) -> None:
-    venv.create(project / ".venv", with_pip=False)  # lần trước dừng khi đã có Python mà chưa có pip
+    environment = project / ".venv"
+    venv.create(environment, with_pip=False)  # lần trước dừng khi đã có Python mà chưa có pip
+    leftover = environment / "cu.txt"
+    leftover.touch()
     installing = "Đang cài đặt, chỉ làm một lần. Cần Internet và vài phút…\n"
     for output in (installing + "--port 9000\n", "--port 9000\n"):
         command = [sys.executable, str(project / "run.py"), "--port", "9000"]
         done = subprocess.run(command, capture_output=True, encoding="utf-8")
         assert (done.returncode, done.stdout) == (0, output), done.stderr
+    assert not leftover.exists()  # phần dở dang có thể là của một bản Python khác nên phải dựng lại từ đầu
 
 
 def test_an_unusable_python_gives_way_to_another(monkeypatch: pytest.MonkeyPatch) -> None:
