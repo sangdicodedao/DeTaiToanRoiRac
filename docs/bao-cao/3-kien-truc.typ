@@ -1,25 +1,10 @@
-#import "mau.typ": *
-
 = Kiến trúc <kien-truc>
 
 == Ba lớp
 
 Mã nguồn chia ba lớp (@hinh-kien-truc). Lõi là một thư viện độc lập: nhận số hiệu và văn bản, trả về danh sách số hiệu có điểm; không biết tới tệp PDF, cơ sở dữ liệu hay web. Nhờ vậy lõi được kiểm thử, đo tốc độ và đối chiếu với Lucene mà không cần chạy máy chủ. Dịch vụ nối lõi với thế giới bên ngoài. Giao diện chỉ nói chuyện với dịch vụ qua REST, nên có thể thay bằng một chương trình khác. Một kiểm thử tự động bảo đảm không tệp nào trong lõi nhập gì từ hai lớp trên hoặc từ thư viện ngoài NumPy và Numba.
 
-#figure(
-  caption: [Ba lớp của ViSearch. Mũi tên chỉ chiều gọi; lớp dưới không biết gì về lớp trên.],
-  khung(
-    440, 186,
-    mui-ten(220, 24, 220, 56), mui-ten(220, 80, 220, 106),
-    mui-ten(62, 80, 62, 164), mui-ten(290, 132, 290, 164),
-    nhan(220, 14, box(width: 420pt, align(center)[*Giao diện* (`static/`): Vue 3, không cần bước dựng. Tìm, đọc, quản lý kho, gán nhãn, thống kê]), vien: 0.6pt),
-    nhan(220, 68, box(width: 420pt, align(center)[*Dịch vụ* (`service/`): REST bằng FastAPI; đọc tệp; SQLite; giữ kho và chỉ mục nhất quán]), vien: 0.6pt),
-    nhan(290, 119, box(width: 280pt, align(center)[*Lõi* (`core/`): chỉ dùng NumPy và Numba. Tách từ, chỉ mục nén, phép toán tập hợp, WAND, cây BK]), vien: 0.6pt),
-    nhan(62, 175, [Cơ sở dữ liệu `documents.db`], vien: 0.5pt + luma(140)),
-    nhan(290, 175, [Tệp chỉ mục `index/` (toàn văn) và `titles/` (tên bài)], vien: 0.5pt + luma(140)),
-    nhan(254, 40, [HTTP, JSON]), nhan(255, 93, [lời gọi hàm]),
-  ),
-) <hinh-kien-truc>
+#hinh("kien-truc", [Ba lớp của ViSearch. Mũi tên chỉ chiều gọi; lớp dưới không biết gì về lớp trên.]) <hinh-kien-truc>
 
 == Một lượt tìm
 

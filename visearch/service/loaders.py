@@ -82,12 +82,12 @@ def _from_old_font(text: str) -> Loaded:
 
 def _read_txt(data: bytes) -> Loaded:
     encoding = _encoding(data)
+    if _CONTROL.search(data.decode(encoding, "replace")):
+        raise LoadError("Tệp có đuôi .txt nhưng nội dung không phải văn bản.")
     try:
         text = data.decode(encoding)
     except UnicodeDecodeError:
         raise LoadError("Không nhận ra bảng mã. Hãy lưu tệp với mã hóa UTF-8.") from None
-    if _CONTROL.search(text):
-        raise LoadError("Tệp có đuôi .txt nhưng nội dung không phải văn bản.")
     return _from_8_bit(text, data) if encoding == "cp1252" else _from_old_font(text)
 
 

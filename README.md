@@ -60,8 +60,11 @@ python run.py --data data/viwiki
 pytest -n 2                               # toàn bộ kiểm thử, chừng hai phút
 python lean/check.py                      # dựng lại chứng minh Lean 4, cần elan
 python experiments/run_all.py             # chạy lại mọi thực nghiệm, ghi vào experiments/results
-python docs/build.py                      # dựng lại báo cáo và slide trong docs/ từ các kết quả đó
+python docs/build.py                      # dựng lại báo cáo, slide và lời nói trong docs/ từ các kết quả đó
 ```
+
+`docs/build.py` nhờ Word và PowerPoint cập nhật mục lục và xuất PDF, nên cần Windows có Office. Giảng viên hướng dẫn,
+phần việc và đóng góp của từng người khai trong `docs/nhom.toml`.
 
 Lean được cài bằng [elan](https://github.com/leanprover/elan); nó tự tải đúng phiên bản ghi trong `lean/lean-toolchain`.
 Phần so với Lucene cần một môi trường riêng, cách dựng nằm ở đầu tệp `experiments/lucene_baseline.py`.
@@ -76,9 +79,27 @@ Phần so với Lucene cần một môi trường riêng, cách dựng nằm ở
 | `tests` | kiểm thử đơn vị, đối chứng vét cạn, kiểm thử trên trình duyệt |
 | `experiments` | thực nghiệm, truy vấn dùng để đo và kết quả |
 | `lean` | chứng minh Lean 4 và phép so mô hình với mã Python |
-| `docs` | báo cáo, slide, giải thích mã, nhật ký tiến độ, hướng dẫn gán nhãn |
+| `docs` | báo cáo, slide, lời nói, giải thích mã, nhật ký tiến độ, hướng dẫn gán nhãn |
+
+## Hồ sơ nộp
+
+| Tệp | Nội dung |
+|---|---|
+| [docs/bao-cao.docx](docs/bao-cao.docx), [docs/bao-cao.pdf](docs/bao-cao.pdf) | báo cáo |
+| [docs/trinh-bay.pptx](docs/trinh-bay.pptx) | slide, cần PowerPoint 2019 hoặc Microsoft 365 để thấy mô hình 3D |
+| [docs/loi-noi.docx](docs/loi-noi.docx) | lời nói khớp từng slide, chia cho bốn người |
+
+## Nhóm thực hiện
+
+| Họ tên | Mã sinh viên |
+|---|---|
+| Vũ Toàn Thắng | 25112106 |
+| Phạm Tiến Sang | 25112105 |
+| Nguyễn Đức Việt | 25112206 |
+| Nguyễn Đăng Anh | 25112005 |
 
 ## Nguồn và giấy phép
 
 Kho thử lấy từ Wikipedia tiếng Việt, bản 1/11/2023 (CC BY-SA 3.0 và GFDL), không kèm trong kho mã này. Giao diện dùng
-Vue 3 (MIT) và phông Be Vietnam Pro (SIL OFL 1.1). Danh sách đầy đủ nằm ở phụ lục của báo cáo.
+Vue 3 (MIT) và phông Be Vietnam Pro (SIL OFL 1.1), biểu tượng trong slide lấy từ Lucide (ISC, MIT). Danh sách đầy đủ nằm
+ở phụ lục của báo cáo.

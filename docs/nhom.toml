@@ -1,0 +1,33 @@
+# Thông tin nhóm, dùng chung cho slide, tệp lời nói và báo cáo.
+# Sửa giữa hai dấu nháy rồi chạy: python docs/build.py
+# Thứ tự bốn người cũng là thứ tự nói: người thứ nhất nói phần 1, người thứ tư nói phần 4.
+# Ô nào còn trống thì các tệp dựng ra để chỗ chữ đỏ cho nhóm điền.
+
+giang_vien = ""
+
+# Phụ lục A của báo cáo: ai đã tự đọc và kiểm lại chứng minh, mô-đun hay thí nghiệm nào.
+tu_kiem_tra = ""
+
+[[thanh_vien]]
+ten = "Vũ Toàn Thắng"
+ma_sinh_vien = "25112106"
+phan_viec = ""
+dong_gop = ""
+
+[[thanh_vien]]
+ten = "Phạm Tiến Sang"
+ma_sinh_vien = "25112105"
+phan_viec = ""
+dong_gop = ""
+
+[[thanh_vien]]
+ten = "Nguyễn Đức Việt"
+ma_sinh_vien = "25112206"
+phan_viec = ""
+dong_gop = ""
+
+[[thanh_vien]]
+ten = "Nguyễn Đăng Anh"
+ma_sinh_vien = "25112005"
+phan_viec = ""
+dong_gop = ""

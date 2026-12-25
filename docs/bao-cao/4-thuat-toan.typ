@@ -1,6 +1,3 @@
-#import "mau.typ": *
-
-#let den(q) = $bracket.l.stroked #q bracket.r.stroked$
 #let dung = ket-qua("correctness")
 
 = Cơ sở toán học và thuật toán <thuat-toan>
@@ -97,7 +94,7 @@ Giao nhảy đạt cận dưới này sai khác một hằng số nhân, nên t�
 
 === Xâu bit
 
-Ánh xạ $chi : 2^({0, ..., N-1}) -> {0, 1}^N$ gửi tập $A$ tới xâu có bit thứ $d$ bằng 1 khi và chỉ khi $d in A$ (giáo trình 1.5.6).
+Ánh xạ $chi : 2^({0, ..., N-1}) -> {0; 1}^N$ gửi tập $A$ tới xâu có bit thứ $d$ bằng 1 khi và chỉ khi $d in A$ (giáo trình 1.5.6).
 
 #menh-de("2.1", ten: [tập hợp là xâu bit])[$chi$ là một đẳng cấu đại số Boole: nó là song ánh, và $chi(A inter B) = chi(A) and chi(B)$, $chi(A union B) = chi(A) or chi(B)$, $chi(A without B) = chi(A) and not chi(B)$ với các phép bên phải tính theo từng bit. Trên máy 64 bit, mỗi phép tốn $ceil(N\/64)$ phép tính từ máy, không phụ thuộc $|A|$, $|B|$.]
 
@@ -123,9 +120,9 @@ Không có ô trống thì âm tiết cuối của tài liệu này và âm ti�
 
 === Đưa phép NOT ra ngoài
 
-Phép NOT là phép duy nhất đụng tới những tài liệu không chứa từ nào của truy vấn. Hàm `optimize` nhận cây $q$ và trả về một *kế hoạch* $(p, c)$: $p$ là cây chỉ gồm giao, hợp, hiệu; $c in {0, 1}$ cho biết có phải lấy phần bù ở gốc hay không. Ý nghĩa của kế hoạch là #den[$(p, 0)$] $=$ #den[$p$] và #den[$(p, 1)$] $= D without$ #den[$p$].
+Phép NOT là phép duy nhất đụng tới những tài liệu không chứa từ nào của truy vấn. Hàm `optimize` nhận cây $q$ và trả về một *kế hoạch* $(p, c)$: $p$ là cây chỉ gồm giao, hợp, hiệu; $c in {0; 1}$ cho biết có phải lấy phần bù ở gốc hay không. Ý nghĩa của kế hoạch là #den[$(p, 0)$] $=$ #den[$p$] và #den[$(p, 1)$] $= D without$ #den[$p$].
 
-#trich-ma("visearch/core/optimizer.py", "visit", [Khử phép NOT bằng luật De Morgan], dat: auto) <ma-toi-uu>
+#trich-ma("visearch/core/optimizer.py", "visit", [Khử phép NOT bằng luật De Morgan]) <ma-toi-uu>
 
 #dinh-ly("3.1", ten: [bộ tối ưu giữ nguyên ngữ nghĩa])[Với mọi truy vấn $q$, `optimize(q)` dừng, trả về $(p, c)$ trong đó $p$ không chứa NOT, và với mọi kho $D$ ta có #den[$q$] $=$ #den[$(p, c)$].]
 
@@ -181,38 +178,12 @@ Vì vậy `optimize` chỉ dùng các phép biến đổi cục bộ luôn có l
 
 === Mã Elias–Fano
 
-Cho dãy $0 <= x_0 < x_1 < ... < x_(n-1) < u$, $n >= 1$ (nên $u >= n$). Đặt $l = floor(log_2 (u\/n))$ và cắt mỗi số thành hai phần:
+Mã này do Fano @fano và Elias @elias đưa ra. Cho dãy $0 <= x_0 < x_1 < ... < x_(n-1) < u$, $n >= 1$ (nên $u >= n$). Đặt $l = floor(log_2 (u\/n))$ và cắt mỗi số thành hai phần:
 
 - *phần thấp*: $l$ bit cuối của từng số, xếp liền nhau, tổng cộng $n l$ bit;
 - *phần cao*: $h_i = floor(x_i \/ 2^l)$, ghi vào một xâu bit $H$ bằng cách đặt bit thứ $p_i = h_i + i$ bằng 1 (@hinh-ef).
 
-#figure(
-  kind: image, placement: auto,
-  caption: [Mã Elias–Fano của dãy tám số trong $[0, 44)$: $l = floor(log_2 (44\/8)) = 2$. Phần thấp tốn 16 bit, phần cao 18 bit, tổng cộng 34 bit so với 256 bit của tám số 32 bit.],
-  {
-    let day = (3, 4, 7, 13, 14, 15, 21, 43)
-    let bit(x, so) = range(so).rev().map(i => str(calc.rem(calc.quo(x, calc.pow(2, i)), 2))).join("")
-    set text(size: 9.4pt)
-    table(
-      columns: (auto,) + (auto,) * 8, align: (left,) + (center,) * 8, inset: (x: 7pt, y: 3pt),
-      [$x_i$], ..day.map(x => [#x]),
-      [phần cao $h_i$], ..day.map(x => [#calc.quo(x, 4)]),
-      [phần thấp], ..day.map(x => raw(bit(calc.rem(x, 4), 2))),
-      [$p_i = h_i + i$], ..day.enumerate().map(((i, x)) => [#(calc.quo(x, 4) + i)]),
-    )
-    v(2pt)
-    let mot = day.enumerate().map(((i, x)) => calc.quo(x, 4) + i)
-    grid(
-      columns: (auto,) + (17pt,) * 18, align: center + horizon, row-gutter: 2pt,
-      [$H$ #h(5pt)],
-      ..range(18).map(i => box(
-        width: 16pt, height: 15pt, stroke: 0.5pt + luma(120), fill: if i in mot { luma(215) } else { white },
-        align(center + horizon, if i in mot [1] else [0]),
-      )),
-      [], ..range(18).map(i => text(7.5pt, luma(90))[#i]),
-    )
-  },
-) <hinh-ef>
+#hinh("elias-fano", [Mã Elias–Fano của dãy tám số trong $[0; 44)$: $l = floor(log_2 (44\/8)) = 2$. Phần thấp tốn 16 bit, phần cao 18 bit, tổng cộng 34 bit so với 256 bit của tám số 32 bit.]) <hinh-ef>
 
 #dinh-ly("4.1", ten: [kích thước Elias–Fano])[Biểu diễn trên dùng đúng $n l + n + floor((u - 1) \/ 2^l)$ bit, và số này không vượt quá $2n + n ceil(log_2 (u\/n)) - 1$.]
 
@@ -267,13 +238,12 @@ Theo Vigna @vigna, tần suất và vị trí cũng được đưa về dãy tă
 
 === Ý tưởng
 
-Trên 1000 truy vấn thử, một truy vấn trung bình khớp #so(dung.ranked.bm25.mean_documents_matching, le: 0) trong 100 000 tài liệu, nhưng người dùng chỉ xem 10. WAND (Broder và cộng sự @broder) dùng cận trên của phần điểm mà mỗi từ có thể đóng góp để bỏ qua những tài liệu chắc chắn không lọt vào 10 vị trí đầu. ViSearch thêm ý tưởng cận theo khối của Ding và Suel @ding-suel: mỗi đoạn chỉ mục được chia thành các *cửa sổ* gồm $2^s$ số hiệu liền nhau ($s = 4$), và mỗi từ có một cận riêng cho từng cửa sổ (@hinh-wand).
+Trên 1.000 truy vấn thử, một truy vấn trung bình khớp #so(dung.ranked.bm25.mean_documents_matching, le: 0) trong 100.000 tài liệu, nhưng người dùng chỉ xem 10. WAND (Broder và cộng sự @broder) dùng cận trên của phần điểm mà mỗi từ có thể đóng góp để bỏ qua những tài liệu chắc chắn không lọt vào 10 vị trí đầu. ViSearch thêm ý tưởng cận theo khối của Ding và Suel @ding-suel: mỗi đoạn chỉ mục được chia thành các *cửa sổ* gồm $2^s$ số hiệu liền nhau ($s = 4$), và mỗi từ có một cận riêng cho từng cửa sổ (@hinh-wand).
 
 Gọi $b(t, W)$ là một số thỏa $w(t, d) <= b(t, W)$ với mọi $d in W$ chứa $t$; gọi $b(W)$ là tổng các $b(t, W)$ trên những đơn vị $t$ có mặt trong $W$. Gọi $H$ là tập $k$ kết quả tốt nhất tìm được tới lúc này. *Ngưỡng* $theta$ là điểm của phần tử kém nhất của $H$ nếu $|H| = k$, là $-infinity$ nếu $|H| < k$.
 
 #figure(
-  placement: auto,
-  caption: [Một bước của WAND trong cửa sổ $[32, 48)$ với ngưỡng $theta = 6$. Các đơn vị được xếp theo tài liệu mà con trỏ đang chỉ. Tổng dồn của các cận vượt ngưỡng lần đầu ở "phong", nên trục là tài liệu 40. Tài liệu từ 33 tới 39 chứa nhiều nhất "kẻ" và "bàng", điểm không quá 4,0, nên hai con trỏ đầu nhảy thẳng tới 40.],
+  caption: [Một bước của WAND trong cửa sổ $[32; 48)$ với ngưỡng $theta = 6$. Các đơn vị được xếp theo tài liệu mà con trỏ đang chỉ. Tổng dồn của các cận vượt ngưỡng lần đầu ở "phong", nên trục là tài liệu 40. Tài liệu từ 33 tới 39 chứa nhiều nhất "kẻ" và "bàng", điểm không quá 4,0, nên hai con trỏ đầu nhảy thẳng tới 40.],
   bang(
     columns: 5, align: (left, center, center, center, left),
     dau: ([Đơn vị $r$], [Tài liệu $c_r$], [Cận $b(r, W)$], [Tổng dồn], []),
@@ -288,7 +258,7 @@ Gọi $b(t, W)$ là một số thỏa $w(t, d) <= b(t, W)$ với mọi $d in W$ 
 
 Tính sẵn $b(t, W)$ thì tìm nhanh, nhưng với BM25 cận phụ thuộc độ dài trung bình $A$ của cả kho, mà số này đổi mỗi khi thêm hoặc xóa tài liệu. Tính lại mọi cận sau mỗi lần cập nhật thì mất hết ý nghĩa của cập nhật tăng dần. Cách giải quyết: lưu *đỉnh* của độ bão hòa $f_A (d) = "tf"\/("tf" + K_d (A))$ tính theo độ dài trung bình $A_0$ của riêng đoạn chỉ mục (không bao giờ đổi), rồi hiệu chỉnh khi truy vấn.
 
-#bo-de("5.1")[Nếu $A <= A_0$ thì $f_A (d) <= f_(A_0) (d)$. Nếu $A > A_0$ thì $f_A (d) <= min(1, space A/A_0 dot f_(A_0) (d))$.]
+#bo-de("5.1")[Nếu $A <= A_0$ thì $f_A (d) <= f_(A_0) (d)$. Nếu $A > A_0$ thì $f_A (d) <= min(1, space A\/A_0 dot f_(A_0) (d))$.]
 
 #chung-minh[
   Viết $K_d (A) = c_0 + c_1 abs(d) \/ A$ với $c_0 = k_1 (1 - b)$, $c_1 = k_1 b$. $K_d (A)$ giảm theo $A$ nên $f_A (d)$ tăng theo $A$, được trường hợp đầu. Với $A > A_0$, đặt $rho = A \/ A_0 > 1$. Ta có $K_d (A) = c_0 + c_1 abs(d) \/ (rho A_0) >= K_d (A_0) \/ rho$, nên
@@ -305,7 +275,7 @@ là cận đúng ở mọi thời điểm. Với TF-IDF, đỉnh là tần suấ
 @ma-wand là vòng lặp chính. Mảng `wanted` chứa các cửa sổ cần xét theo thứ tự tăng, `limits[r, w]` là $b(r, W)$ (âm nếu đơn vị $r$ vắng mặt), `totals[w]` là $b(W)$. Mỗi đơn vị $r$ có một con trỏ trên danh sách nén; `cur[r, DOC]` là tài liệu mà con trỏ đang chỉ, ký hiệu $c_r$.
 
 #trich-ma(
-  "visearch/core/ranking.py", "_wand", [WAND trên từng cửa sổ], dat: auto, tu: "for w in wanted", den: "size = _offer",
+  "visearch/core/ranking.py", "_wand", [WAND trên từng cửa sổ], tu: "for w in wanted", den: "size = _offer",
   luoc: (
     ("# Xếp các đơn vị", "order[b + 1] = r", "Xếp chèn trực tiếp: order[0..m) theo cur[r, DOC] tăng dần."),
     ("# Tài liệu nhỏ hơn d", "# Tài liệu nhỏ hơn d", "Tài liệu nhỏ hơn d không thể đạt ngưỡng: cho các con trỏ nhảy tới d."),
@@ -385,20 +355,7 @@ Thời gian là $O(abs(x) abs(y))$; chỉ nhớ một hàng nên bộ nhớ là 
 
 Cây Burkhard–Keller @burkhard-keller lưu từ điển sao cho mọi từ trong cây con theo cạnh nhãn $k$ của nút $v$ đều cách $v$ đúng $k$. Để tìm các từ cách $q$ không quá $delta$, tại nút $v$ tính $n = "ed"(q, v)$ rồi chỉ đi vào những con có nhãn $k$ thỏa $|n - k| <= delta$ (@hinh-bk).
 
-#figure(
-  placement: auto,
-  caption: [Tìm "tưởng" với $delta = 1\/2$ trên cây BK. Khoảng cách tới gốc là $"1,5"$ (thừa "r" và sai dấu), nên chỉ đi vào các cạnh có nhãn từ 1 tới 2. Hai từ ở nhánh $1\/2$ bị bỏ mà không phải tính khoảng cách.],
-  khung(
-    380, 112,
-    doan-thang(190, 14, 70, 58, net: (paint: luma(150), thickness: 0.6pt, dash: "dashed")),
-    doan-thang(190, 14, 200, 58), doan-thang(190, 14, 315, 58),
-    doan-thang(70, 58, 70, 100, net: (paint: luma(150), thickness: 0.6pt, dash: "dashed")),
-    nhan(190, 12, [trường], vien: 0.6pt), nhan(70, 58, [trương], vien: 0.6pt + luma(150)),
-    nhan(200, 58, [*tường*], vien: 0.6pt), nhan(315, 58, [*tượng*], vien: 0.6pt),
-    nhan(70, 100, [trưởng], vien: 0.6pt + luma(150)),
-    nhan(128, 36, [$1\/2$]), nhan(195, 37, [$1$]), nhan(254, 36, [$"1,5"$]), nhan(70, 79, [$1\/2$]),
-  ),
-) <hinh-bk>
+#hinh("cay-bk", [Tìm "tưởng" với $delta = 1\/2$ trên cây BK. Khoảng cách tới gốc là $"1,5"$ (thừa "r" và sai dấu), nên chỉ đi vào các cạnh có nhãn từ 1 tới 2. Hai từ ở nhánh $1\/2$ bị bỏ mà không phải tính khoảng cách.]) <hinh-bk>
 
 #dinh-ly("6.2", ten: [cắt tỉa không bỏ sót])[Phép tìm trên trả về đúng ${w in T : "ed"(q, w) <= delta}$.]
 
@@ -414,7 +371,7 @@ Trong trường hợp xấu nhất phép tìm xét cả cây, tốn $O(|T| dot L
 
 == Cập nhật tăng dần <cap-nhat>
 
-Chỉ mục là một dãy *đoạn* bất biến phủ các khoảng số hiệu rời nhau, kèm xâu bit các tài liệu còn sống. Thêm tài liệu thì tạo một đoạn mới ở cuối; rồi chừng nào đoạn áp chót không lớn hơn hai lần đoạn chót (tính theo số âm tiết) thì gộp hai đoạn đó. Xóa tài liệu thì tắt bit của nó và ghi lại số tài liệu đã xóa của từng từ.
+Chỉ mục là một dãy *đoạn* bất biến phủ các khoảng số hiệu rời nhau, kèm xâu bit các tài liệu còn sống. Thêm tài liệu thì tạo một đoạn mới ở cuối; rồi chừng nào đoạn áp chót không lớn hơn hai lần đoạn chót (tính theo số âm tiết) thì gộp hai đoạn đó, cùng ý với cách chia theo cấp số nhân của Lester và cộng sự @lester. Xóa tài liệu thì tắt bit của nó và ghi lại số tài liệu đã xóa của từng từ.
 
 #menh-de("7.1", ten: [gộp logarit])[Sau mỗi lần thêm, chỉ mục có $n >= 1$ âm tiết gồm không quá $2 + log_2 n$ đoạn. Nếu chỉ thêm, tổng chi phí gộp là $O(log n)$ cho mỗi âm tiết, tính trung bình.]
 

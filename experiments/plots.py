@@ -1,8 +1,6 @@
-"""Vẽ các hình của báo cáo từ experiments/results/*.json ra docs/hinh/*.svg.
+"""Vẽ các hình của báo cáo ra docs/hinh/*.png: biểu đồ đọc từ experiments/results/*.json và ba hình minh họa.
 
-    python experiments/plots.py
-
-Chữ được đổi thành nét vẽ nên hình trông giống nhau trên mọi máy.
+python experiments/plots.py
 """
 
 from __future__ import annotations
@@ -18,6 +16,7 @@ from common import RESULTS, ROOT, load
 matplotlib.use("Agg")
 from matplotlib import pyplot as plt
 from matplotlib.axes import Axes
+from matplotlib.patches import Rectangle
 from matplotlib.ticker import FuncFormatter, LogLocator, NullFormatter, NullLocator
 
 FOLDER = ROOT / "docs" / "hinh"
@@ -26,7 +25,7 @@ INK, QUIET, GRID, AXIS = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
 WIDTH = 6.3  # inch, bằng bề ngang phần chữ của báo cáo
 
 plt.rcParams.update({
-    "font.family": ["Segoe UI", "DejaVu Sans"], "font.size": 9, "svg.fonttype": "path", "svg.hashsalt": "visearch",
+    "font.family": ["Segoe UI", "DejaVu Sans"], "font.size": 9, "savefig.dpi": 300,
     "text.color": INK, "axes.labelcolor": QUIET, "axes.edgecolor": AXIS, "xtick.color": QUIET, "ytick.color": QUIET,
     "axes.spines.top": False, "axes.spines.right": False, "axes.grid": True, "axes.axisbelow": True,
     "grid.color": GRID, "grid.linewidth": 0.8, "lines.linewidth": 2, "lines.markersize": 5, "legend.frameon": False,
@@ -35,9 +34,8 @@ plt.rcParams.update({
 
 
 def number(value: float, _: object = None) -> str:
-    """1500 -> 1 500; 0.05 -> 0,05."""
-    text = f"{value:,.0f}" if value >= 1000 else f"{value:g}"
-    return text.replace(",", "\u202f").replace(".", ",")
+    """1500 -> 1.500; 0.05 -> 0,05."""
+    return f"{value:,.0f}".replace(",", ".") if value >= 1000 else f"{value:g}".replace(".", ",")
 
 
 def log_axis(axis: Any, ticks: Sequence[float] | None = None, base: float = 10) -> None:
@@ -109,7 +107,7 @@ def densities() -> None:
 def latencies() -> None:
     rows = load("latency")["library"]
     fig, ax = figure(2.8)
-    ax.set(xscale="log", xlabel="thời gian một truy vấn (ms), 100 000 văn bản", ylabel="tỷ lệ truy vấn xong trước đó")
+    ax.set(xscale="log", xlabel="thời gian một truy vấn (ms), 100.000 văn bản", ylabel="tỷ lệ truy vấn xong trước đó")
     for name, key, color, at, side in (
         ("Boole", "Boole, 10 kết quả đầu", BLUE, 0.35, 1),
         ("BM25", "xếp hạng BM25", ORANGE, 0.72, 1),
@@ -160,14 +158,101 @@ def growth() -> None:
     write(fig, "lap-chi-muc")
 
 
+def canvas(height: float) -> tuple[Any, Any]:
+    """Khung vẽ trống; tọa độ tính bằng point, gốc ở góc trên bên trái."""
+    fig = plt.figure(figsize=(WIDTH, height / 72))
+    ax = fig.add_axes((0, 0, 1, 1))
+    ax.set(xlim=(0, 72 * WIDTH), ylim=(height, 0))
+    ax.axis("off")
+    return fig, ax
+
+
+def arrow(ax: Axes, start: tuple[float, float], end: tuple[float, float]) -> None:
+    line = {"arrowstyle": "-|>", "color": INK, "linewidth": 0.9, "shrinkA": 0, "shrinkB": 0}
+    ax.annotate("", end, start, arrowprops=line)
+
+
+def layers() -> None:
+    """Ba lớp của ứng dụng và hai nơi chứa dữ liệu."""
+    fig, ax = canvas(212)
+    for x, y, width, name, detail in (
+        (2, 3, 449, "Giao diện (static/)", "Vue 3, không cần bước dựng. Tìm, đọc, quản lý kho, gán nhãn, thống kê"),
+        (2, 68, 449, "Dịch vụ (service/)", "REST bằng FastAPI, đọc tệp, SQLite, giữ kho và chỉ mục nhất quán"),
+        (154, 133, 297, "Lõi (core/): chỉ dùng NumPy và Numba", "Tách từ, chỉ mục nén, phép tập hợp, WAND, cây BK"),
+        (2, 184, 142, "Cơ sở dữ liệu documents.db", ""),
+        (154, 184, 297, "Tệp chỉ mục index/ (toàn văn) và titles/ (tên bài)", ""),
+    ):
+        code = bool(detail)  # lớp mã nguồn có thêm một dòng mô tả, nơi chứa dữ liệu thì không
+        height = 37 if code else 25
+        ax.add_patch(Rectangle((x, y), width, height, facecolor="#eef3f6" if code else "white", edgecolor=AXIS))
+        middle, at = x + width / 2, y + height / 2
+        ax.text(middle, at - 7.5 * code, name, ha="center", va="center", weight="bold" if code else "normal")
+        ax.text(middle, at + 7.5, detail, ha="center", va="center", color=QUIET)
+    arrows = ((226, 40, 68, "HTTP, JSON"), (302, 105, 133, "lời gọi hàm"), (73, 105, 184, ""), (302, 170, 184, ""))
+    for x, top, bottom, name in arrows:
+        arrow(ax, (x, top), (x, bottom))
+        ax.text(x + 7, (top + bottom) / 2, name, va="center", color=QUIET)
+    write(fig, "kien-truc")
+
+
+def elias_fano() -> None:
+    """Dãy tám số trong [0; 44) tách thành phần thấp 2 bit và phần cao ghi trong xâu bit H."""
+    values, low = (3, 4, 7, 13, 14, 15, 21, 43), 2
+    places = [(value >> low) + i for i, value in enumerate(values)]
+    rows = (
+        ("$x_i$", [str(value) for value in values]),
+        (r"phần cao $h_i=\lfloor x_i/4\rfloor$", [str(value >> low) for value in values]),
+        ("phần thấp, 2 bit", [f"{value % 4:02b}" for value in values]),
+        ("$p_i=h_i+i$", [str(place) for place in places]),
+    )
+    fig, ax = canvas(134)
+    for k, (name, cells) in enumerate(rows):
+        y = 10 + 18 * k
+        ax.text(8, y, name, va="center")
+        for i, cell in enumerate(cells):
+            ax.text(148 + 40 * i, y, cell, ha="center", va="center", color=INK)
+        ax.plot((8, 446), (y + 9, y + 9), color=GRID, linewidth=0.8)
+    length, side = len(values) + (43 >> low), 20
+    ax.text(8, 105, "$H$, 18 bit", va="center")
+    for i in range(length):
+        x, on = 86 + side * i, i in places
+        ax.add_patch(Rectangle((x, 95), side, side, facecolor="#bcd6ea" if on else "white", edgecolor=AXIS))
+        ax.text(x + side / 2, 105, str(int(on)), ha="center", va="center", weight="bold" if on else "normal")
+        ax.text(x + side / 2, 123, str(i), ha="center", va="center", color=QUIET, fontsize=7.5)
+    write(fig, "elias-fano")
+
+
+def bk_tree() -> None:
+    """Tìm "tưởng" với độ lệch 1/2; nhánh bị bỏ vẽ nét đứt."""
+    fig, ax = canvas(124)
+    nodes = {
+        "trường": (230, 13, True), "trương": (100, 62, False), "tường": (230, 62, True), "tượng": (360, 62, True),
+        "trưởng": (100, 111, False),
+    }  # fmt: skip
+    edges = (("trường", "trương", "½"), ("trường", "tường", "1"), ("trường", "tượng", "1,5"), ("trương", "trưởng", "½"))
+    for start, end, name in edges:
+        (x, y, _), (u, v, visited) = nodes[start], nodes[end]
+        ax.plot((x, u), (y, v), zorder=1, color=INK if visited else AXIS, linewidth=1.1,
+                linestyle="solid" if visited else (0, (4, 3)))  # fmt: skip
+        ax.text((x + u) / 2, (y + v) / 2, name, ha="center", va="center", color=INK if visited else QUIET, zorder=2,
+                bbox={"facecolor": "white", "edgecolor": "none", "pad": 2})  # fmt: skip
+    for name, (x, y, visited) in nodes.items():
+        found = name in ("tường", "tượng")
+        ax.add_patch(Rectangle((x - 29, y - 11), 58, 22, facecolor="#bcd6ea" if found else "white",
+                               edgecolor=QUIET if visited else AXIS, zorder=3))  # fmt: skip
+        ax.text(x, y, name, ha="center", va="center", color=INK if visited else QUIET, zorder=4,
+                weight="bold" if found else "normal")  # fmt: skip
+    write(fig, "cay-bk")
+
+
 def write(fig: Any, name: str) -> None:
     FOLDER.mkdir(parents=True, exist_ok=True)
-    fig.savefig(FOLDER / f"{name}.svg", metadata={"Date": None})
+    fig.savefig(FOLDER / f"{name}.png", metadata={"Software": None})
     plt.close(fig)
-    print(f"Đã vẽ docs/hinh/{name}.svg")
+    print(f"Đã vẽ docs/hinh/{name}.png")
 
 
-FIGURES: tuple[tuple[str, Callable[[], None]], ...] = (
+FIGURES: tuple[tuple[str, Callable[[], None]], ...] = (  # (tệp kết quả cần có, hàm vẽ)
     ("lists", intersections),
     ("lists", densities),
     ("latency", latencies),
@@ -177,6 +262,8 @@ FIGURES: tuple[tuple[str, Callable[[], None]], ...] = (
 
 
 def main() -> None:
+    for draw in (layers, elias_fano, bk_tree):
+        draw()
     for source, draw in FIGURES:
         if Path(RESULTS / f"{source}.json").exists():
             draw()

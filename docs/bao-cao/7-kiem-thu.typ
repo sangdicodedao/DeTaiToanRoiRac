@@ -1,7 +1,6 @@
-#import "mau.typ": *
-
 #let ca = ket-qua("tests")
 #let db = ket-qua("mutation")
+#let mo-dun = ("setops", "optimizer", "fuzzy", "elias_fano", "ranking", "snippet", "textproc")
 #let dung = ket-qua("correctness")
 
 = Kiểm thử và chứng minh bằng máy <kiem-thu>
@@ -17,7 +16,6 @@ Bộ kiểm thử có #so(ca.compiled.passed) ca, chạy hết trong #so(ca.comp
 *Bất biến kiểm ngay lúc chạy.* Chứng minh ở @thuat-toan nói về các biến `i`, `j`, `k` ở đầu mỗi vòng lặp. Công cụ trong `tests/invariants.py` dùng cơ chế giám sát của Python 3.12 để dừng đúng tại dòng `while`, lấy các biến thật và kiểm đúng bất biến đã phát biểu. Nếu ai đó sửa vòng lặp mà quên sửa chứng minh, kiểm thử sẽ báo. @bang-thuoc-tinh liệt kê các thuộc tính ứng với từng định lý.
 
 #figure(
-  placement: auto,
   caption: [Mỗi định lý ứng với ít nhất một thuộc tính được kiểm trên dữ liệu ngẫu nhiên.],
   bang(
     columns: (auto, 1fr, auto), align: (left, left, left),
@@ -48,9 +46,8 @@ Bộ kiểm thử có #so(ca.compiled.passed) ca, chạy hết trong #so(ca.comp
   bang(
     columns: (auto, auto, auto, auto), align: (left, right, right, right),
     dau: ([Mô-đun], [Số đột biến], [Bị phát hiện], [Tỷ lệ]),
-    ..db.pairs().map(((ten, h)) => (raw(ten), so(h.mutants), so(h.killed), phan-tram(h.score))).flatten(),
-    table.hline(stroke: 0.4pt),
-    [Tổng], so(db.values().map(h => h.mutants).sum()), so(db.values().map(h => h.killed).sum()),
+    ..mo-dun.map(ten => (raw(ten), so(db.at(ten).mutants), so(db.at(ten).killed), phan-tram(db.at(ten).score))).flatten(),
+    vach[Tổng], so(db.values().map(h => h.mutants).sum()), so(db.values().map(h => h.killed).sum()),
     phan-tram(db.values().map(h => h.killed).sum() / db.values().map(h => h.mutants).sum()),
   ),
 ) <bang-dot-bien>
@@ -77,17 +74,17 @@ Bộ kiểm thử có #so(ca.compiled.passed) ca, chạy hết trong #so(ca.comp
 Sau khi bản đầu hoàn thành, bốn lượt rà soát độc lập được giao nhiệm vụ tìm cách làm hỏng chương trình: một cho lõi, một cho dịch vụ và kho dữ liệu, một cho giao diện, một đối chiếu với đề bài. Kết quả là 111 phát hiện, trong đó 8 nghiêm trọng, 39 mức vừa và 64 mức nhỏ; 109 phát hiện tái hiện được. Lõi không có lỗi nào về tính đúng của thuật toán, nhưng có những lỗi mà chứng minh không nói tới:
 
 - _Đúng mà vô ích._ Đoạn trích chứa đủ từ khóa như đặc tả, nhưng 75% kết thúc ngay tại từ khóa, nên người đọc không thấy phần quan trọng nằm sau nó.
-- _Tốt trên kho lớn, hại trên kho nhỏ._ Câu gợi ý chính tả dùng tần suất của từ làm bằng chứng. Với 100 000 bài nó hầu như không sai, nhưng với 9 tài liệu mẫu nó sửa oan 69,5% số câu gõ đúng. Bản mới đòi bằng chứng từ ngữ cảnh (E12).
-- _Đúng nhưng dễ vỡ._ Hai chuỗi liền dài 60 000 ký tự trong một tệp tải lên làm cây BK mất 25 giây để tính khoảng cách giữa chúng; hết đĩa đúng lúc ghi thì lần lưu sau coi tệp dở là tệp tốt.
+- _Tốt trên kho lớn, hại trên kho nhỏ._ Câu gợi ý chính tả dùng tần suất của từ làm bằng chứng. Với 100.000 bài nó hầu như không sai, nhưng với 9 tài liệu mẫu nó sửa oan 69,5% số câu gõ đúng. Bản mới đòi bằng chứng từ ngữ cảnh (E12).
+- _Đúng nhưng dễ vỡ._ Hai chuỗi liền dài 60.000 ký tự trong một tệp tải lên làm cây BK mất 25 giây để tính khoảng cách giữa chúng; hết đĩa đúng lúc ghi thì lần lưu sau coi tệp dở là tệp tốt.
 - _Sai lặng lẽ._ Ngoặc kép cong do Word tự đổi không được hiểu là cụm từ, và người dùng không được báo.
 
 Mỗi phát hiện được sửa kèm một ca kiểm thử trượt trên mã cũ và đạt trên mã mới, rồi được một lượt kiểm tra khác chạy lại. Các con số ở mục này đo trên phiên bản trước khi sửa và được chép lại từ `docs/nhat-ky.md`; mã đã nộp không còn những lỗi đó nên không đo lại được.
 
 == Hình thức hóa bằng Lean 4 <lean>
 
-Ba phần then chốt được viết lại và chứng minh bằng Lean 4 @lean4 trong thư mục `lean/`, khoảng 1100 dòng, không dùng thư viện ngoài và không có `sorry` (@bang-lean).
+Ba phần then chốt được viết lại và chứng minh bằng Lean 4 @lean4 trong thư mục `lean/`, khoảng 1.100 dòng, không dùng thư viện ngoài và không có `sorry` (@bang-lean).
 
-Tập lệnh `lean/check.py` dựng lại mọi chứng minh rồi hỏi Lean xem từng định lý dựa trên tiên đề nào; chỉ ba tiên đề chuẩn của Lean được chấp nhận, nên một chỗ `sorry` không thể lọt qua. Chứng minh đúng về một mô hình sai thì vô nghĩa, nên `lean/compare.py` còn đưa cùng dữ liệu ngẫu nhiên vào mô hình Lean và mã Python: 5000 cặp dãy, 6000 truy vấn trên chỉ mục thật có xóa tài liệu, 1200 lượt tìm trên cây BK. Hai bên trả lời giống nhau ở mọi ca.
+Tập lệnh `lean/check.py` dựng lại mọi chứng minh rồi hỏi Lean xem từng định lý dựa trên tiên đề nào; chỉ ba tiên đề chuẩn của Lean được chấp nhận, nên một chỗ `sorry` không thể lọt qua. Chứng minh đúng về một mô hình sai thì vô nghĩa, nên `lean/compare.py` còn đưa cùng dữ liệu ngẫu nhiên vào mô hình Lean và mã Python: 5.000 cặp dãy, 6.000 truy vấn trên chỉ mục thật có xóa tài liệu, 1.200 lượt tìm trên cây BK. Hai bên trả lời giống nhau ở mọi ca.
 
 #figure(
   caption: [Các định lý chính đã được Lean kiểm tra.],

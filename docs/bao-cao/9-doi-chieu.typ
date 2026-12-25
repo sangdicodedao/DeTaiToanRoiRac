@@ -1,5 +1,3 @@
-#import "mau.typ": *
-
 #let dung = ket-qua("correctness")
 #let tre = ket-qua("latency")
 #let lu = ket-qua("lucene")
@@ -11,11 +9,10 @@
 
 @bang-doi-chieu tóm tắt từng yêu cầu, kết quả đạt được và nơi kiểm chứng. Những mục chưa xong được ghi rõ là chưa xong.
 
-#show figure.where(kind: table): set block(breakable: true)
 #figure(
   caption: [Đối chiếu từng yêu cầu.],
   bang(
-    columns: (auto, 1.35fr, 1.2fr), align: (left, left, left),
+    columns: (auto, 1.9fr, 1fr), align: (left, left, left),
     dau: ([Mã], [Kết quả], [Bằng chứng]),
     [F1–F6], [Đủ sáu chức năng, có đo ích lợi của từng tính năng], [@san-pham, E13; kiểm thử API và trình duyệt],
     [T1–T6], [Đủ sáu bài toán, mỗi bài có chứng minh và độ phức tạp], [@thuat-toan],

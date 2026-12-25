@@ -1,5 +1,3 @@
-#import "mau.typ": *
-
 = Bài toán và phạm vi
 
 == Nhu cầu
@@ -16,7 +14,7 @@ Một phòng ban, một lớp học hay một thư viện nhỏ thường có v�
     [F1], [Nạp PDF, DOCX, TXT; tách âm tiết; chuẩn hóa dấu và Unicode; tìm có dấu, không dấu], [Đọc cả phông cũ TCVN3 và báo cho người dùng; không dấu là một tập biến thể], [@bien-the, @cai-dat],
     [F2], [AND, OR, NOT, ngoặc, cụm từ chính xác; hiển thị cây truy vấn], [Cây gõ vào và cây đã tối ưu, có số tài liệu ở từng nút], [T2, T3],
     [F3], [TF-IDF, BM25; top-$k$ có cắt tỉa; trích đoạn, tô sáng], [WAND trên từng cửa sổ 16 tài liệu, cho đúng kết quả của vét cạn], [T5],
-    [F4], [Chịu lỗi $delta in {1, 2}$; lỗi dấu thanh là phép sửa rẻ], [Levenshtein có trọng số trên cây BK; thêm gợi ý "Có phải bạn muốn tìm"], [T6, @goi-y],
+    [F4], [Chịu lỗi $delta in {1; 2}$; lỗi dấu thanh là phép sửa rẻ], [Levenshtein có trọng số trên cây BK; thêm gợi ý "Có phải bạn muốn tìm"], [T6, @goi-y],
     [F5], [Cập nhật tăng dần khi thêm, xóa], [Đoạn bất biến, gộp logarit; tìm được trong lúc đang ghi], [@cap-nhat],
     [F6], [Precision\@k, MAP, nDCG\@k; trang quản trị], [Gán nhãn ngay trong ứng dụng, tính cả hệ số kappa; thống kê dung lượng và thời gian], [@san-pham],
   ),

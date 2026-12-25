@@ -1,9 +1,5 @@
-#import "mau.typ": *
-
 #let ich = ket-qua("features")
 #let goi-y = ket-qua("suggest")
-#let man-hinh(ten) = box(stroke: 0.5pt + luma(190), image("../hinh/" + ten + ".png", width: 100%))
-#let hai-man-hinh(trai, phai) = grid(columns: (1fr, 1fr), column-gutter: 0.6cm, man-hinh(trai), man-hinh(phai))
 
 = Sản phẩm <san-pham>
 
@@ -11,15 +7,11 @@
 
 == Tìm kiếm
 
-#figure(
-  kind: image,
-  caption: [Truy vấn Boole trên kho 100 000 bài, với cây truy vấn sau khi tối ưu.],
-  man-hinh("tim-boole"),
-) <hinh-boole>
-
 *Một ô nhập cho mọi cách tìm.* Gõ vài từ thì được xếp hạng; có AND, OR, NOT hoặc ngoặc kép thì ứng dụng tự chuyển sang tìm Boole. Ô tùy chọn chỉ cần tới khi muốn đổi cách tính điểm hoặc bật chịu lỗi.
 
 *Cây truy vấn (F2).* Cột phải của @hinh-boole vẽ cây như người dùng viết hoặc cây sau khi tối ưu, ghi số tài liệu ở từng nút, rồi liệt kê từng bước tính với thuật toán đã chọn và thời gian. Khi đổi giữa hai cây, các nút dời tới chỗ mới, nên thấy được phép NOT đã thành phép hiệu và vế nhỏ đã lên trước. Người học Toán rời rạc có thể dùng nó để xem luật De Morgan và các phép tập hợp chạy trên dữ liệu thật.
+
+#hinh("tim-boole", [Truy vấn Boole trên kho 100.000 bài, với cây truy vấn sau khi tối ưu.]) <hinh-boole>
 
 *Vì sao kết quả này đứng trên (F3).* Mỗi kết quả có bảng giải thích: từng từ xuất hiện mấy lần, có trong bao nhiêu bài, góp bao nhiêu điểm, và được cộng bao nhiêu vì khớp tên bài (@hinh-tim, trái). Tổng các ô đúng bằng điểm dùng để xếp hạng.
 
@@ -27,25 +19,17 @@
 
 *Đọc ngay tại chỗ khớp.* Bấm vào một kết quả thì toàn văn mở ra ở chỗ khớp đầu tiên. Hai nút Trước, Sau đi qua từng chỗ khớp, và một dải bên lề đánh dấu vị trí của tất cả, nên với bài dài vẫn biết từ khóa nằm dày ở đoạn nào.
 
-#figure(
-  kind: image,
-  caption: [Trái: gõ không dấu, mở bảng giải thích điểm. Phải: gõ nhầm một từ, có câu gợi ý.],
-  hai-man-hinh("tim-khong-dau", "tim-go-sai"),
-) <hinh-tim>
+#hai-hinh("tim-khong-dau", "tim-go-sai", [Trái: gõ không dấu, mở bảng giải thích điểm. Phải: gõ nhầm một từ, có câu gợi ý.]) <hinh-tim>
 
 == Kho tài liệu, đánh giá và quản trị
 
 *Nạp và xóa (F1, F5).* Chọn hoặc kéo thả nhiều tệp một lúc. Tài liệu tìm được ngay khi nạp xong, trong lúc người khác vẫn đang tìm. Xóa có hỏi lại, và tài liệu biến mất khỏi mọi kết quả ngay sau đó.
 
-*Đánh giá (F6).* Mỗi người gán nhãn chỉ thấy nhãn của mình; danh sách trộn kết quả của mọi hệ thống theo thứ tự ngẫu nhiên và không ghi hệ thống nào tìm ra (@hinh-kho, trái). Có thể gán bằng ba phím 0, 1, 2; trang tự chuyển sang tài liệu kế tiếp. Đủ nhãn thì trang tự tính Precision\@10, MAP, nDCG\@10 và hệ số kappa.
+*Đánh giá (F6).* Mỗi người gán nhãn chỉ thấy nhãn của mình; danh sách trộn kết quả của mọi hệ thống theo thứ tự ngẫu nhiên và không ghi hệ thống nào tìm ra (@hinh-kho, trái). Có thể gán bằng ba phím 0, 1, 2; trang tự chuyển sang tài liệu kế tiếp. Đủ nhãn thì trang tự tính Precision\@10, MAP, nDCG\@10 @jarvelin và hệ số kappa @cohen.
 
 *Quản trị (F6).* Trang này cho biết từng phần của chỉ mục chiếm bao nhiêu, mấy bit cho mỗi mục, so với khi không nén (@hinh-kho, phải), cùng phân bố thời gian của các truy vấn từ lúc khởi động. Trên kho thử, vị trí của từ chiếm ba phần tư dung lượng: đó là cái giá của tìm cụm từ và tô sáng.
 
-#figure(
-  kind: image,
-  caption: [Trái: gán nhãn cho một truy vấn. Phải: dung lượng từng phần của chỉ mục.],
-  hai-man-hinh("gan-nhan", "quan-tri"),
-) <hinh-kho>
+#hai-hinh("gan-nhan", "quan-tri", [Trái: gán nhãn cho một truy vấn. Phải: dung lượng từng phần của chỉ mục.]) <hinh-kho>
 
 == Khi đầu vào sai <dau-vao-sai>
 

@@ -191,6 +191,7 @@ def test_bundled_samples_are_readable(path) -> None:  # type: ignore[no-untyped-
         ("a.txt", b" \n ... ", "không có chữ nào"),
         ("a.txt", b"PK\x03\x04\x00\x00\x01\x02 abc", "không phải văn bản"),
         ("a.txt", "a\x00b".encode("utf-16"), "không phải văn bản"),
+        ("a.txt", b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x81\x8d", "không phải văn bản"),
         ("a.txt", b"\xd2\xff\x81\x8d", "bảng mã"),
         ("a.docx", b"khong phai zip", "bị hỏng"),
         ("a.docx", docx_bytes("Nội dung")[:-200], "bị hỏng"),

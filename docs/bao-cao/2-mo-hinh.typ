@@ -1,5 +1,3 @@
-#import "mau.typ": *
-
 #let den(q) = $bracket.l.stroked #q bracket.r.stroked$
 
 = Mô hình toán học <mo-hinh>
@@ -22,12 +20,12 @@ Gọi $y_1, ..., y_m$ là các dãy chữ cái và chữ số liền nhau dài n
 Quan hệ $R = {(t, d) in T times D : t in d}$ có thể lưu theo hai chiều. Lưu theo $d$ thì được chính kho văn bản. Lưu theo $t$ thì được *chỉ mục ngược* $I : T -> 2^D$, kèm vị trí và tần suất:
 $ I(t) = {d in D : t in d}, quad P(t, d) = {i : d[i] = t}, quad "tf"(t, d) = |P(t, d)|, quad "df"(t) = |I(t)|. $
 
-Một phần tử của $2^D$ được biểu diễn theo hai cách mà giáo trình (mục 1.5.6) nêu ra: *danh sách sắp xếp* các số hiệu, hoặc *xâu bit* độ dài $N$. Hai cách này được so sánh bằng chứng minh ở mục T1, T2 và bằng số đo ở @thuc-nghiem.
+Một phần tử của $2^D$ được biểu diễn theo hai cách mà giáo trình @giao-trinh (mục 1.5.6) nêu ra: *danh sách sắp xếp* các số hiệu, hoặc *xâu bit* độ dài $N$. Hai cách này được so sánh bằng chứng minh ở mục T1, T2 và bằng số đo ở @thuc-nghiem.
 
 == Truy vấn Boole
 
-Cú pháp của truy vấn, với $t$ là một từ và $delta in {1, 2}$:
-$ q ::= t quad | quad t tilde.op delta quad | quad "\"" t_0 space t_1 ... t_m "\"" quad | quad q "AND" q quad | quad q "OR" q quad | quad "NOT" q quad | quad (q) $
+Cú pháp của truy vấn, với $t$ là một từ và $delta in {1; 2}$:
+$ q ::= t space | space t tilde.op delta space | space "\"" t_0 space t_1 ... t_m "\"" space | space q "AND" q space | space q "OR" q space | space "NOT" q space | space (q) $
 Mỗi truy vấn được phân tích thành một cây biểu thức (giáo trình 5.3.3) có lá là từ hoặc cụm từ. Ngữ nghĩa #den[$q$] $subset.eq D$ được định nghĩa quy nạp theo cây:
 $
   den(t) &= union.big_(t' in V(t)) I(t'), quad quad
@@ -42,7 +40,7 @@ Có thể nhìn mỗi tài liệu $d$ như một phép gán chân trị: biến 
 
 == Biến thể: không dấu và gõ sai <bien-the>
 
-Gọi $beta(t)$ là $t$ sau khi bỏ mọi dấu, ví dụ $beta$ biến "trường" thành "truong"; gọi $"ed"$ là khoảng cách Levenshtein có trọng số (mục T6). Với mức chịu lỗi $delta in {0, 1, 2}$:
+Gọi $beta(t)$ là $t$ sau khi bỏ mọi dấu, ví dụ $beta$ biến "trường" thành "truong"; gọi $"ed"$ là khoảng cách Levenshtein có trọng số (mục T6). Với mức chịu lỗi $delta in {0; 1; 2}$:
 $ V(t) = cases(
   {t' in T : "ed"(t, beta(t')) <= delta} quad & "nếu tìm không dấu",
   {t' in T : "ed"(t, t') <= delta} & "nếu không."
@@ -51,13 +49,13 @@ _Tìm không dấu_ được dùng khi người dùng cho phép và *cả truy v
 
 == Xếp hạng <xep-hang>
 
-Truy vấn xếp hạng là một tập đơn vị $Q$; mỗi đơn vị là một từ, một nhóm biến thể hoặc một cụm từ. Điểm toàn văn của tài liệu là tổng $S(d) = sum_(t in Q) w(t, d)$ với $w(t, d) >= 0$ và $w(t, d) = 0$ nếu $t in.not d$, theo một trong hai công thức
+Truy vấn xếp hạng là một tập đơn vị $Q$; mỗi đơn vị là một từ, một nhóm biến thể hoặc một cụm từ. Điểm toàn văn của tài liệu là tổng $S(d) = sum_(t in Q) w(t, d)$ với $w(t, d) >= 0$ và $w(t, d) = 0$ nếu $t in.not d$, theo một trong hai công thức TF-IDF và BM25 @robertson-zaragoza
 $
-  "TF-IDF:" quad & w(t, d) = "tf"(t, d) dot ln N / "df"(t); quad quad
-  "BM25:" quad w(t, d) = "idf"(t) dot ("tf"(t, d) dot (k_1 + 1)) / ("tf"(t, d) + K_d),
+  "TF-IDF:" quad & w(t, d) = "tf"(t, d) dot ln N / "df"(t), \
+  upright("BM25:") quad & w(t, d) = "idf"(t) dot ("tf"(t, d) dot (k_1 + 1)) / ("tf"(t, d) + K_d),
 $
 trong đó
-$ K_d = k_1 (1 - b + b dot abs(d) / A), quad quad "idf"(t) = ln(1 + (N - "df"(t) + "0,5") / ("df"(t) + "0,5")), $
+$ K_d = k_1 (1 - b + b dot abs(d) / A), quad quad "idf"(t) = ln lr((1 + (N - "df"(t) + "0,5") / ("df"(t) + "0,5"))), $
 $A$ là độ dài trung bình của các tài liệu, $k_1 = "1,2"$ và $b = "0,75"$. Một nhóm biến thể được tính như một từ: mỗi lần xuất hiện của biến thể cách từ gốc $lambda$ được đếm là $4^(-lambda)$ lần, và mỗi tài liệu góp vào $"df"$ của nhóm theo hệ số của biến thể gần nhất mà nó chứa. Nhờ vậy, một từ hiếm do gõ nhầm mà khớp không được điểm cao một cách giả tạo.
 
 *Thứ tự kết quả.* Viết $d prec d'$ (đọc là $d$ đứng trước $d'$) nếu $S(d) > S(d')$, hoặc $S(d) = S(d')$ và $d < d'$. Đây là một thứ tự toàn phần nghiêm ngặt trên $D$, vì hai tài liệu khác nhau luôn có số hiệu khác nhau. Do đó với mọi tập hữu hạn $X subset.eq D$, tập $"top"_k (X)$ gồm $min(k, |X|)$ phần tử đứng đầu $X$ được xác định duy nhất. Nhờ quy tắc phá hòa cố định này, câu "WAND cho đúng kết quả của vét cạn" mới có nghĩa chính xác.

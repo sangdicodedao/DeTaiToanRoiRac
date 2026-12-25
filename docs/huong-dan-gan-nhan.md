@@ -71,8 +71,8 @@ python experiments/quality.py report
 python docs/build.py
 ```
 
-Tập lệnh in ra kappa, Precision@10, MAP, nDCG@10 của từng hệ thống, và hiệu nDCG@10 so với Lucene kèm khoảng tin cậy 95%. Báo cáo
-tự điền các con số này vào mục Chất lượng kết quả.
+Tập lệnh in ra kappa, Precision@10, MAP, nDCG@10 của từng hệ thống, và hiệu nDCG@10 so với Lucene kèm khoảng tin cậy 95%. Báo cáo,
+slide và tệp lời nói tự điền các con số này. Lệnh thứ hai cần máy Windows có Word và PowerPoint.
 
 ## Đọc kết quả thế nào
 

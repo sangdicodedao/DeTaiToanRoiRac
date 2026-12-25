@@ -9,8 +9,9 @@ pytest-cov==7.1.0
 pytest-xdist==3.9.0
 ruff==0.17.8
 
-# thực nghiệm và báo cáo
+# thực nghiệm, báo cáo và slide
 matplotlib==3.11.2
 pyarrow==27.0.0
+pypandoc_binary==1.17
 pyroaring==1.2.0
-typst==0.15.2
+python-pptx==1.0.2

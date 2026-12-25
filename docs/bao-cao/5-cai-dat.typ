@@ -1,5 +1,3 @@
-#import "mau.typ": *
-
 = Cài đặt lõi <cai-dat>
 
 Chương trước chứng minh thuật toán trên các đối tượng toán học. Chương này nói về những chỗ mà mã nguồn phải thêm điều gì đó để chạy đúng và chạy nhanh trên máy thật. Lời giải thích đi theo từng hàm, từng dòng nằm ở tệp `docs/giai-thich-ma.md` nộp kèm.
@@ -70,4 +68,4 @@ Chỉ cần xét các cửa sổ có mép phải trùng với cuối một chỗ
 
 Tìm chịu lỗi (T6) trả lời câu hỏi "từ nào gần giống từ này". Gợi ý phải trả lời câu khó hơn: "người dùng có gõ nhầm không". Từ điển không đủ để kết luận, vì hai lý do. Kho nhỏ thiếu rất nhiều từ đúng. Còn kho lớn chứa sẵn đủ loại lỗi gõ, và sai dấu tiếng Việt thường cho ra một từ có nghĩa khác, như "chiên tranh".
 
-Lõi dùng *ngữ cảnh* làm bằng chứng. Với từ thứ $i$ của truy vấn, gọi $e(x)$ là số tài liệu trong đó $x$ đứng ngay cạnh từ thứ $i - 1$ hoặc $i + 1$; số này đếm được nhờ chỉ mục vị trí. Một từ có $e(x) >= 30$ được coi là gõ đúng. Nếu không, lõi xét tối đa sáu biến thể cách một lần gõ nhầm (sai, thiếu, thừa một chữ; đảo hai chữ; sai dấu; quên bật bộ gõ) và chỉ đề nghị biến thể $y$ khi $e(y)$ gấp ít nhất 30 lần (khác dấu thanh) hoặc 300 lần (khác một chữ) so với $e(x) + 1$. Các ngưỡng được chọn trên một bộ câu thử rồi kiểm ở E12, trên năm cỡ kho từ 9 tới 100 000 tài liệu.
+Lõi dùng *ngữ cảnh* làm bằng chứng. Với từ thứ $i$ của truy vấn, gọi $e(x)$ là số tài liệu trong đó $x$ đứng ngay cạnh từ thứ $i - 1$ hoặc $i + 1$; số này đếm được nhờ chỉ mục vị trí. Một từ có $e(x) >= 30$ được coi là gõ đúng. Nếu không, lõi xét tối đa sáu biến thể cách một lần gõ nhầm (sai, thiếu, thừa một chữ; đảo hai chữ; sai dấu; quên bật bộ gõ) và chỉ đề nghị biến thể $y$ khi $e(y)$ gấp ít nhất 30 lần (khác dấu thanh) hoặc 300 lần (khác một chữ) so với $e(x) + 1$. Các ngưỡng được chọn trên một bộ câu thử rồi kiểm ở E12, trên năm cỡ kho từ 9 tới 100.000 tài liệu.
