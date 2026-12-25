@@ -7,7 +7,8 @@ E5. Cùng một truy vấn Boole được tính hai cách: theo kế hoạch đ�
 E6. Thời gian trọn một lần tìm trong thư viện lõi, từ chuỗi truy vấn tới 10 kết quả có điểm; và thời gian trọn
     một yêu cầu REST, tính cả trích đoạn, giải thích điểm, đọc kho và JSON.
 
-Bộ nhớ đệm giữa các truy vấn bị xóa trước mỗi lượt, nên mọi truy vấn đều được tính lại từ đầu.
+Trong thư viện, bộ nhớ đệm bị xóa trước từng truy vấn, nên truy vấn nào cũng được tính lại từ đầu. Máy chủ REST
+thì chạy đúng như lúc phục vụ người dùng, bộ nhớ đệm vẫn bật.
 """
 
 from __future__ import annotations
@@ -32,7 +33,7 @@ from visearch.core.optimizer import optimize
 from visearch.core.query import And, Node, Not, Or, Phrase, Term, parse
 from visearch.core.resolver import Resolver
 from visearch.core.setops import intersect_merge, union_merge
-from visearch.core.textproc import tokenize
+from visearch.core.textproc import strip_diacritics, tokenize
 
 REPEAT = 3
 OPTIMIZER_QUERIES = 1000
@@ -59,9 +60,6 @@ def as_written(node: Node, resolver: Resolver) -> np.ndarray:
 def optimizer_gain(engine: SearchEngine, queries: list[str]) -> dict[str, Any]:
     """Thời gian tính tập kết quả của hai cách, không kể phân tích cú pháp và tính điểm."""
 
-    def clear() -> None:
-        engine.forget()
-
     def timed(compute: Callable[[Node, Resolver], np.ndarray]) -> Callable[[str], float]:
         def one(text: str) -> float:
             query, resolver = parse(text), engine._resolver(Options(), tokenize(text))
@@ -75,8 +73,8 @@ def optimizer_gain(engine: SearchEngine, queries: list[str]) -> dict[str, Any]:
         return evaluate(optimize(query, resolver.size_bound), resolver)[0]
 
     answers: dict[tuple[object, str], np.ndarray] = {}
-    before = np.array(per_query(timed(as_written), queries, REPEAT, clear))
-    after = np.array(per_query(timed(planned), queries, REPEAT, clear))
+    before = np.array(per_query(timed(as_written), queries, REPEAT, engine.forget))
+    after = np.array(per_query(timed(planned), queries, REPEAT, engine.forget))
     assert all(np.array_equal(answers[as_written, text], answers[planned, text]) for text in queries)
     negated = np.array([" NOT " in f" {text.replace('(', ' ')}" for text in queries])
     groups = {"mọi truy vấn": np.ones_like(negated), "có NOT": negated, "không có NOT": ~negated}
@@ -97,10 +95,7 @@ def optimizer_gain(engine: SearchEngine, queries: list[str]) -> dict[str, Any]:
     return rows
 
 
-def in_library(engine: SearchEngine, boolean: list[str], ranked: list[str]) -> dict[str, Any]:
-    def clear() -> None:
-        engine.forget()
-
+def in_library(engine: SearchEngine, boolean: list[str], ranked: list[str], bare: list[str]) -> dict[str, Any]:
     def timed(run: Callable[[str], object]) -> Callable[[str], float]:
         def one(text: str) -> float:
             started = perf_counter()
@@ -112,13 +107,14 @@ def in_library(engine: SearchEngine, boolean: list[str], ranked: list[str]) -> d
     cases: dict[str, tuple[list[str], Callable[[str], object]]] = {
         "Boole, 10 kết quả đầu": (boolean, lambda q: engine.boolean(q, 10)),
         "xếp hạng BM25": (ranked, lambda q: engine.ranked(q, 10)),
+        "xếp hạng BM25, gõ không dấu": (bare, lambda q: engine.ranked(q, 10)),
         "xếp hạng TF-IDF": (ranked, lambda q: engine.ranked(q, 10, options=Options(model="tfidf"))),
         "xếp hạng BM25, chịu lỗi 1": (ranked[:FUZZY_QUERIES], lambda q: engine.ranked(q, 10, options=Options(delta=1))),
         "xếp hạng BM25, chịu lỗi 2": (ranked[:FUZZY_QUERIES], lambda q: engine.ranked(q, 10, options=Options(delta=2))),
     }
     rows = {}
     for name, (queries, run) in cases.items():
-        times = per_query(timed(run), queries, REPEAT if len(queries) > FUZZY_QUERIES else 1, clear)
+        times = per_query(timed(run), queries, REPEAT if len(queries) > FUZZY_QUERIES else 1, engine.forget)
         rows[name] = {**summary(times), "times": [round(t, 4) for t in times]}
         report(name, times)
     return rows
@@ -129,7 +125,7 @@ def report(name: str, times: list[float]) -> None:
     print(f"  {name}: trung vị {row['median']} ms, p95 {row['p95']} ms, lớn nhất {row['max']} ms", flush=True)
 
 
-def over_rest(boolean: list[str], ranked: list[str]) -> dict[str, Any]:
+def over_rest(cases: dict[str, list[str]]) -> dict[str, Any]:
     """Mở máy chủ thật trong tiến trình khác rồi đo từ phía người gọi, giữ một kết nối như trình duyệt."""
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
@@ -165,7 +161,7 @@ def over_rest(boolean: list[str], ranked: list[str]) -> dict[str, Any]:
                 assert server.poll() is None, "máy chủ dừng khi khởi động"
             sleep(0.3)
         rows = {}
-        for name, queries in (("Boole", boolean), ("xếp hạng BM25", ranked)):
+        for name, queries in cases.items():
             times = []
             for query in queries:
                 started = perf_counter()
@@ -183,15 +179,16 @@ def over_rest(boolean: list[str], ranked: list[str]) -> dict[str, Any]:
 def main() -> None:
     boolean = [row["text"] for row in json.loads((QUERIES / "boolean.json").read_text(encoding="utf-8"))]
     ranked = [" ".join(row["terms"]) for row in json.loads((QUERIES / "ranked.json").read_text(encoding="utf-8"))]
+    bare = [strip_diacritics(text) for text in ranked]
     compile_kernels()
     engine = open_engine()
     engine.warm_up()
     print("E5. Bộ tối ưu Boole")
     e5 = optimizer_gain(engine, boolean[:OPTIMIZER_QUERIES])
     print("E6. Thời gian một lần tìm trong thư viện")
-    library = in_library(engine, boolean, ranked)
+    library = in_library(engine, boolean, ranked, bare)
     print("E6. Thời gian một yêu cầu REST")
-    rest = over_rest(boolean, ranked)
+    rest = over_rest({"Boole": boolean, "xếp hạng BM25": ranked, "xếp hạng BM25, gõ không dấu": bare})
     save("latency", {"optimizer": e5, "library": library, "rest": rest})
 
 

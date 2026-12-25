@@ -60,7 +60,7 @@ python run.py --data data/viwiki
 pytest -n 2                               # toàn bộ kiểm thử, chừng hai phút
 python lean/check.py                      # dựng lại chứng minh Lean 4, cần elan
 python experiments/run_all.py             # chạy lại mọi thực nghiệm, ghi vào experiments/results
-python docs/build.py                      # dựng lại docs/bao-cao.pdf từ các kết quả đó
+python docs/build.py                      # dựng lại báo cáo và slide trong docs/ từ các kết quả đó
 ```
 
 Lean được cài bằng [elan](https://github.com/leanprover/elan); nó tự tải đúng phiên bản ghi trong `lean/lean-toolchain`.
@@ -76,7 +76,7 @@ Phần so với Lucene cần một môi trường riêng, cách dựng nằm ở
 | `tests` | kiểm thử đơn vị, đối chứng vét cạn, kiểm thử trên trình duyệt |
 | `experiments` | thực nghiệm, truy vấn dùng để đo và kết quả |
 | `lean` | chứng minh Lean 4 và phép so mô hình với mã Python |
-| `docs` | báo cáo, giải thích mã, nhật ký tiến độ, hướng dẫn gán nhãn |
+| `docs` | báo cáo, slide, giải thích mã, nhật ký tiến độ, hướng dẫn gán nhãn |
 
 ## Nguồn và giấy phép
 

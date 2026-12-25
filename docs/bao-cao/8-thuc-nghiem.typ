@@ -25,7 +25,7 @@
 
 *Máy.* #may.cpu.split(" @").first().replace("11th Gen Intel(R) Core(TM)", "Intel Core"), 4 nhân, #so(may.ram_gb, le: 1) GB bộ nhớ, Windows 10, Python #may.python, NumPy #may.numpy, Numba #may.numba. Tệp chỉ mục nằm trong bộ nhớ khi đo.
 
-*Quy tắc.* Mỗi truy vấn được đo nhiều lượt và lấy trung vị; bộ nhớ đệm bị xóa trước mỗi lượt. Bảng ghi trung vị, khoảng tứ phân vị trong ngoặc, và p95. Mọi con số trong chương này được đọc tự động từ `experiments/results/`, và `experiments/run_all.py` chạy lại tất cả với hạt giống ngẫu nhiên cố định.
+*Quy tắc.* Mỗi truy vấn được đo nhiều lượt và lấy trung vị. Bộ nhớ đệm bị xóa trước từng truy vấn, nên không truy vấn nào hưởng phần mà truy vấn trước đã tính; người dùng thật thì được hưởng. Bảng ghi trung vị, khoảng tứ phân vị trong ngoặc, và p95. Mọi con số trong chương này được đọc tự động từ `experiments/results/`, và `experiments/run_all.py` chạy lại tất cả với hạt giống ngẫu nhiên cố định.
 
 == Cấu trúc dữ liệu
 
@@ -73,13 +73,13 @@
 == Tốc độ truy vấn
 
 #figure(
-  caption: [E6. Thời gian một truy vấn trên 100 000 văn bản (ms). Hai dòng cuối là cả lượt trả lời của máy chủ, gồm đọc kho, đoạn trích, giải thích điểm và JSON.],
+  caption: [E6. Thời gian một truy vấn trên 100 000 văn bản (ms). Ba dòng cuối là cả lượt trả lời của máy chủ đang phục vụ, bộ nhớ đệm bật, gồm đọc kho, đoạn trích, giải thích điểm và JSON.],
   bang(
     columns: (1fr, auto, auto, auto, auto), align: (left, right, right, right, left),
     dau: ([Cách tìm], [Trung vị (tứ phân vị)], [p95], [Lớn nhất], [Đề tài yêu cầu]),
     ..tre.library.pairs().map(((ten, h)) => (
       ten, tv(h), so(h.p95), so(h.max, le: 0),
-      if ten.starts-with("Boole") { "trung vị < 10" } else if ten == "xếp hạng BM25" { "trung vị < 30, p95 < 200" } else { "" },
+      if ten.starts-with("Boole") { "trung vị < 10" } else if ten in ("xếp hạng BM25", "xếp hạng BM25, gõ không dấu") { "trung vị < 30, p95 < 200" } else { "" },
     )).flatten(),
     table.hline(stroke: 0.4pt),
     ..tre.rest.pairs().map(((ten, h)) => ("REST: " + ten, tv(h), so(h.p95), so(h.max, le: 0), "")).flatten(),
@@ -89,7 +89,7 @@
 #let cham = tre.optimizer.at("mọi truy vấn")
 *E5. Bộ tối ưu Boole.* Cùng 1000 truy vấn được tính theo hai cách: đi thẳng theo cây người dùng viết, và theo kế hoạch đã tối ưu. Kết quả luôn trùng nhau. Với truy vấn có NOT, kế hoạch tối ưu nhanh gấp #so(tre.optimizer.at("có NOT").speedup.median, le: 1) lần (trung vị) và #so(tre.optimizer.at("có NOT").speedup.p95, le: 0) lần (p95); với truy vấn không có NOT, lợi ích đến từ thứ tự giao và giao nhảy: #so(tre.optimizer.at("không có NOT").speedup.median, le: 1) và #so(tre.optimizer.at("không có NOT").speedup.p95, le: 0) lần. Ở #phan-tram(cham.slower_share, le: 0) truy vấn, kế hoạch chậm hơn trên 10%, nhưng cái giá nhỏ: trung vị #so(cham.slower_loss_ms.median) ms, nhiều nhất #so(cham.slower_loss_ms.max, le: 1) ms.
 
-*E6. Thời gian trả lời.* Cả hai chỉ tiêu N3 đều đạt (@bang-e6, @hinh-e6). Truy vấn Boole chậm hơn xếp hạng vì phải tính trọn tập kết quả rồi chấm điểm mọi tài liệu trong đó, còn WAND bỏ qua phần lớn tài liệu. Tìm chịu lỗi với $delta = 2$ chậm nhất vì mỗi từ ngắn có hàng nghìn biến thể.
+*E6. Thời gian trả lời.* Cả hai chỉ tiêu N3 đều đạt (@bang-e6, @hinh-e6). Truy vấn Boole chậm hơn xếp hạng vì phải tính trọn tập kết quả rồi chấm điểm mọi tài liệu trong đó, còn WAND bỏ qua phần lớn tài liệu. Gõ không dấu chậm hơn gõ đủ dấu vì mỗi âm tiết phải gộp danh sách của mọi dạng có dấu trước khi chấm điểm, nhưng vẫn cách xa chỉ tiêu; câu năm âm tiết phổ biến ở @hinh-tim thuộc nhóm chậm nhất. Tìm chịu lỗi với $delta = 2$ chậm nhất vì mỗi từ ngắn có hàng nghìn biến thể.
 
 #hinh("do-tre", [E6. Phân bố thời gian truy vấn trong thư viện lõi. Đường đứt: trung vị tối đa mà đề tài cho phép.]) <hinh-e6>
 

@@ -40,9 +40,6 @@ def main() -> None:
     texts = [" ".join(row["terms"]) for row in rows]
     answers: dict[str, list[int]] = {}
 
-    def clear() -> None:
-        engine.forget()
-
     def run(text: str) -> float:
         started = perf_counter()
         found = engine.ranked(text, K, options=options)
@@ -54,7 +51,7 @@ def main() -> None:
     times: dict[str, list[list[float]]] = defaultdict(list)
     for number in range(ROUNDS):
         lucene = ask_lucene(args, [row["terms"] for row in rows], K, REPEAT)
-        ours = per_query(run, texts, REPEAT, clear)
+        ours = per_query(run, texts, REPEAT, engine.forget)
         mine = {
             "ViSearch": ours,
             "Lucene qua Pyserini": [row["pyserini_ms"] for row in lucene["queries"]],

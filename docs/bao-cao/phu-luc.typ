@@ -37,7 +37,7 @@ python experiments/run_all.py                        # tải dữ liệu, chạy
 python experiments/run_all.py --only lucene known_item --lucene-python … --lucene-index …
 python lean/check.py                                 # dựng lại chứng minh Lean
 python lean/compare.py                               # so mô hình Lean với mã Python
-python docs/build.py                                 # dựng lại báo cáo này
+python docs/build.py                                 # dựng lại báo cáo này và slide
 ```
 
 Cách dựng môi trường và chỉ mục Lucene nằm ở đầu tệp `experiments/lucene_baseline.py`. Các con số đếm được (độ đúng, dung lượng, số tài liệu phải chấm, chất lượng) phải trùng với báo cáo; thời gian phụ thuộc máy.

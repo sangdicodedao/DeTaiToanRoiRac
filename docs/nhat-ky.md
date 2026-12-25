@@ -6,7 +6,7 @@ thức nằm trong `experiments/results/`. Số đo trong nhật ký lấy ngay 
 dùng để so trước với sau.
 
 - Máy: Intel Core i7-1165G7 (4 nhân, 8 luồng), RAM 31,7 GB, Windows 10.
-- Kho thử lớn: 100 000 bài Wikipedia tiếng Việt, 77 274 609 âm tiết, 714 562 từ khác nhau. Các chặng 2 và 8 ghi 714 807:
+- Kho thử lớn: 100 000 bài Wikipedia tiếng Việt, 77 274 098 âm tiết, 714 562 từ khác nhau. Các chặng 2 và 8 ghi 714 807:
   số đó đếm bằng bộ tách từ trước đợt sửa ở chặng 15.
 
 | Chặng | Nội dung | Ngày |
@@ -30,6 +30,7 @@ dùng để so trước với sau.
 | 17 | Đo chính thức, và những lần đo sai | 24/12 |
 | 18 | Mỗi tính năng giúp được bao nhiêu | 24/12 |
 | 19 | Đóng gói: chạy được trên máy không phải của mình | 24/12 |
+| 20 | Soạn slide, và hai lỗi trong cách đo | 24/12 |
 
 ---
 
@@ -770,7 +771,7 @@ gần 99% mà vẫn còn những chỗ sửa sai không ai hay.
 Nay số trong báo cáo được đọc thẳng từ `experiments/results/` lúc dựng, nên không thể chép sai. Câu chữ thì vẫn phải người đọc lại
 sau mỗi lần đo.
 
-**Kết quả so với đề bài** (100 000 văn bản):
+**Kết quả so với đề bài** (100 000 văn bản). Các mốc thời gian trong chặng này về sau được đo lại theo quy tắc chặt hơn, xem chặng 20:
 
 | Đề yêu cầu | Đo được |
 |---|---|
@@ -860,7 +861,7 @@ SUITABLE = (
 Bản của MSYS2 tự nhận là `mingw_x86_64`, bản 32 bit tự nhận là `win32`; chỉ bản thường mới bắt đầu bằng `win-`.
 
 **Linux.** Trên Ubuntu 24.04, cũng từ một bản nhân bản mới: `run.py` tự chuyển từ Python 3.12 của hệ thống, vốn thiếu phần tạo môi trường,
-sang một bản 3.13 khác trên máy, và sẵn sàng sau 68 giây. Bộ kiểm thử chạy trên ba bản Python 3.13, 3.14 và 3.15: mỗi bản 782 ca đạt, 45
+sang một bản 3.13 khác trên máy, và sẵn sàng sau 68 giây. Bộ kiểm thử chạy trên bốn bản Python từ 3.12 tới 3.15: mỗi bản 782 ca đạt, 45
 ca bỏ qua vì máy đó không có Node.
 
 **Docker.** Cũng dựng từ bản nhân bản sạch: ảnh 646 MB, dựng mất 78 giây. Lõi được biên dịch ngay lúc dựng ảnh, nhờ vậy `docker compose up`
@@ -874,3 +875,57 @@ kho nằm ở một ổ riêng chứ không nằm trong ảnh.
 - nhiều tệp thật từ Word, LaTeX và máy quét (tệp thử phần lớn do chương trình tạo ra);
 - Firefox, Safari và phần mềm đọc màn hình;
 - mất điện thật (mới chỉ giết tiến trình và giả lập lỗi đĩa).
+
+---
+
+## Chặng 20. Soạn slide, và hai lỗi trong cách đo
+
+**Mục tiêu.** Bộ slide nộp kèm báo cáo: `docs/trinh-bay.typ`, 17 trang, dựng cùng lệnh với báo cáo và đọc cùng tệp kết quả, nên hai bên
+không thể ghi hai con số khác nhau.
+
+**Phát hiện khi đặt một tấm ảnh cạnh một bảng số.** Trang 2 dùng ảnh màn hình của truy vấn "chien dich dien bien phu", trên đó ứng dụng tự
+ghi "trả lời trong 68,8 ms". Bảng E6 thì nói truy vấn xếp hạng mất chưa tới 1 ms. Cả hai đều đúng. Khoảng cách giữa chúng chỉ ra hai lỗi:
+
+1. *Thiếu mất cách gõ phổ biến nhất.* E6 chỉ đo truy vấn đủ dấu. Một âm tiết không dấu phải gộp danh sách của mọi dạng có dấu rồi mới chấm
+   điểm được, nên chậm hơn hẳn. Nay E6 có dòng riêng cho nó: trung vị 4,40 ms, p95 11,9 ms. Vẫn cách xa mức 30 và 200 ms của đề, nhưng gấp
+   hơn chín lần con số mà báo cáo từng đưa ra như thể đúng cho mọi truy vấn.
+2. *Chú thích nói một đằng, mã làm một nẻo.* Tập lệnh đo ghi "mọi truy vấn đều được tính lại từ đầu", nhưng chỉ xóa bộ nhớ đệm trước mỗi
+   lượt 1 000 câu. Trong cùng một lượt, câu sau hưởng những từ mà câu trước đã tính.
+
+Đo nhanh hai cách trên cùng các truy vấn, trung vị tính bằng ms:
+
+| Truy vấn | Xóa bộ đệm trước mỗi lượt | Xóa trước từng câu |
+|---|---|---|
+| BM25, đủ dấu | 0,434 | 0,446 |
+| BM25, không dấu | 1,63 | 4,46 |
+| Boole, 600 câu đầu | 8,88 | 10,5 |
+
+Với câu đủ dấu thì gần như không khác. Với câu không dấu thì gần gấp ba. Nếu chỉ thêm dòng mới vào bảng mà không để ý tới bộ đệm, báo cáo
+sẽ có thêm một con số đẹp hơn sự thật.
+
+**Sửa.** Mọi thí nghiệm tốc độ dùng chung hàm `per_query` trong `experiments/common.py`, nên chỉ sửa một chỗ:
+
+```python
+for times in passes:
+    for i, query in enumerate(queries):
+        reset()
+        times[i] = run(query)
+```
+
+Đây là cách đo bất lợi nhất cho ViSearch: người dùng thật được hưởng bộ nhớ đệm, còn phép đo thì không. Bộ nhớ đệm truy vấn của Lucene vốn đã
+tắt, nên phép so E8 nay cũng công bằng hơn. E5 đến E9 được đo lại lúc máy rảnh:
+
+| | Chặng 17 | Quy tắc mới |
+|---|---|---|
+| Boole, trung vị | 6,23 ms | 6,93 ms |
+| BM25, trung vị và p95 | 0,449 và 1,30 ms | 0,467 và 1,46 ms |
+| BM25 không dấu, trung vị và p95 | chưa đo | 4,40 và 11,9 ms |
+| So với Lucene qua Pyserini | 0,80 lần | 0,83 lần |
+| So với riêng máy ảo Java | 1,85 lần | 1,90 lần |
+| Hai vòng tối ưu, trung vị | 1,691 rồi 0,632 rồi 0,214 ms | 1,758 rồi 0,649 rồi 0,231 ms |
+
+Mọi kết luận giữ nguyên, kể cả hai chỗ Lucene nhanh hơn: truy vấn một âm tiết, và p95. Hai ảnh màn hình cũng được chụp lại khi máy chủ đã
+chạy một lúc. Ảnh cũ chụp ngay lúc vừa mở, khi trình duyệt còn đang tranh máy.
+
+**Ý nghĩa.** 827 ca kiểm thử không bắt được lỗi này, vì chúng hỏi "kết quả có đúng không" chứ không hỏi "phép đo có đo đúng việc người dùng
+làm không". Câu thứ hai chỉ trả lời được bằng cách đem số đo so với thứ hiện ra trên màn hình.

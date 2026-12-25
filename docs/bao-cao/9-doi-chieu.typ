@@ -21,7 +21,7 @@
     [T1–T6], [Đủ sáu bài toán, mỗi bài có chứng minh và độ phức tạp], [@thuat-toan],
     [N1], [#so(dung.documents) văn bản Wikipedia thật, có giấy phép], [`prepare_corpus.py`, @phu-luc-du-lieu],
     [N2], [Boole #so(dung.boolean.equal)/#so(dung.boolean.queries)\; WAND #so(dung.ranked.bm25.wand_equals_exhaustive)/#so(dung.ranked.bm25.queries) trùng vét cạn], [`correctness.json`],
-    [N3], [Trung vị Boole #so(tre.library.at("Boole, 10 kết quả đầu").median) ms; top-10 #so(tre.library.at("xếp hạng BM25").median) ms, p95 #so(tre.library.at("xếp hạng BM25").p95) ms. So với Lucene: #so(lu.slower_than_pyserini) lần về thời gian, #so(lu.size_ratio) lần về dung lượng. Có số bit mỗi phần tử của ba mã nén], [E3, E6, E8],
+    [N3], [Trung vị Boole #so(tre.library.at("Boole, 10 kết quả đầu").median) ms; top-10 #so(tre.library.at("xếp hạng BM25").median) ms, p95 #so(tre.library.at("xếp hạng BM25").p95) ms; gõ không dấu #so(tre.library.at("xếp hạng BM25, gõ không dấu").median) và #so(tre.library.at("xếp hạng BM25, gõ không dấu").p95) ms. So với Lucene: #so(lu.slower_than_pyserini) lần về thời gian, #so(lu.size_ratio) lần về dung lượng. Có số bit mỗi phần tử của ba mã nén], [E3, E6, E8],
     [N4], if co-nhan {
       let cl = ket-qua("quality")
       [#so(cl.n_topics) truy vấn có nhãn của hai người, kappa #so(cl.agreement.first().kappa)\; nDCG\@10 trừ của Lucene: #so(cl.ndcg_minus_lucene.mean, le: 3)]

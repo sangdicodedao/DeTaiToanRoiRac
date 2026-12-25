@@ -64,9 +64,6 @@ def changing(store: Store) -> dict[str, Any]:
     texts = [" ".join(row["terms"]) for row in json.loads((QUERIES / "ranked.json").read_text(encoding="utf-8"))]
     options = Options(fold=False, titles=False)
 
-    def clear() -> None:
-        engine.forget()
-
     def ask(text: str) -> float:
         started = perf_counter()
         engine.ranked(text, 10, options=options)
@@ -77,7 +74,7 @@ def changing(store: Store) -> dict[str, Any]:
         states[name] = {
             "segments": len(snapshot.segments),
             "deleted": sum(s.n_docs for s in snapshot.segments) - snapshot.n_docs,
-            "query_ms": summary(per_query(ask, texts, 3, clear)),
+            "query_ms": summary(per_query(ask, texts, 3, engine.forget)),
         }
         print(f"  {name}: {states[name]['segments']} đoạn, truy vấn trung vị {states[name]['query_ms']['median']} ms, "
               f"p95 {states[name]['query_ms']['p95']} ms", flush=True)  # fmt: skip

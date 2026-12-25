@@ -87,29 +87,26 @@ def child(stage: str, shift: int, count: int, profile: bool) -> None:
     options = Options(fold=False, titles=False)
     shifts = SHIFTS if shift < 0 else (shift,)
     answer: dict[str, Any] = {}
-    scored: list[int] = []
-
-    def clear() -> None:
-        engine.forget()
-        scored.clear()
+    scored: dict[str, int] = {}
 
     def run(text: str) -> float:
         started = perf_counter()
         found = engine.ranked(text, 10, options=options)
         elapsed = (perf_counter() - started) * 1000
-        scored.append(found.scored)
+        scored[text] = found.scored
         return elapsed
 
     for size in shifts:
         ranking.top_k.__defaults__ = ("bm25", "wand", size)
         run(texts[0])  # biên dịch
-        times = per_query(run, texts[:count], REPEAT if count > 10 else 1, clear)
-        answer[str(size)] = {**summary(times), "scored": summary(scored), "times": [round(t, 4) for t in times]}
+        times = per_query(run, texts[:count], REPEAT if count > 10 else 1, engine.forget)
+        touched = summary(scored[text] for text in texts[:count])
+        answer[str(size)] = {**summary(times), "scored": touched, "times": [round(t, 4) for t in times]}
     if profile:
-        clear()
         profiler = cProfile.Profile()
         profiler.enable()
         for text in texts[:count]:
+            engine.forget()
             engine.ranked(text, 10, options=options)
         profiler.disable()
         table = pstats.Stats(profiler).stats  # type: ignore[attr-defined]

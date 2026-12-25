@@ -47,6 +47,7 @@ Mỗi thuật toán của lõi được phát biểu và chứng minh: giao, h�
     [Top-10 của WAND trùng vét cạn], [1000 truy vấn], [#so(dung.ranked.bm25.wand_equals_exhaustive)/#so(dung.ranked.bm25.queries), hai công thức],
     [Thời gian truy vấn Boole], [trung vị < 10 ms], [#so(tre.library.at("Boole, 10 kết quả đầu").median) ms],
     [Thời gian tìm top-10 theo BM25], [trung vị < 30 ms, \ p95 < 200 ms], [#so(tre.library.at("xếp hạng BM25").median) ms, \ #so(tre.library.at("xếp hạng BM25").p95) ms],
+    [Như trên, gõ không dấu], [như trên], [#so(tre.library.at("xếp hạng BM25, gõ không dấu").median) ms, \ #so(tre.library.at("xếp hạng BM25, gõ không dấu").p95) ms],
     [Thời gian so với Lucene (Pyserini)], [không quá 5 lần], [#so(lu.slower_than_pyserini) lần],
     [Dung lượng chỉ mục so với Lucene], [không quá 1,5 lần], [#so(lu.size_ratio) lần],
     [Bit mỗi phần tử: Elias–Fano, VByte, Roaring], [báo cáo], [#so(ds.compression.all.bits_per_posting.elias_fano)\; #so(ds.compression.all.bits_per_posting.vbyte)\; #so(ds.compression.all.bits_per_posting.roaring)],

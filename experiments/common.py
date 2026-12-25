@@ -78,13 +78,17 @@ def millis(function: Callable[[], object], repeat: int = 9, target: float = 0.5)
 def per_query(
     run: Callable[[Any], float], queries: Sequence[Any], repeat: int, reset: Callable[[], None]
 ) -> list[float]:
-    """Trung vị theo từng truy vấn của ``repeat`` lượt chạy qua cả bộ; ``reset`` xóa bộ đệm trước mỗi lượt."""
-    passes = []
+    """Trung vị theo từng truy vấn của ``repeat`` lượt chạy qua cả bộ.
+
+    ``reset`` xóa bộ đệm trước từng truy vấn, để không truy vấn nào hưởng phần truy vấn trước đã tính.
+    """
+    passes = np.empty((repeat, len(queries)))
     with quiet():
-        for _ in range(repeat):
-            reset()
-            passes.append([run(query) for query in queries])
-    return np.median(np.array(passes), axis=0).tolist()
+        for times in passes:
+            for i, query in enumerate(queries):
+                reset()
+                times[i] = run(query)
+    return np.median(passes, axis=0).tolist()
 
 
 def machine() -> dict[str, Any]:

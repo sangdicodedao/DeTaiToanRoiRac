@@ -110,15 +110,17 @@ def latencies() -> None:
     rows = load("latency")["library"]
     fig, ax = figure(2.8)
     ax.set(xscale="log", xlabel="thời gian một truy vấn (ms), 100 000 văn bản", ylabel="tỷ lệ truy vấn xong trước đó")
-    for name, key, color, at in (
-        ("Boole", "Boole, 10 kết quả đầu", BLUE, 0.35),
-        ("xếp hạng BM25", "xếp hạng BM25", ORANGE, 0.72),
+    for name, key, color, at, side in (
+        ("Boole", "Boole, 10 kết quả đầu", BLUE, 0.35, 1),
+        ("BM25", "xếp hạng BM25", ORANGE, 0.72, 1),
+        ("BM25, gõ không dấu", "xếp hạng BM25, gõ không dấu", GREEN, 0.58, -1),
     ):
         times = np.sort(rows[key]["times"])
         share = np.arange(1, times.size + 1) / times.size
         ax.step(times, share, where="post", color=color, label=name)
         here = int(at * times.size)
-        ax.annotate(name, (times[here], share[here]), xytext=(9, -3), textcoords="offset points", color=INK)
+        ax.annotate(name, (times[here], share[here]), xytext=(9 * side, -3), textcoords="offset points",
+                    ha="left" if side > 0 else "right", color=INK)  # fmt: skip
     for limit, name in ((10, "yêu cầu\nBoole"), (30, "yêu cầu\nxếp hạng")):
         ax.axvline(limit, color=QUIET, linewidth=1, linestyle=(0, (3, 3)))
         ax.annotate(name, (limit, 0.03), xytext=(4, 0), textcoords="offset points", color=QUIET)
