@@ -32,6 +32,7 @@ dùng để so trước với sau.
 | 19 | Đóng gói: chạy được trên máy không phải của mình | 24/12 |
 | 20 | Soạn slide, và hai lỗi trong cách đo | 24/12 |
 | 21 | Lên GitHub, và một lỗi mà 33 kịch bản bỏ sót | 25/12 |
+| 22 | Slide, lời nói và báo cáo Word: ba tệp, một nguồn số | 25/12 |
 
 ---
 
@@ -882,7 +883,7 @@ kho nằm ở một ổ riêng chứ không nằm trong ảnh.
 ## Chặng 20. Soạn slide, và hai lỗi trong cách đo
 
 **Mục tiêu.** Bộ slide nộp kèm báo cáo: `docs/trinh-bay.typ`, 17 trang, dựng cùng lệnh với báo cáo và đọc cùng tệp kết quả, nên hai bên
-không thể ghi hai con số khác nhau.
+không thể ghi hai con số khác nhau. (Chặng 22 thay bộ này bằng tệp PowerPoint.)
 
 **Phát hiện khi đặt một tấm ảnh cạnh một bảng số.** Trang 2 dùng ảnh màn hình của truy vấn "chien dich dien bien phu", trên đó ứng dụng tự
 ghi "trả lời trong 68,8 ms". Bảng E6 thì nói truy vấn xếp hạng mất chưa tới 1 ms. Cả hai đều đúng. Khoảng cách giữa chúng chỉ ra hai lỗi:
@@ -979,3 +980,78 @@ là "trừ màn hình chạm", vậy điều kiện đúng phải là `not (poin
 
 **Ý nghĩa.** Kiểm thử chỉ trả lời câu hỏi mà người viết nghĩ ra. Lần nào thử một con đường mới, chưa ai đi, cũng nên coi kết quả lạ là thật cho tới
 khi chỉ ra được nó đến từ đâu: trong ba điều lạ lần này, hai là do phép thử, một là lỗi mà người dùng nào cũng sẽ gặp.
+
+---
+
+## Chặng 22. Slide, lời nói và báo cáo Word: ba tệp, một nguồn số
+
+**Mục tiêu.** Ba tệp để đứng trước hội đồng: slide PowerPoint có ảnh chụp thật của ứng dụng, tệp lời nói chia cho bốn người, báo cáo dạng Word.
+Ba tệp phải khớp nhau từng con số, kể cả sau khi đo lại.
+
+**Slide và lời nói sinh ra từ cùng một chỗ.** Mỗi slide là một hàm vẽ, đứng ngay dưới lời nói của chính nó:
+
+```python
+@scene(
+    3, "ca-2", "Đọc lại cả kho, rồi so từng bài",
+    f"ViSearch trả lời trong **{num(FAST['ms'], 1)} mili giây**. Chương trình đối chứng đọc lại cả kho, …",
+    f"Đặt hai danh sách cạnh nhau, so từng bài một: **trùng cả {FOUND} bài, thừa 0, thiếu 0**.",
+)
+def compare(p: Page) -> None:
+```
+
+Câu đầu nói lúc slide vừa hiện, mỗi câu sau ứng với một lần bấm. Hai bên lệch nhau thì không dựng được tệp:
+
+```python
+if page.time.clicks != len(one.say) - 1:
+    raise SystemExit(f"Slide {number} ({one.key}) có {page.time.clicks} lần bấm nhưng {len(one.say) - 1} lời.")
+```
+
+Tệp lời nói đọc cùng danh sách đó, lấy ảnh thu nhỏ do chính PowerPoint xuất. Báo cáo vẫn viết bằng Typst; pandoc đọc thành cây văn bản, rồi
+`docs/report.py` đánh số và ghi ra Word: công thức là công thức sửa được, tham chiếu là trường tự cập nhật.
+
+**Bốn lỗi lộ ra khi làm hồ sơ.**
+
+1. *Lời khuyên sai.* Ảnh PNG đổi đuôi thành `.txt` bị trả lời "không nhận ra bảng mã, hãy lưu với UTF-8". Làm theo cũng vô ích. Bộ đọc nay tìm
+   ký tự điều khiển trước khi giải mã, nên nói đúng: nội dung không phải văn bản.
+2. *Nhận công quá tay.* Bản nháp gắn nhãn "đã kiểm bằng Lean" cho cả định lý 6.1. Đối chiếu với thư mục `lean/` thì Lean chỉ kiểm 6.2.
+3. *Một số, hai cách ghi.* Trung vị 4,395 ms thành 4,39 trên slide và 4,40 trong báo cáo, vì hai thư viện làm tròn khác nhau. Nay cả hai làm tròn
+   trên chính số thập phân đã ghi trong tệp kết quả, nửa thì lên.
+4. *Tệp Word mất công thức.* Thả chính báo cáo này vào ứng dụng thì mọi công thức biến mất, câu trong đoạn trích bị khuyết. Bộ đọc DOCX chỉ lấy
+   chữ thường (`w:t`) mà công thức nằm trong `m:oMath`. Nay công thức được viết trên một dòng, ví dụ `O(n^2/2)`.
+
+Lỗi 1 và 4 có ca kiểm thử riêng, tổng số ca lên 830.
+
+**Chỉ Word thật mới cho thấy.** Các công cụ khác đều báo tệp hợp lệ, nhưng mở bằng Word thì "log n" dính thành "logn", công thức một mình trong ô
+bảng bị kéo vào giữa, dòng mã dài bị gãy. Sửa xong thì báo cáo từ 43 còn 39 trang, vừa mức 25 đến 40 của đề. Vì vậy mỗi lần dựng đều xem lại
+bằng Word và PowerPoint thật, từng trang.
+
+**Bớt lời.** Bản nháp đầu nói hết 20 phút, bản sau 12 phút rưỡi, vẫn dài. Bản cuối chỉ trả lời hai câu: dùng ứng dụng ra sao, và làm sao biết nó
+trả lời đúng. Phần toán còn lại thành 12 slide ẩn, mở từ trang câu hỏi lúc hỏi đáp. Cắt quá tay cũng hỏng: bản 5 phút nói "xét đúng theo định
+nghĩa" mà không nói định nghĩa là gì, nên phải trả lại cây truy vấn và thêm một bảng chân trị.
+
+**Một ca làm trọn.** `experiments/run_case.py` trả lời câu `("toán học" OR "vật lý") AND nobel AND NOT "hóa học"` bằng hai cách. ViSearch tra chỉ
+mục, mất 12,9 ms. Hàm `holds` viết thẳng định nghĩa của từng phép, mở cả 100 000 bài, mất 66 giây. Hai bên cùng ra 263 bài, thừa 0, thiếu 0. Năm
+bài thật cho thấy vì sao một bài được nhận hay bị loại:
+
+| Bài | “toán học” (p) | “vật lý” (q) | nobel (r) | “hóa học” (s) | (p ∨ q) ∧ r ∧ ¬s |
+|---|---|---|---|---|---|
+| John Forbes Nash Jr. | 1 | 1 | 1 | 0 | nhận |
+| Huy chương Fields | 1 | 0 | 1 | 0 | nhận |
+| Marie Curie | 1 | 1 | 1 | 1 | loại |
+| Leonhard Euler | 1 | 1 | 0 | 0 | loại |
+| Đại học Harvard | 0 | 0 | 1 | 0 | loại |
+
+Ca này lâu hơn mốc 10 ms của đề. Mốc đó tính cho trung vị của 2 000 câu Boole, đo được 6,93 ms; câu này có ba cụm từ, mỗi cụm phải so thêm vị trí
+từng chữ. Tệp lời nói ghi sẵn điều đó để người nói không bị bất ngờ. Tập lệnh nhận câu hỏi bất kỳ, nên thầy cô có thể tự đổi câu rồi chạy lại.
+
+**Không ghi đè công sức của người.** Nhóm sẽ sửa tay các tệp này. Office tăng số `revision` mỗi lần lưu, còn bản dựng bằng máy luôn là 1, nên
+`docs/build.py` thấy số lớn hơn 1 thì dừng và yêu cầu đổi tên tệp trước.
+
+**Thử nhánh chưa ai đi.** Nhãn của hai người chưa có, nên những câu về nDCG trong báo cáo và slide chưa từng được dựng. Chúng được thử bằng số giả
+trong một bản sao ngoài dự án rồi bỏ đi. Nhờ vậy lộ ra một dấu chấm phẩy bị Typst nuốt mất; nếu không thử, lỗi sẽ hiện ra đúng hôm chấm xong.
+
+**Còn chưa ai kiểm.** Slide mới mở bằng PowerPoint trên Windows, chưa thử trên máy Mac hay Google Slides. Bảy phút là ước tính theo tốc độ 200 âm
+tiết một phút, chưa ai nói thử bằng đồng hồ.
+
+**Ý nghĩa.** Tài liệu cũng là một phép thử. Bốn lỗi trên không ca kiểm thử nào bắt được, vì chỉ khi phải giải thích sản phẩm cho người khác, hoặc
+đem chính tệp của mình thả vào, mới có người đi con đường ấy.
