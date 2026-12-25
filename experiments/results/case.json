@@ -1,0 +1,101 @@
+{
+ "measured_at": "2026-12-25T13:07",
+ "machine": {
+  "cpu": "11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz",
+  "ram_gb": 31.7,
+  "os": "Windows-10-10.0.19045-SP0",
+  "python": "3.13.14",
+  "numpy": "2.5.5",
+  "numba": "0.68.1",
+  "llvmlite": "0.50.0",
+  "pyroaring": "1.2.0"
+ },
+ "query": "(\"toán học\" OR \"vật lý\") AND nobel AND NOT \"hóa học\"",
+ "documents": 100000,
+ "visearch": {
+  "found": 263,
+  "ms": 12.942,
+  "first": [
+   "26 tháng 1",
+   "22 tháng 3",
+   "25 tháng 3",
+   "Toán học",
+   "30 tháng 4",
+   "Lạm phát",
+   "Nhà vật lý"
+  ]
+ },
+ "reading_every_document": {
+  "found": 263,
+  "seconds": 65.9,
+  "first": [
+   "26 tháng 1",
+   "22 tháng 3",
+   "25 tháng 3",
+   "Toán học",
+   "30 tháng 4",
+   "Lạm phát",
+   "Nhà vật lý"
+  ]
+ },
+ "extra": [],
+ "missing": [],
+ "leaves": [
+  "\"toán học\"",
+  "\"vật lý\"",
+  "nobel",
+  "\"hóa học\""
+ ],
+ "truth_table": [
+  {
+   "title": "John Forbes Nash Jr.",
+   "leaves": [
+    true,
+    true,
+    true,
+    false
+   ],
+   "holds": true
+  },
+  {
+   "title": "Huy chương Fields",
+   "leaves": [
+    true,
+    false,
+    true,
+    false
+   ],
+   "holds": true
+  },
+  {
+   "title": "Marie Curie",
+   "leaves": [
+    true,
+    true,
+    true,
+    true
+   ],
+   "holds": false
+  },
+  {
+   "title": "Leonhard Euler",
+   "leaves": [
+    true,
+    true,
+    false,
+    false
+   ],
+   "holds": false
+  },
+  {
+   "title": "Đại học Harvard",
+   "leaves": [
+    false,
+    false,
+    true,
+    false
+   ],
+   "holds": false
+  }
+ ]
+}

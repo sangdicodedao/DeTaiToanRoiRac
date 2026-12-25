@@ -31,6 +31,7 @@ pip install -r requirements-dev.txt -c constraints.txt
 pytest -n 2                                          # toàn bộ kiểm thử
 python experiments/run_all.py                        # tải dữ liệu, chạy E1–E13, vẽ hình
 python experiments/run_all.py --only lucene known_item --lucene-python … --lucene-index …
+python experiments/run_case.py "sách AND NOT báo"    # đối chứng một câu hỏi bất kỳ trên cả kho
 python lean/check.py                                 # dựng lại chứng minh Lean
 python lean/compare.py                               # so mô hình Lean với mã Python
 python docs/build.py                                 # dựng lại báo cáo, slide, tệp lời nói

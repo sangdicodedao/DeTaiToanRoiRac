@@ -24,6 +24,7 @@ STEPS: dict[str, tuple[Sequence[str], str]] = {
     "queries": (["make_queries.py"], "sinh ba bộ truy vấn cố định"),
     "tests": (["run_tests.py"], "R3: kiểm thử và độ phủ nhánh"),
     "correctness": (["run_correctness.py"], "N2: đối chứng với vét cạn"),
+    "case": (["run_case.py"], "N2: một ca kiểm chứng làm trọn, so từng bài"),
     "lists": (["run_lists.py"], "E1 đến E3: giao danh sách, xâu bit, nén"),
     "fuzzy": (["run_fuzzy.py"], "E4: cây BK"),
     "latency": (["run_latency.py"], "E5, E6: bộ tối ưu và thời gian truy vấn"),

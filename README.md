@@ -60,6 +60,7 @@ python run.py --data data/viwiki
 pytest -n 2                               # toàn bộ kiểm thử, chừng hai phút
 python lean/check.py                      # dựng lại chứng minh Lean 4, cần elan
 python experiments/run_all.py             # chạy lại mọi thực nghiệm, ghi vào experiments/results
+python experiments/run_case.py            # một ca kiểm chứng: đọc lại cả kho rồi so từng bài, chừng một phút
 python docs/build.py                      # dựng lại báo cáo, slide và lời nói trong docs/ từ các kết quả đó
 ```
 

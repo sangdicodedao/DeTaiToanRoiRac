@@ -2,6 +2,7 @@
 #let db = ket-qua("mutation")
 #let mo-dun = ("setops", "optimizer", "fuzzy", "elias_fano", "ranking", "snippet", "textproc")
 #let dung = ket-qua("correctness")
+#let mot-ca = ket-qua("case")
 
 = Kiểm thử và chứng minh bằng máy <kiem-thu>
 
@@ -32,6 +33,8 @@ Bộ kiểm thử có #so(ca.compiled.passed) ca, chạy hết trong #so(ca.comp
 ) <bang-thuoc-tinh>
 
 *Đối chứng ở quy mô thật (N2).* Kho nhỏ do máy sinh không có những danh sách dài hàng chục nghìn phần tử. Vì vậy `run_correctness.py` đọc lại văn bản gốc của cả #so(dung.documents) tài liệu, không đụng tới chỉ mục, và so với câu trả lời của chương trình: #so(dung.boolean.equal)/#so(dung.boolean.queries) truy vấn Boole ngẫu nhiên cho đúng tập kết quả; #so(dung.ranked.bm25.wand_equals_exhaustive)/#so(dung.ranked.bm25.queries) truy vấn BM25 và #so(dung.ranked.tfidf.wand_equals_exhaustive)/#so(dung.ranked.tfidf.queries) truy vấn TF-IDF có top-10 của WAND trùng vét cạn cả thứ tự lẫn từng bit của điểm. Điểm đó cũng trùng với công thức tính trên văn bản gốc, kể cả khi cộng điểm tên bài.
+
+*Một ca làm trọn.* Tập lệnh `run_case.py` làm lại phép so đó cho một câu hỏi bất kỳ. Với `("toán học" OR "vật lý") AND nobel AND NOT "hóa học"`, chương trình trả về #so(mot-ca.visearch.found) tài liệu trong #so(mot-ca.visearch.ms, le: 1)~ms. Hàm `holds` viết thẳng định nghĩa của từng phép, mở từng tài liệu trong cả kho, mất #so(mot-ca.reading_every_document.seconds, le: 0)~giây và cho đúng #so(mot-ca.reading_every_document.found) tài liệu ấy: thừa #mot-ca.extra.len(), thiếu #mot-ca.missing.len().
 
 *Truy cập ngoài mảng.* Mã máy đọc quá cuối mảng thường không báo lỗi mà vẫn có thể ra kết quả đúng nhờ may mắn; việc này đã xảy ra một lần trong dự án. Do đó toàn bộ kiểm thử còn được chạy ở chế độ kiểm biên của Numba.
 
