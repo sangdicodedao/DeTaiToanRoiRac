@@ -56,11 +56,16 @@ export const SearchPage = {
     const form = ref({ ...params.value });
     const changed = computed(() => OPTIONS.filter((key) => form.value[key] !== DEFAULTS[key]).length);
 
+    /** Trang tìm còn trống thì đặt sẵn con trỏ vào ô, trừ màn hình chạm vì bàn phím ảo sẽ che mất trang. */
+    function invite() {
+      if (!searched.value && matchMedia("(pointer: fine)").matches) input.value.focus();
+    }
     // Địa chỉ đổi vì lượt tìm vừa gửi thì giữ những gì người dùng đang gõ tiếp trong ô.
     watch(() => props.query, (query) => {
       const arrived = JSON.stringify(query);
       if (arrived !== sent) form.value = { ...params.value };
       sent = arrived;
+      invite();
     });
 
     function submit() {
@@ -93,7 +98,7 @@ export const SearchPage = {
     watch(() => props.error, showMistake);
     onMounted(() => {
       showMistake(props.error);
-      if (!searched.value && matchMedia("(pointer: fine)").matches) input.value.focus();
+      invite();
     });
 
     const headline = computed(() => {

@@ -171,6 +171,18 @@ export async function backThenForwardKeepsTheBoxInStep(open) {
   assert.equal(await value(page, "#q"), "gió");
 }
 
+/** Xem kết quả xong, bấm "Tìm kiếm" hay tên ứng dụng để tìm câu khác: gõ được ngay, không phải bấm vào ô. */
+export async function aNewSearchIsReadyToType(open) {
+  const page = await open("#/tim");
+  for (const [selector, text] of [["nav a", "Tìm kiếm"], [".wordmark", "ViSearch"]]) {
+    await submit(page, "#q", "lúa");
+    await page.click(selector, text);
+    await page.quiet();
+    assert.deepEqual(await page.run(() => [document.activeElement.id, location.hash]), ["q", "#/tim"], text);
+    assert.equal(await value(page, "#q"), "", text);
+  }
+}
+
 /** Đọc xong một bài, "Về kết quả" trả về đúng trang, đúng công thức, đúng chỗ, và đúng bài vừa đọc. */
 export async function goingBackToResultsKeepsThePlace(open) {
   const results = search("lúa", { model: "tfidf", page: "3" });

@@ -25,6 +25,8 @@ def main() -> None:
             typst.compile(str(DOCS / source), output=str(DOCS / target), root=str(ROOT), sys_inputs=labelled)
         except typst.TypstError as error:
             sys.exit(f"Không dựng được docs/{target}:\n{error.diagnostic}")
+        except OSError as error:  # Windows không cho ghi đè một tệp đang mở
+            sys.exit(f"Không ghi được docs/{target}. Hãy đóng tệp này ở trình đọc PDF rồi chạy lại.\n{error}")
         print(f"Đã dựng docs/{target}")
 
 

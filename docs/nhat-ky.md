@@ -31,6 +31,7 @@ dùng để so trước với sau.
 | 18 | Mỗi tính năng giúp được bao nhiêu | 24/12 |
 | 19 | Đóng gói: chạy được trên máy không phải của mình | 24/12 |
 | 20 | Soạn slide, và hai lỗi trong cách đo | 24/12 |
+| 21 | Lên GitHub, và một lỗi mà 33 kịch bản bỏ sót | 25/12 |
 
 ---
 
@@ -871,7 +872,7 @@ kho nằm ở một ổ riêng chứ không nằm trong ảnh.
 **Còn chưa ai kiểm.** Ghi ra đây để không ai tưởng là đã xong:
 
 - nhãn của người cho N4;
-- GitHub Actions: cấu hình đã có, chưa chạy lượt nào lúc viết chặng này;
+- GitHub Actions: cấu hình đã có, chưa chạy lượt nào lúc viết chặng này (đã chạy ở chặng 21);
 - nhiều tệp thật từ Word, LaTeX và máy quét (tệp thử phần lớn do chương trình tạo ra);
 - Firefox, Safari và phần mềm đọc màn hình;
 - mất điện thật (mới chỉ giết tiến trình và giả lập lỗi đĩa).
@@ -929,3 +930,48 @@ chạy một lúc. Ảnh cũ chụp ngay lúc vừa mở, khi trình duyệt cò
 
 **Ý nghĩa.** 827 ca kiểm thử không bắt được lỗi này, vì chúng hỏi "kết quả có đúng không" chứ không hỏi "phép đo có đo đúng việc người dùng
 làm không". Câu thứ hai chỉ trả lời được bằng cách đem số đo so với thứ hiện ra trên màn hình.
+
+---
+
+## Chặng 21. Lên GitHub, và một lỗi mà 33 kịch bản bỏ sót
+
+**Mục tiêu.** Đưa toàn bộ dự án lên kho công khai, rồi làm đúng như một người lạ: tải về, chạy một lệnh, dùng thử.
+
+**GitHub Actions.** Lượt chạy đầu tiên đạt cả tám việc:
+
+| Việc | Thời gian |
+|---|---|
+| Kiểm thử trên Ubuntu, Python 3.12 và 3.13 | 2 phút 8 và 1 phút 51 giây |
+| Kiểm thử trên Windows, Python 3.12 và 3.13 | 3 phút 26 và 3 phút 15 giây |
+| Độ phủ nhánh của lõi, từ 85% trở lên | 2 phút |
+| Kiểm truy cập ngoài mảng | 1 phút 39 giây |
+| Lean: dựng lại chứng minh, so mô hình với mã Python | 41 giây |
+| Docker: `docker compose up --build` rồi gọi thử | 49 giây |
+
+**Bản tải về từ GitHub.** Trên một máy Linux chưa từng có dự án, ứng dụng trả lời sau 25 giây kể từ lúc gõ `python run.py`. Cả bộ kiểm thử
+đạt, lần này gồm cả các kịch bản trình duyệt, vì máy này có Node.
+
+**Lỗi tìm thấy.** Một kịch bản mới bắt chước người dùng: xem kết quả xong, bấm "Tìm kiếm", rồi gõ câu khác. Không chữ nào vào ô. Con trỏ vẫn
+nằm ở thẻ vừa bấm, phải bấm thêm vào ô mới gõ được. Đi từ trang Tài liệu sang thì lại gõ được ngay.
+
+Khác biệt nằm ở cách Vue đổi trang. Từ trang khác sang, trang tìm được dựng mới nên `onMounted` chạy và đặt con trỏ vào ô. Từ trang kết quả về
+trang tìm trống thì vẫn là trang ấy, chỉ địa chỉ đổi, nên `onMounted` không chạy lần nữa. Sửa: đặt con trỏ trong một hàm, gọi ở cả hai chỗ.
+
+```js
+function invite() {
+  if (!searched.value && matchMedia("(pointer: fine)").matches) input.value.focus();
+}
+```
+
+33 kịch bản cũ không thấy lỗi vì kịch bản nào cũng bấm vào ô trước khi gõ. Người viết kiểm thử biết ô nằm ở đâu và biết phải bấm, còn người dùng
+thì cứ thế gõ. Kịch bản thứ 34 kiểm đúng chỗ con trỏ đang đứng; nó báo lỗi trên bản cũ và đạt trên bản sửa.
+
+**Hai lần báo động giả.** Cùng kịch bản đó còn cho hai kết quả lạ, và cả hai là lỗi của kịch bản:
+
+- Một tệp tên có dấu biến mất khi nạp. Ghi lại mọi yêu cầu gửi đi thì thấy trình duyệt không hề trao tệp ấy cho trang, vì máy thử không đặt bảng
+  mã UTF-8. Đặt lại thì tệp vào kho bình thường.
+- Cứ cách một truy vấn lại rơi về trang trống. Kịch bản gõ và bấm Enter trong vài mili giây sau cú bấm thẻ, trước khi trang kịp đổi. Người không
+  gõ nhanh như vậy được.
+
+**Ý nghĩa.** Kiểm thử chỉ trả lời câu hỏi mà người viết nghĩ ra. Lần nào thử một con đường mới, chưa ai đi, cũng nên coi kết quả lạ là thật cho tới
+khi chỉ ra được nó đến từ đâu: trong ba điều lạ lần này, hai là do phép thử, một là lỗi mà người dùng nào cũng sẽ gặp.

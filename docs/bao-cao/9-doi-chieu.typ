@@ -36,7 +36,7 @@
     [R5], [Nguồn, giấy phép, ngày truy cập], [@phu-luc-du-lieu],
     [R6], [Mỗi kết quả kèm lời giải thích; tệp hỏng được báo riêng, không làm hỏng lượt nạp], [@dau-vao-sai],
     [R8], [Đo lặp, trung vị và tứ phân vị, cấu hình máy, profiler, hai vòng tối ưu có số trước và sau], [E7],
-    [R9], [GitHub Actions chạy kiểm thử trên Ubuntu và Windows, độ phủ, kiểm kiểu, Lean và Docker. Lúc dựng báo cáo này chưa có lượt chạy nào; kết quả xem ở trang Actions của kho mã], [`.github/workflows/ci.yml`],
+    [R9], [GitHub Actions chạy kiểm thử trên Ubuntu và Windows, độ phủ, kiểm kiểu, Lean và Docker; lượt đầu tiên, ngày 25/12/2026, đạt cả tám việc. *Chưa có* pull request nào được thành viên khác duyệt], [`.github/workflows/ci.yml`, trang Actions của kho mã],
     [Mở rộng], [Không làm (tìm theo vectơ, chỉ mục FM)], [],
   ),
 ) <bang-doi-chieu>
