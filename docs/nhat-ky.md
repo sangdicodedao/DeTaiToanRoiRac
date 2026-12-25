@@ -959,12 +959,16 @@ trang tìm trống thì vẫn là trang ấy, chỉ địa chỉ đổi, nên `o
 
 ```js
 function invite() {
-  if (!searched.value && matchMedia("(pointer: fine)").matches) input.value.focus();
+  if (!searched.value && !matchMedia("(pointer: coarse)").matches) input.value.focus();
 }
 ```
 
 33 kịch bản cũ không thấy lỗi vì kịch bản nào cũng bấm vào ô trước khi gõ. Người viết kiểm thử biết ô nằm ở đâu và biết phải bấm, còn người dùng
 thì cứ thế gõ. Kịch bản thứ 34 kiểm đúng chỗ con trỏ đang đứng; nó báo lỗi trên bản cũ và đạt trên bản sửa.
+
+**CI bắt thêm một lỗi trong chính bản sửa.** Kịch bản mới đạt trên máy của nhóm và trên Windows, nhưng hỏng trên Ubuntu. Máy chủ Ubuntu không có
+chuột, mà điều kiện viết lúc đầu là "có con trỏ chính xác" (`pointer: fine`), nên người chỉ dùng bàn phím bị bỏ rơi. Ý định ghi trong chú thích
+là "trừ màn hình chạm", vậy điều kiện đúng phải là `not (pointer: coarse)`. Đây là lần đầu GitHub Actions tìm ra lỗi mà máy của nhóm không thấy.
 
 **Hai lần báo động giả.** Cùng kịch bản đó còn cho hai kết quả lạ, và cả hai là lỗi của kịch bản:
 

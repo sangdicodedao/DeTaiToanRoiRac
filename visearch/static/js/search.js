@@ -58,7 +58,7 @@ export const SearchPage = {
 
     /** Trang tìm còn trống thì đặt sẵn con trỏ vào ô, trừ màn hình chạm vì bàn phím ảo sẽ che mất trang. */
     function invite() {
-      if (!searched.value && matchMedia("(pointer: fine)").matches) input.value.focus();
+      if (!searched.value && !matchMedia("(pointer: coarse)").matches) input.value.focus();
     }
     // Địa chỉ đổi vì lượt tìm vừa gửi thì giữ những gì người dùng đang gõ tiếp trong ô.
     watch(() => props.query, (query) => {
