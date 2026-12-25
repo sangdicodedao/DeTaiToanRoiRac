@@ -28,7 +28,9 @@ def docx_bytes(*paragraphs: str, table: list[list[str]] | None = None, after: st
 def docx_of(body: str) -> bytes:
     """Tệp DOCX có thân là đoạn XML cho trước, cho những cấu trúc python-docx không tạo được."""
     document = docx.Document()
-    document.element.replace(document.element.body, parse_xml(f"<w:body {nsdecls('w')}>{body}<w:sectPr/></w:body>"))
+    document.element.replace(
+        document.element.body, parse_xml(f"<w:body {nsdecls('w', 'm')}>{body}<w:sectPr/></w:body>")
+    )
     return saved(document.save)
 
 

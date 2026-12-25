@@ -138,8 +138,10 @@ _BREAKS = {
     qn("w:cr"): "\n",
     qn("w:noBreakHyphen"): "-",
 }
+_FORMULA, _SYMBOL = qn("m:oMath"), qn("m:t")
+_BEFORE = {qn("m:den"): "/", qn("m:sup"): "^", qn("m:rad"): "√"}
 _BLOCKS, _ROWS, _CELLS = {qn("w:p"), _TABLE}, {qn("w:tr")}, {qn("w:tc")}
-_INLINES = {_TEXT, _TEXT_BOX, *_BREAKS}
+_INLINES = {_TEXT, _TEXT_BOX, _FORMULA, *_BREAKS}
 # Định dạng đoạn (có w:tab của điểm dừng tab), chữ đã xóa hoặc dời đi, bản dự phòng của hộp chữ.
 _SKIPPED = {
     qn("w:pPr"),
@@ -164,11 +166,31 @@ def _docx_lines(container: Any) -> Iterator[str]:
             for part in _nearest(item, _INLINES):
                 if part.tag == _TEXT_BOX:
                     boxes.append(part)
+                elif part.tag == _FORMULA:
+                    text.append(_formula(part))
                 else:
                     text.append(_BREAKS.get(part.tag) or part.text or "")
             yield "".join(text)
             for box in boxes:
                 yield from _docx_lines(box)
+
+
+def _formula(element: Any) -> str:
+    """Công thức viết trên một dòng, ví dụ ``n^2/2``. Word ghi ngoặc và dấu tổng trong thuộc tính, không trong chữ."""
+    if element.tag == _SYMBOL:
+        return _INVISIBLE.sub("", element.text or "")  # chỗ trống trong công thức có khi là một ký tự vô hình
+    text = ""
+    for child in element:
+        if child.tag not in _SKIPPED and (inside := _formula(child)):
+            text += _BEFORE.get(child.tag, "") + inside
+    if element.tag == qn("m:d"):
+        return _mark(element, "m:begChr", "(") + text + _mark(element, "m:endChr", ")")
+    return _mark(element, "m:chr", "∫") + text if element.tag == qn("m:nary") else text
+
+
+def _mark(element: Any, name: str, default: str) -> str:
+    mark = element.find(f"{element.tag}Pr/{qn(name)}")
+    return default if mark is None else mark.get(qn("m:val"), "")
 
 
 def _nearest(element: Any, tags: set[str]) -> Iterator[Any]:

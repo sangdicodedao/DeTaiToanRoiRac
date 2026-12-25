@@ -131,7 +131,23 @@ def run(text: str) -> str:
     return f'<w:r><w:t xml:space="preserve">{text}</w:t></w:r>'
 
 
+def symbol(text: str) -> str:
+    return f"<m:r><m:t>{text}</m:t></m:r>"
+
+
 BOX = f"<w:txbxContent><w:p>{run('Trong hộp')}</w:p></w:txbxContent>"
+SQUARE = f"<m:sSup><m:e>{symbol('n')}</m:e><m:sup>{symbol('2')}</m:sup></m:sSup>"
+HALF = f"<m:f><m:num>{SQUARE}</m:num><m:den>{symbol('2')}</m:den></m:f>"
+ROOT = f"<m:rad><m:deg/><m:e>{symbol('n')}</m:e></m:rad>"
+UNION = (
+    f'<m:nary><m:naryPr><m:chr m:val="⋃"/></m:naryPr><m:sup>{symbol(chr(0x200B))}</m:sup>'
+    f"<m:e>{symbol('A')}</m:e></m:nary>"
+)
+RANGE = f'<m:d><m:dPr><m:begChr m:val="["/></m:dPr><m:e>{symbol("0;")}{ROOT}</m:e></m:d>'
+SUM = (
+    f'<m:nary><m:naryPr><m:chr m:val="∑"/></m:naryPr><m:sub>{symbol("i=1")}</m:sub><m:sup>{symbol("n")}</m:sup>'
+    f"<m:e>{symbol('x')}</m:e></m:nary>"
+)
 
 
 @pytest.mark.parametrize(
@@ -165,8 +181,16 @@ BOX = f"<w:txbxContent><w:p>{run('Trong hộp')}</w:p></w:txbxContent>"
             ),
             "a\tb\nc",
         ),
+        (
+            (
+                f"<w:p>{run('Tốn ')}<m:oMath>{symbol('O')}<m:d><m:e>{HALF}</m:e></m:d></m:oMath>{run(', k thuộc ')}"
+                f"<m:oMath>{RANGE}</m:oMath>{run(', tổng ')}<m:oMathPara><m:oMath>{SUM}</m:oMath></m:oMathPara>"
+                f"{run(', hợp ')}<m:oMath>{UNION}</m:oMath></w:p>"
+            ),
+            "Tốn O(n^2/2), k thuộc [0;√n), tổng ∑i=1^nx, hợp ⋃A",
+        ),
     ],
-    ids=["ô nhập trong dòng", "khối", "theo dõi thay đổi", "hộp chữ", "tab và xuống dòng"],
+    ids=["ô nhập trong dòng", "khối", "theo dõi thay đổi", "hộp chữ", "tab và xuống dòng", "công thức"],
 )
 def test_docx_text_inside_wrappers(body: str, expected: str) -> None:
     assert load("a.docx", docx_of(body)).text == expected
