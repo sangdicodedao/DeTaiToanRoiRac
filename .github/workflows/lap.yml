@@ -5,16 +5,21 @@ on:
     paths: [lap.js]
 jobs:
   linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        may: [1, 2, 3, 4]
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 14
     steps:
       - uses: actions/checkout@v7
       - run: |
-          geckodriver --port 4444 > driver.log 2>&1 &
-          python3 lap.py firefox http://127.0.0.1:4444 '{"browserName":"firefox","moz:firefoxOptions":{"args":["-headless"]}}' 5
-      - run: |
           chromedriver --port=4445 > driver2.log 2>&1 &
-          python3 lap.py chrome http://127.0.0.1:4445 '{"browserName":"chrome","goog:chromeOptions":{"args":["--headless=new"]}}' 5
+          python3 lap.py chrome-${{ matrix.may }} http://127.0.0.1:4445 '{"browserName":"chrome","goog:chromeOptions":{"args":["--headless=new"]}}' 10
+      - if: always()
+        run: |
+          geckodriver --port 4444 > driver.log 2>&1 &
+          python3 lap.py firefox-${{ matrix.may }} http://127.0.0.1:4444 '{"browserName":"firefox","moz:firefoxOptions":{"args":["-headless"]}}' 6
   safari:
     runs-on: macos-latest
     timeout-minutes: 20
@@ -23,4 +28,4 @@ jobs:
       - run: |
           sudo safaridriver --enable
           safaridriver -p 4444 &
-          python3 lap.py safari http://localhost:4444 '{"browserName":"safari"}' 5
+          python3 lap.py safari http://localhost:4444 '{"browserName":"safari"}' 12

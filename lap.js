@@ -17,7 +17,7 @@ const ask = async (q) => {
   const began = performance.now();
   location.hash = "#/tim?" + new URLSearchParams({ q });
   await until(() => document.title.startsWith(q) && !one(".waiting") && one(".results h1"));
-  return `${Math.round(performance.now() - began)} ms (${/[\d,.]+ \S+$/.exec(one(".results h1").innerText)?.[0]})`;
+  return [Math.round(began), Math.round(performance.now() - began)];
 };
 (async () => {
   try {
@@ -28,15 +28,19 @@ const ask = async (q) => {
       for (let k = Math.floor(Math.random() * 60); !over; k++) {
         const began = performance.now();
         await probe(k);
-        probes.push(`${Math.round(began - opened)}+${Math.round(performance.now() - began)}`);
-        await sleep(200);
+        probes.push([Math.round(began), Math.round(performance.now() - began)]);
+        await sleep(120);
       }
     })();
-    const first = await ask("chien tranh the gioi");
-    over = true; await watching;
-    const others = [];
-    for (const q of ["Hồ Chí Minh", '"đại học quốc gia"', "sách AND (mượn OR trả)", "bai tho ve me"]) others.push(await ask(q));
+    const asked = [];
+    for (const q of ["chien tranh the gioi", "Hồ Chí Minh", '"đại học quốc gia"', "sách AND (mượn OR trả)", "bai tho ve me", "truyen kieu", "vịnh hạ long", "nhà hậu lê", "bóng đá việt nam"]) asked.push(await ask(q));
     await until(async () => (await (await fetch("/api/stats")).json()).ready);
-    done(`mở ${Math.round(opened)}; câu đầu ${first}; dò ${probes.slice(0, 14).join(" ")}; các câu sau ${others.join(", ")}; đủ phần nền ${Math.round(performance.now())}`);
+    const ready = Math.round(performance.now());
+    over = true; await watching;
+    const slow = asked.filter(([, took]) => took > 3000);
+    // Có câu kẹt thì ghi mọi lượt dò trong lúc ấy, để thấy mạng có đứng cùng không.
+    const during = slow.map(([start, took]) => `câu kẹt ${start}+${took}, dò lúc ấy: ${probes.filter(([at, length]) => at + length > start && at < start + took).map(([at, length]) => `${at}+${length}`).join(" ")}`);
+    const lengths = probes.map(([, length]) => length).sort((a, b) => a - b);
+    done(`mở ${Math.round(opened)}; các câu ${asked.map(([, took]) => took).join(" ")}; đủ phần nền ${ready}; dò ${lengths.length} lượt, trung vị ${lengths[lengths.length >> 1]}, lớn nhất ${lengths.slice(-3).join(" ")}${during.length ? "; " + during.join("; ") : ""}`);
   } catch (error) { done(`HỎNG ${error}`); }
 })();
