@@ -7,7 +7,7 @@ import pkgutil
 from collections import Counter
 
 import pytest
-from hypothesis import given
+from hypothesis import example, given
 from hypothesis import strategies as st
 
 import visearch.core
@@ -61,16 +61,16 @@ def engines(draw: st.DrawFn) -> tuple[dict[int, str], SearchEngine]:
 
 
 def scores_by_definition(
-    documents: dict[int, str], docs: list[int], query: Node, chosen: Options, fold: bool
+    documents: dict[int, str], docs: list[int], query: Node, typed: list[str], chosen: Options, fold: bool
 ) -> dict[int, float]:
-    """F(d) = S(d), cộng thêm T(d) nếu riêng tên bài đã thỏa truy vấn."""
+    """F(d) = S(d), cộng thêm T(d) nếu riêng tên bài đã thỏa truy vấn, cộng hai lần nếu tên trùng khít các từ đã gõ."""
     leaves = positive_leaves(query)
     in_text = Oracle(documents, fold, chosen.delta)
     in_title = Oracle({doc: title_of(text) for doc, text in documents.items()}, fold, chosen.delta)
-    named = set(in_title.docs_of(query)) if chosen.titles else set()
+    named = in_title.docs_of(query) if chosen.titles else []
+    times = {doc: 1 + in_title.is_exactly(typed, doc) for doc in named}
     return {
-        doc: in_text.score(leaves, doc, chosen.model)
-        + (in_title.score(leaves, doc, chosen.model) if doc in named else 0.0)
+        doc: in_text.score(leaves, doc, chosen.model) + times.get(doc, 0) * in_title.score(leaves, doc, chosen.model)
         for doc in docs
     }
 
@@ -87,14 +87,15 @@ def test_boolean_search_equals_brute_force(
     result = engine.boolean(to_text(query), 100, options=chosen)
     assert result.total == len(expected)
     assert sorted(result.docs) == expected
-    scores = scores_by_definition(documents, expected, query, chosen, fold)
+    typed = [word for leaf in positive_leaves(query) for word in leaf.words]
+    scores = scores_by_definition(documents, expected, query, typed, chosen, fold)
     assert result.scores == pytest.approx([scores[doc] for doc in result.docs], rel=1e-9, abs=1e-9)
     pairs = list(zip(result.scores, result.docs, strict=True))
     assert pairs == sorted(pairs, key=lambda pair: (-pair[0], pair[1]))
 
 
-several_words = st.lists(st.one_of(words, words, patterns), min_size=1, max_size=4, unique=True)
-bare_words = several_words.map(lambda query: list(dict.fromkeys(without(word, None) for word in query)))
+several_words = st.lists(st.one_of(words, words, patterns), min_size=1, max_size=4)
+bare_words = several_words.map(lambda query: [without(word, None) for word in query])
 
 
 @given(engines(), st.one_of(several_words, bare_words), options)
@@ -103,9 +104,9 @@ def test_ranked_search_equals_brute_force(
 ) -> None:
     documents, engine = case
     fold = chosen.fold and unaccented(query)
-    leaves = tuple(Term(word) for word in query)
+    leaves = tuple(Term(word) for word in dict.fromkeys(query))
     matching = Oracle(documents, fold, chosen.delta).docs_of(Or(leaves))
-    expected = scores_by_definition(documents, matching, And(leaves), chosen, fold)
+    expected = scores_by_definition(documents, matching, And(leaves), query, chosen, fold)
     result = engine.ranked(" ".join(query), 100, options=chosen)
     assert set(result.docs) == set(expected)
     assert result.scores == pytest.approx([expected[doc] for doc in result.docs], rel=1e-9, abs=1e-9)
@@ -127,7 +128,7 @@ def test_hits_equal_brute_force(
     wanted = data.draw(st.sets(st.sampled_from(sorted(documents))))
     assert engine.hits(result, wanted) == {
         doc: [
-            Hit(place, len(leaf.words) if isinstance(leaf, Phrase) else 1, number)
+            Hit(place, len(leaf.words), number)
             for number, leaf in enumerate(result.leaves)
             for place in oracle.places(leaf, doc)
         ]
@@ -407,11 +408,29 @@ def suggesting() -> SearchEngine:
         ("truong72 d9ai5 hoc5", "trường đại học"),
         ("chien61 tranh", "chiến tranh"),
         ("hocj", "học"),
+        ("chiênn tranh", "chiến tranh"),
+        ("truowngf dai hocj", "trường đại học"),
+        ("truowngf ddai hocj", "trường đại học"),
+        ("cowm chieen", "cơm chiên"),
         ("boots of spanish leather", None),
     ],
 )
 def test_suggestions(suggesting: SearchEngine, text: str, expected: str | None) -> None:
     assert suggesting.suggest(text) == expected
+
+
+syllables = st.sampled_from("ban bán bàn bạn cam cám cảm nam năm nấm".split())
+typed = st.one_of(syllables, st.sampled_from("bna cma nma bánn năn cảnm".split()))
+
+
+@given(st.lists(st.tuples(st.lists(syllables, min_size=2, max_size=3), st.sampled_from([1, 40, 90])), max_size=5),
+       st.lists(typed, min_size=1, max_size=3))  # fmt: skip
+@example([(["ban", "cảm"], 1), (["bán", "cảm"], 90)], ["bna", "cảm"])
+def test_a_suggestion_needs_no_further_suggestion(phrases: list[tuple[list[str], int]], query: list[str]) -> None:
+    texts = [" ".join(words) for words, count in phrases for _ in range(count)]
+    engine = make_engine(dict(enumerate(texts)))
+    suggestion = engine.suggest(" ".join(query))
+    assert suggestion is None or engine.suggest(suggestion) is None
 
 
 def test_suggestions_work_on_a_tiny_collection() -> None:
@@ -465,6 +484,14 @@ def test_typing_without_an_input_method_needs_more_than_a_coincidence() -> None:
     assert engine.suggest("boots nam") is None
     engine.index.add_many((doc, "boots") for doc in range(4, 6))
     assert engine.suggest("boots") is None, "kho có sẵn chữ này thì đó không phải lỗi gõ"
+
+
+def test_a_typed_tone_key_is_taken_at_its_word() -> None:
+    """Quên bật bộ gõ mà đã gõ phím dấu thanh thì giữ đúng dấu ấy; chữ chưa có dấu thanh thì có thể là sót phím."""
+    engine = make_engine(dict(enumerate(["quân pháp"] * 40 + ["quận một"] * 40)))
+    assert engine.suggest("quaanj phaps") == "quận pháp"
+    assert engine.suggest("quaan mootj") == "quận một"
+    assert engine.suggest("quân một") == "quận một", "bộ gõ đang bật thì sai dấu thanh vẫn được sửa"
 
 
 def overloads() -> dict[str, set[str]]:

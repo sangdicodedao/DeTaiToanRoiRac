@@ -87,6 +87,18 @@ def scan(after: int, limit: int) -> tuple[list[tuple[int, int, int]], Found, Fou
     return lengths, dict(in_text), dict(in_title)
 
 
+def exact_names() -> dict[Leaf, list[int]]:
+    """Các từ của một tên bài, đúng thứ tự -> các bài có tên ấy; mỗi tên có thêm một khóa bỏ dấu."""
+    store = Store(CORPUS / "documents.db")
+    found: dict[Leaf, list[int]] = defaultdict(list)
+    for doc, title in store.iter_titles():
+        name = tokenize(title)
+        found[tuple(name)].append(doc)
+        found[tuple(LOOSE + _bare(word) for word in name)].append(doc)
+    store.close()
+    return found
+
+
 def read_as_typed(words: list[str]) -> list[str]:
     """Các từ của một truy vấn, đánh dấu LOOSE nếu cả truy vấn không có dấu nào."""
     return [LOOSE + word for word in words] if all(_bare(word) == word for word in words) else words
@@ -198,11 +210,12 @@ def main() -> None:
     print(f"Boole: {len(boolean) - len(wrong)}/{len(boolean)} truy vấn trùng vét cạn", flush=True)
 
     n_docs = int(alive.sum())
+    exact = exact_names()
     report: dict[str, Any] = {}
     models: tuple[Model, ...] = ("bm25", "tfidf")
     for model in models:
         failures: dict[str, list[int]] = {"wand": [], "text": [], "title": []}
-        scored = postings = rewarded = 0
+        scored = postings = rewarded = doubled = 0
         for query, terms in zip(ranked, typed, strict=True):
             resolver = engine._resolver(Options(), query["terms"])
             units = [resolver.unit(Term(word)) for word in query["terms"]]
@@ -215,12 +228,16 @@ def main() -> None:
             scores, present = formula(terms, in_text, lengths, n_docs, model)
             if not same_ranking(fast.docs, fast.scores, scores, present > 0):
                 failures["text"].append(query["id"])
-            # Điểm hiển thị cho người dùng: thêm điểm của tên bài khi riêng tên đã có đủ mọi từ.
+            # Điểm hiển thị cho người dùng: thêm điểm của tên bài khi riêng tên đã có đủ mọi từ, hai lần khi tên
+            # trùng khít truy vấn.
             bonus, in_name = formula(terms, in_title, name_lengths, n_docs, model)
-            named = in_name == len(terms)
-            rewarded += bool(named.any())
+            times = (in_name == len(terms)).astype(np.int64)
+            same = exact.get(tuple(terms), [])
+            times[same] = 2
+            rewarded += bool(times.any())
+            doubled += bool(same)
             shown = engine.ranked(" ".join(query["terms"]), K, options=Options(model=model))
-            if not same_ranking(shown.docs, shown.scores, np.where(named, scores + bonus, scores), present > 0):
+            if not same_ranking(shown.docs, shown.scores, scores + times * bonus, present > 0):
                 failures["title"].append(query["id"])
         report[model] = {
             "queries": len(ranked),
@@ -228,6 +245,7 @@ def main() -> None:
             "equals_formula_on_raw_text": len(ranked) - len(failures["text"]),
             "with_title_bonus_equals_formula": len(ranked) - len(failures["title"]),
             "queries_with_a_title_match": rewarded,
+            "queries_with_an_exact_title": doubled,
             "mean_documents_matching": round(postings / len(ranked), 1),
             "mean_documents_scored": round(scored / len(ranked), 1),
             "failures": failures,

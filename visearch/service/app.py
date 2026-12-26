@@ -120,6 +120,7 @@ def create_app(kept: Path | Library, allowed_hosts: Sequence[str] = LOCAL_HOSTS)
                     "score": score,
                     "snippet": _pieces(make_snippet(rows[doc]["text"], hits[doc], count_tokens(rows[doc]["title"]))),
                     "reasons": reasons,
+                    "same_title": doc in result.bonus.exact,
                 }
                 for doc, score, reasons in found
                 if doc in rows

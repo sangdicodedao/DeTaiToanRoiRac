@@ -114,6 +114,28 @@ def test_long_lumpy_sequences(seed: int) -> None:
         assert encoded.next_geq(x) == (values[i] if i < values.size else None)
 
 
+def test_many_long_lists() -> None:
+    parts = [lumpy(seed) for seed in range(3)]
+    universe = 1 + max(int(part[-1]) for part in parts)
+    start = np.cumsum([0, *(part.size for part in parts)])
+    low, high, directory, _, *layout = EliasFanoLists.packed(np.concatenate(parts), start, universe).arrays
+    for c, part in enumerate(parts):
+        here = low, high, directory, *(values[c] for values in layout)
+        assert [ef.ef_get(*here, start[c] + i) for i in range(0, part.size, 40)] == part[::40].tolist()
+
+
+def test_many_full_lists() -> None:
+    """Dãy kín đặc dùng hết từng bit của phần cao: tính thiếu một bit mỗi dãy là các dãy sau đã sai."""
+    n_lists, universe = 300, 5
+    start = np.arange(n_lists + 1) * universe
+    low, high, directory, _, *layout = EliasFanoLists.packed(np.arange(start[-1]) % universe, start, universe).arrays
+    assert not layout[0].any(), "dãy kín thì không có phần thấp"
+    for c in range(n_lists):
+        here = low, high, directory, *(values[c] for values in layout)
+        assert [ef.ef_get(*here, start[c] + i) for i in range(universe)] == list(range(universe))
+        assert [ef.ef_rank(*here, x) - start[c] for x in range(universe)] == list(range(universe))
+
+
 @pytest.mark.parametrize("seed", range(3))
 def test_directory_finds_the_nearest_block(seed: int) -> None:
     """Khối bắt đầu là khối cuối cùng còn thiếu bit thứ k; lấy khối sớm hơn thì vẫn đúng nhưng chậm."""
@@ -153,6 +175,14 @@ def test_searching_never_scans_a_long_run(monkeypatch: pytest.MonkeyPatch) -> No
                 assert found == values[bisect_left(values, x)]
                 reads[n] = max(reads.get(n, 0), sum(part.reads for part in parts))
     assert reads[1 << 16] <= reads[1 << 10] + 6 * 6, "n tăng 2^6 lần thì chỉ thêm vài bước tìm nhị phân"
+
+
+@pytest.mark.parametrize(("i", "x"), [(3, 5), (0, 10), (0, 99)])
+def test_cursor_with_nothing_left_reads_nothing(i: int, x: int) -> None:
+    """Dãy đã hết hoặc x >= u thì trả lời ngay, vì các bit đứng sau đó thuộc danh sách khác."""
+    words = CountedWords(np.zeros(1, dtype=np.uint64))
+    assert source(ef.ef_next_geq)(words, 0, 3, 1, 3, 10, i, 7, x) == (3, 7, 10)
+    assert words.reads == 0
 
 
 def test_cursor_jumps_over_whole_words(monkeypatch: pytest.MonkeyPatch) -> None:

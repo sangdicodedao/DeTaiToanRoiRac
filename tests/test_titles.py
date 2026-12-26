@@ -9,10 +9,11 @@ from hypothesis import strategies as st
 
 from visearch.core.engine import Options, SearchEngine
 from visearch.core.index import Index
-from visearch.core.query import Term
+from visearch.core.query import Phrase, Term
 from visearch.core.ranking import Model, best_first, score_all
 from visearch.core.resolver import FuzzyIndex, Resolver
-from visearch.core.titles import TitleBonus, top_k_with_bonus
+from visearch.core.textproc import strip_diacritics
+from visearch.core.titles import TitleBonus, same_name, top_k_with_bonus
 
 from .strategies import WORDS, increasing
 
@@ -92,6 +93,47 @@ def test_the_article_named_in_the_query_comes_first() -> None:
         assert found.docs == [0, 1]
         in_title = [sum(float(reason["title_score"]) for reason in reasons) for reasons in engine.explain(found)]
         assert in_title[0] > 0 and in_title[1] == 0
+
+
+def test_the_same_words_in_another_order_come_second() -> None:
+    """Hai tên cùng các từ thì cùng điểm tên bài, nên tên trùng khít truy vấn phải được cộng hai lần."""
+    engine = engine_with(
+        [("Kỳ Hoa", "xã kỳ hoa"), ("Hoa Kỳ", "quốc gia " * 40 + "hoa kỳ " * 3), ("Quốc kỳ Hoa Kỳ", "lá cờ")]
+        + [("Khác", "bài khác " * 9)] * 30
+    )
+    assert engine.search("hoa kỳ", 3, options=Options(titles=False)).docs[0] == 0, "chỉ tính nội dung thì bài ngắn hơn"
+    for query in ("hoa kỳ", "hoa ky", "Hoa Kỳ!", "hoa AND kỳ", "hoa k*"):
+        found = engine.search(query, 3)
+        assert found.docs == [1, 0, 2], query
+        assert found.bonus.exact == {1}
+        first, second = ([float(reason["title_score"]) for reason in reasons] for reasons in engine.explain(found)[:2])
+        assert first == [2 * part for part in second], "cùng các từ, cùng độ dài"
+    assert engine.search("kỳ hoa", 1).docs == [0]
+    assert engine.search("hoa kỳ hoa kỳ", 3).bonus.exact == set(), "gõ lặp thì không còn là tên ấy"
+    assert engine.search("hoa~1 kỳ", 3).bonus.exact == {1}
+    assert engine.search("hoà~1 kỳ", 3).bonus.exact == set(), "từ gần giống không phải là trùng khít"
+    alone = engine_with([("Hoa", "hoa nở"), ("Khác", "bài khác")])
+    assert alone.search("hoa", 1).bonus.exact == {0}
+    assert alone.search("hoà~1", 1).bonus.exact == set(), "tên một từ cũng vậy"
+
+
+@given(
+    st.lists(st.lists(st.sampled_from(WORDS[:4]), max_size=4), max_size=12),
+    st.lists(st.sampled_from(WORDS[:4]), min_size=1, max_size=4),
+    st.booleans(),
+)
+def test_same_name_is_equality_of_word_sequences(names: list[list[str]], typed: list[str], fold: bool) -> None:
+    index = Index()
+    for start in range(0, len(names), 5):  # nhiều đoạn
+        index.add_many((i, " ".join(names[i])) for i in range(start, min(start + 5, len(names))))
+    if names:
+        index.delete(0, " ".join(names[0]))
+    typed = [strip_diacritics(word) for word in typed] if fold else typed
+    resolver = Resolver(index.snapshot, FuzzyIndex(), fold=fold)
+    docs = resolver.docs(Phrase(tuple(typed)))
+    seen = (lambda words: list(map(strip_diacritics, words))) if fold else list
+    expected = [i for i, name in enumerate(names) if i and seen(name) == typed]
+    assert docs[same_name(resolver, typed, docs)].tolist() == expected
 
 
 def test_sharing_one_word_with_a_title_earns_nothing() -> None:

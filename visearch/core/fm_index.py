@@ -125,7 +125,7 @@ class FMIndex:
         """Các hàng bắt đầu bằng ``piece`` + P, khi P chiếm các hàng [first, last)."""
         codes = np.frombuffer(piece.encode("utf-32-le"), dtype=np.int32)
         places = np.searchsorted(self.letters, codes)
-        if places.max(initial=0) == self.letters.size or np.any(self.letters[places] != codes):
+        if places.max() == self.letters.size or np.any(self.letters[places] != codes):
             return 0, 0
         return _extend(*self.lists.arrays, places, first, last)
 

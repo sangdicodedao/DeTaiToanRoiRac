@@ -142,6 +142,8 @@ def test_greedy_matching_equals_the_definition(pattern: str, word: str) -> None:
 @given(dictionaries, patterns)
 @example(["a", "ab", "aba"], "ab*ba")  # hai mảnh không được chồng lên nhau
 @example(["banana"], "*an*")  # một từ khớp ở hai chỗ chỉ được kể một lần
+@example(["ab"], "a*")  # chữ sau mảnh là hậu tố lớn nhất, nằm ở hàng cuối cùng trước dấu #
+@example(["ab"], "*a*")
 @example(["a", "b"], "*z*")
 def test_candidates_hold_every_match(words: list[str], pattern: str) -> None:
     found = FMIndex.of(words).candidates(pattern).tolist()

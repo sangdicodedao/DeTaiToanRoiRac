@@ -3,12 +3,14 @@
 Chỉ tính trên toàn văn thì bài chính, vốn dài, hay thua một mẩu tin ngắn nhắc tới cùng tên. Vì vậy
 điểm của tài liệu d là
 
-    F(d) = S(d) + T(d)   nếu riêng tên bài đã thỏa truy vấn (tìm xếp hạng: có đủ mọi từ),
-    F(d) = S(d)          nếu không,
+    F(d) = S(d) + 2 T(d)  nếu tên bài trùng khít truy vấn: đúng các từ ấy, đúng thứ tự, không thừa từ nào,
+    F(d) = S(d) + T(d)    nếu riêng tên bài đã thỏa truy vấn (tìm xếp hạng: có đủ mọi từ),
+    F(d) = S(d)           nếu không,
 
 với S là điểm trên toàn văn, T là điểm theo cùng công thức trên một chỉ mục riêng chỉ gồm các tên bài.
-Phải đủ từ mới cộng: nếu trùng một từ cũng cộng thì "thiên đà huế" đẩy bài "Huế" lên đầu. Số liệu so
-sánh các cách cộng nằm ở ``experiments/title_bonus.py``.
+Phải đủ từ mới cộng: nếu trùng một từ cũng cộng thì "thiên đà huế" đẩy bài "Huế" lên đầu. Tên trùng khít thì
+cộng hai lần, vì T không phân biệt thứ tự: "Hoa Kỳ" và "Kỳ Hoa" có cùng T, mà người gõ "hoa kỳ" tìm bài thứ
+nhất. Số liệu so sánh các cách cộng nằm ở ``experiments/title_bonus.py``.
 
 Mệnh đề 5.4. Gọi A là k tài liệu đầu theo S, C là các tài liệu có điểm thưởng. Khi đó k tài liệu đầu
 theo F nằm trong A hợp C, nên chỉ cần chấm F trên tập nhỏ này.
@@ -26,17 +28,20 @@ from functools import cached_property
 import numpy as np
 
 from .index import Snapshot
-from .ranking import Model, TopK, Unit, best_first, score_all, top_k
+from .query import Phrase
+from .ranking import Model, TopK, Unit, best_first, doc_lengths, score_all, top_k
+from .resolver import Resolver
 
 
 @dataclass(frozen=True)
 class TitleBonus:
     docs: np.ndarray  # các tài liệu có tên thỏa truy vấn, tăng ngặt
-    parts: np.ndarray  # parts[r, i] là phần đơn vị r góp cho docs[i]
+    parts: np.ndarray  # parts[r, i] là phần đơn vị r góp cho docs[i], đã nhân đôi nếu tên trùng khít
+    exact: frozenset[int] = frozenset()  # các tài liệu có tên trùng khít truy vấn
 
     @cached_property
     def total(self) -> np.ndarray:
-        """T(d) của từng tài liệu trong ``docs``."""
+        """Điểm thưởng của từng tài liệu trong ``docs``."""
         return np.asarray(self.parts.sum(axis=0))
 
     def add_to(self, scores: np.ndarray, docs: np.ndarray) -> None:
@@ -50,6 +55,20 @@ class TitleBonus:
         here, there = _common(docs, self.docs)
         out[:, here] = self.parts[:, there]
         return out
+
+
+def same_name(resolver: Resolver, words: list[str], docs: np.ndarray) -> np.ndarray:
+    """Tài liệu nào trong ``docs`` có tên gồm đúng các từ ``words``, đúng thứ tự, không thừa từ nào.
+
+    ``docs`` là các bài có tên thỏa truy vấn, tăng ngặt; ``resolver`` tra trên chỉ mục tên bài. Tên dài m từ mà chứa
+    cụm gồm m từ thì tên chính là cụm ấy.
+    """
+    same = doc_lengths(resolver.snapshot, docs) == len(words)
+    if same.any():
+        held = [found for found, _ in resolver.places(Phrase(tuple(words)), docs[same])]
+        same[:] = False
+        same[np.searchsorted(docs, np.concatenate(held))] = True
+    return same
 
 
 def _common(docs: np.ndarray, few: np.ndarray) -> tuple[np.ndarray, np.ndarray]:

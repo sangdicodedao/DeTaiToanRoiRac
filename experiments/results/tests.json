@@ -1,5 +1,5 @@
 {
- "measured_at": "2026-12-26T11:16",
+ "measured_at": "2026-12-26T23:05",
  "machine": {
   "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
   "ram_gb": 15.7,
@@ -11,18 +11,18 @@
   "pyroaring": "1.2.0"
  },
  "compiled": {
-  "passed": 864,
+  "passed": 944,
   "skipped": 0,
-  "seconds": 91.5
+  "seconds": 109.9
  },
  "interpreted": {
-  "passed": 821,
-  "skipped": 43,
-  "seconds": 77.3
+  "passed": 900,
+  "skipped": 44,
+  "seconds": 84.2
  },
  "core_branches": {
-  "covered": 858,
-  "branches": 864
+  "covered": 903,
+  "branches": 908
  },
  "modules": {
   "__init__": {
@@ -38,8 +38,8 @@
    "branches": 28
   },
   "elias_fano": {
-   "covered": 70,
-   "branches": 70
+   "covered": 74,
+   "branches": 74
   },
   "engine": {
    "covered": 86,
@@ -52,6 +52,10 @@
   "files": {
    "covered": 3,
    "branches": 4
+  },
+  "fm_index": {
+   "covered": 26,
+   "branches": 26
   },
   "fuzzy": {
    "covered": 34,
@@ -70,19 +74,19 @@
    "branches": 20
   },
   "query": {
-   "covered": 70,
-   "branches": 72
+   "covered": 74,
+   "branches": 76
   },
   "ranking": {
    "covered": 98,
    "branches": 98
   },
   "resolver": {
-   "covered": 64,
-   "branches": 64
+   "covered": 72,
+   "branches": 72
   },
   "segment": {
-   "covered": 119,
+   "covered": 120,
    "branches": 120
   },
   "setops": {
@@ -90,16 +94,16 @@
    "branches": 38
   },
   "snippet": {
-   "covered": 30,
-   "branches": 30
+   "covered": 26,
+   "branches": 26
   },
   "textproc": {
-   "covered": 44,
-   "branches": 44
+   "covered": 48,
+   "branches": 48
   },
   "titles": {
-   "covered": 2,
-   "branches": 2
+   "covered": 4,
+   "branches": 4
   },
   "vbyte": {
    "covered": 30,

@@ -30,7 +30,7 @@ from time import perf_counter
 
 ROOT = Path(__file__).resolve().parents[1]
 CORE = Path("visearch/core")
-DEFAULT_MODULES = ("setops", "optimizer", "fuzzy", "elias_fano", "ranking", "snippet", "textproc")
+DEFAULT_MODULES = ("setops", "optimizer", "fuzzy", "elias_fano", "ranking", "snippet", "textproc", "fm_index")
 SLOWDOWN = 6  # chạy lâu hơn mã gốc từng này lần thì coi như lặp vô hạn, cũng là bị phát hiện
 
 COMPARISONS = {

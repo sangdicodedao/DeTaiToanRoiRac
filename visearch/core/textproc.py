@@ -85,14 +85,18 @@ def _split_tone(char: str) -> tuple[str, str]:
     return unicodedata.normalize("NFC", base), tone
 
 
+def has_tone(word: str) -> bool:
+    """Từ có dấu thanh không; dấu mũ, dấu móc và chữ đ không phải dấu thanh."""
+    return any(_split_tone(char)[1] for char in word)
+
+
 def tone_position(letters: str) -> int | None:
     """Vị trí đặt dấu thanh của một âm tiết đã bỏ dấu thanh; None nếu vần không phải vần tiếng Việt.
 
     Quy tắc (kiểu cũ: hòa, khỏe, thúy):
       1. có nguyên âm mang dấu phụ (ă â ê ô ơ ư): đặt ở nguyên âm như vậy cuối cùng;
-      2. một nguyên âm: đặt ở nguyên âm đó;
-      3. có phụ âm cuối: đặt ở nguyên âm cuối;
-      4. âm tiết mở: hai nguyên âm đặt ở nguyên âm đầu, ba nguyên âm đặt ở giữa.
+      2. có phụ âm cuối: đặt ở nguyên âm cuối;
+      3. âm tiết mở: một hoặc hai nguyên âm đặt ở nguyên âm đầu, ba nguyên âm đặt ở giữa.
     """
     n = len(letters)
     start = 0
@@ -110,8 +114,6 @@ def tone_position(letters: str) -> int | None:
     marked = [i for i in range(start, end) if letters[i] in _MARKED_VOWELS]
     if marked:
         return marked[-1]
-    if end - start == 1:
-        return start
     if end < n:
         return end - 1
     return start + (1 if end - start == 3 else 0)

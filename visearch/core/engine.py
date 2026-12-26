@@ -20,8 +20,8 @@ from .ranking import Model, Unit, best_first, doc_lengths, idf, score_all, score
 from .resolver import FuzzyIndex, Memo, Resolver, Variant, intersect_all
 from .setops import GALLOP_RATIO, intersect
 from .snippet import Hit
-from .textproc import canonical, decode_keys, is_syllable, query_words, strip_diacritics, tokenize
-from .titles import TitleBonus, top_k_with_bonus
+from .textproc import canonical, decode_keys, has_tone, is_syllable, query_words, strip_diacritics, tokenize
+from .titles import TitleBonus, same_name, top_k_with_bonus
 from .vbyte import decode_numbers, encode_numbers
 
 Mode = Literal["auto", "ranked", "boolean"]
@@ -98,7 +98,8 @@ class SearchEngine:
         """Top-k của truy vấn coi như tập từ; dùng WAND."""
         options = options or Options()
         started = perf_counter()
-        words = list(dict.fromkeys(query_words(text)))
+        typed = query_words(text)
+        words = list(dict.fromkeys(typed))
         if not words:
             raise QueryError("Hãy nhập ít nhất một từ.", 0)
         if len(words) > MAX_RANKED_TERMS:
@@ -106,7 +107,7 @@ class SearchEngine:
         resolver = self._resolver(options, words, ranked=True)
         leaves: list[Term | Phrase] = [Term(word) for word in words]
         units = [resolver.unit(leaf) for leaf in leaves]
-        bonus = self._bonus(options, words, leaves, None, resolver.snapshot)
+        bonus = self._bonus(options, typed, leaves, None, resolver.snapshot)
         top = top_k_with_bonus(resolver.snapshot, units, offset + k, options.model, bonus)
         return Result(
             mode="ranked",
@@ -179,7 +180,10 @@ class SearchEngine:
     def _bonus(
         self, options: Options, words: list[str], leaves: list[Term | Phrase], query: Node | None, body: Snapshot
     ) -> TitleBonus:
-        """Điểm thưởng của các bài trong ``body`` có tên thỏa truy vấn; ``query`` là None với tìm xếp hạng."""
+        """Điểm thưởng của các bài trong ``body`` có tên thỏa truy vấn.
+
+        ``words`` là các từ người dùng gõ, theo thứ tự gõ; ``query`` là None với tìm xếp hạng.
+        """
         docs = np.empty(0, dtype=np.int32)
         resolver = self._resolver(options, words, titles=True, ranked=query is None)
         if options.titles and leaves:
@@ -191,7 +195,9 @@ class SearchEngine:
         if not docs.size:
             return TitleBonus(docs, np.zeros((len(leaves), 0)))
         units = [resolver.unit(leaf) for leaf in leaves]
-        return TitleBonus(docs, score_parts(resolver.snapshot, units, docs, options.model))
+        parts = score_parts(resolver.snapshot, units, docs, options.model)
+        same = same_name(resolver, words if query is None else [w for leaf in leaves for w in leaf.words], docs)
+        return TitleBonus(docs, parts * (1 + same), frozenset(docs[same].tolist()))
 
     def matched(self, result: Result) -> int:
         """Số tài liệu có ít nhất một từ của truy vấn: con số WAND phải xét nếu không cắt tỉa."""
@@ -231,10 +237,9 @@ class SearchEngine:
         found: dict[int, list[Hit]] = {doc: [] for doc in sorted(docs)}
         wanted = np.array(list(found), dtype=np.int32)
         for number, leaf in enumerate(result.leaves):
-            length = len(leaf.words) if isinstance(leaf, Phrase) else 1
             for inside, positions in result.resolver.places(leaf, wanted):
                 for doc, position in zip(inside.tolist(), positions.tolist(), strict=True):
-                    found[doc].append(Hit(position, length, number))
+                    found[doc].append(Hit(position, len(leaf.words), number))
         return found
 
     def suggest(self, text: str, options: Options | None = None) -> str | None:
@@ -248,20 +253,31 @@ class SearchEngine:
           tên nước ngoài nên cũng phải có bằng chứng; còn chữ có dấu mà không thành âm tiết thì chắc chắn là lỗi.
         * Từ có trong kho vẫn có thể là lỗi: kho thật cũng gõ sai, và sai dấu tiếng Việt thường cho ra
           một từ có nghĩa khác ("chiên tranh"). Nó chỉ bị thay khi biến thể hơn hẳn ``MIN_RATIO`` lần.
+
+        Câu được sửa hết lượt này tới lượt khác cho tới khi đứng yên, nên "dicj" sai hai chỗ vẫn ra "dịch". Vòng lặp
+        dừng được: mỗi lần thay thì hoặc bớt một từ không có trong kho, hoặc tổng bằng chứng của cả câu tăng lên.
         """
         if has_operators(text):
             return None
         options = options or Options()
-        original = tokenize(text)
+        words = original = tokenize(text)
+        doubtful = list(range(len(words)))
         if _unaccented(original) and (meant := self._without_ime(original)):
-            return " ".join(meant)
-        resolver = self._resolver(Options(fold=options.fold), original)
-        words = list(original)
-        for i in range(len(words)):
-            words[i] = self._correct(words, i, resolver)
-        if options.fold and _unaccented(original):  # gõ không dấu đã tìm cả từ có dấu, nên gợi ý cũng không dấu
-            words = [strip_diacritics(word) for word in words]
+            # Đã gõ phím dấu thanh ("quaanj") thì đúng là "quận"; chữ chưa có dấu thanh thì có thể đã gõ sót phím.
+            words, doubtful = meant, [i for i, word in enumerate(meant) if not has_tone(word)]
+        earlier: list[str] = []
+        while words != earlier:
+            earlier, words = words, self._corrected(words, doubtful, options)
         return " ".join(words) if words != original else None
+
+    def _corrected(self, words: list[str], doubtful: list[int], options: Options) -> list[str]:
+        """Câu sau một lượt sửa các chữ ở những chỗ ``doubtful``, từ trái sang phải."""
+        resolver = self._resolver(Options(fold=options.fold), words)
+        fixed = list(words)
+        for i in doubtful:
+            fixed[i] = self._correct(fixed, i, resolver)
+        # Gõ không dấu đã tìm cả từ có dấu, nên gợi ý cũng không dấu.
+        return [strip_diacritics(word) for word in fixed] if resolver.fold else fixed
 
     def _correct(self, words: list[str], i: int, resolver: Resolver) -> str:
         word = words[i]
@@ -324,8 +340,7 @@ class SearchEngine:
         """Các từ được mở rộng thành nhiều biến thể, để giao diện nói rõ đã tìm những gì."""
         rows: dict[str, dict[str, Any]] = {}
         for leaf in result.leaves:
-            words = leaf.words if isinstance(leaf, Phrase) else (leaf.text,)
-            for word, group in zip(words, result.resolver.groups(leaf), strict=True):
+            for word, group in zip(leaf.words, result.resolver.groups(leaf), strict=True):
                 if [v.text for v in group] != [word]:
                     shown = [{"text": v.text, "distance": v.distance, "df": v.df} for v in group[:12]]
                     rows[word] = {"term": word, "count": len(group), "variants": shown}

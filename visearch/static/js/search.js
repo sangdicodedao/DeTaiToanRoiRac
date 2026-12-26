@@ -22,14 +22,15 @@ const EXAMPLES = [
 ].map(([query, meaning]) => [query, meaning.split("_").map((text, i) => ({ text, hit: i % 2 === 1 }))]);
 
 /** Mỗi từ góp bao nhiêu điểm cho bài này. Tên bài thỏa trọn truy vấn thì có thêm một dòng. */
-function shares({ reasons }) {
+function shares({ reasons, same_title: same }) {
   const bonus = reasons.reduce((sum, reason) => sum + reason.title_score, 0);
   const most = Math.max(bonus, ...reasons.map((reason) => reason.score));
   const row = (name, score, note) => ({ name, note, value: fixed(score, 2), size: score / most });
   return [
     ...reasons.map(({ label, score, tf, df, idf }) =>
       row(label, score, `${count(tf)} lần trong bài, ${count(df)} bài có từ này, idf ${fixed(idf, 2)}`)),
-    ...(bonus > 0 ? [row("Tên bài khớp trọn truy vấn", bonus, "tính như một bài chỉ gồm tên")] : []),
+    ...(bonus > 0 && same ? [row("Tên bài trùng khít truy vấn", bonus, "tính như một bài chỉ gồm tên, nhân đôi")] : []),
+    ...(bonus > 0 && !same ? [row("Tên bài khớp trọn truy vấn", bonus, "tính như một bài chỉ gồm tên")] : []),
   ];
 }
 

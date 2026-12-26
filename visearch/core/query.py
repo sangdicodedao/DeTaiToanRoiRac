@@ -34,6 +34,11 @@ class Term:
     text: str
     delta: int | None = None
 
+    @property
+    def words(self) -> tuple[str, ...]:
+        """Các âm tiết của lá; nhờ đó nơi dùng khỏi phải phân biệt từ với cụm từ."""
+        return (self.text,)
+
 
 @dataclass(frozen=True)
 class Phrase:
@@ -187,8 +192,8 @@ class _Parser:
                 return _fuzzy_leaf(match[1], int(match[2]), token.position)
             return _leaf(token.text, None, token.position)
         if token.kind == "END":
-            raise QueryError("Truy vấn kết thúc đột ngột, còn thiếu một từ.", token.position)
-        raise QueryError(f"Không chờ gặp “{token.text}” ở đây.", token.position)
+            raise QueryError(f"Sau “{self.tokens[self.i - 2].text}” còn thiếu một từ.", token.position)
+        raise QueryError(f"Trước “{token.text}” còn thiếu một từ.", token.position)
 
 
 def _leaf(text: str, delta: int | None, position: int) -> Term | Phrase:

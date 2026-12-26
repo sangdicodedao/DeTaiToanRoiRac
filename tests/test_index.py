@@ -147,6 +147,12 @@ def test_compressed_intersection_skips_segments_without_the_word() -> None:
     assert snapshot.intersect_compressed(everything, "zz").tolist() == []
 
 
+def test_only_words_changed_by_unaccenting_are_listed() -> None:
+    index = Index()
+    index.add(1, "hoa hóa hòa đa 漢字 αβ")
+    assert index.snapshot.segments[0].fold_map == {"hoa": ["hòa", "hóa"], "da": ["đa"]}
+
+
 def test_document_ids_must_increase() -> None:
     index = Index()
     index.add(5, "an")

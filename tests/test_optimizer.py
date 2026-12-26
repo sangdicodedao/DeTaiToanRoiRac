@@ -6,7 +6,7 @@ from collections.abc import Iterator, Sequence
 from itertools import permutations
 
 import pytest
-from hypothesis import given
+from hypothesis import example, given
 from hypothesis import strategies as st
 
 from visearch.core.optimizer import Plan, optimize
@@ -92,6 +92,7 @@ def test_plan_has_no_not_and_is_flat(case: tuple[Node, Sets]) -> None:
 
 
 @given(queries_with_sets())
+@example((parse("a AND NOT b"), {Term("a"): frozenset({1, 2}), Term("b"): frozenset({2})}))  # kế hoạch có phép hiệu
 def test_optimizing_twice_changes_nothing(case: tuple[Node, Sets]) -> None:
     query, sets = case
     plan = optimize(query, lambda leaf: len(sets[leaf]))
@@ -155,8 +156,16 @@ def test_de_morgan_rewrites(query: str, plan: str, complemented: bool) -> None:
     assert (to_text(result.node), result.complemented) == (plan, complemented)
 
 
-def test_difference_estimate_uses_the_left_side() -> None:
-    sizes = {"a": 3, "b": 50, "c": 10}
-    query = parse("c AND ((a AND NOT b) OR (a AND NOT c))")
-    plan = optimize(query, lambda leaf: sizes[leaf.text] if isinstance(leaf, Term) else 0)
-    assert to_text(plan.node) == "((a TRỪ b) OR (a TRỪ c)) AND c"
+@pytest.mark.parametrize(
+    ("query", "plan"),
+    [
+        ("c AND ((a AND NOT b) OR (a AND NOT c))", "((a TRỪ b) OR (a TRỪ c)) AND c"),
+        ("c AND ((a AND b) OR d)", "((a AND b) OR d) AND c"),
+        ("d AND ((a AND b) OR d)", "d AND ((a AND b) OR d)"),
+    ],
+)
+def test_estimated_sizes_decide_the_order(query: str, plan: str) -> None:
+    """Cỡ ước lượng của phép hiệu là vế trái, của phép giao là vế nhỏ nhất, của phép hợp là tổng các vế."""
+    sizes = {"a": 3, "b": 50, "c": 10, "d": 2}
+    result = optimize(parse(query), lambda leaf: sizes[leaf.text] if isinstance(leaf, Term) else 0)
+    assert to_text(result.node) == plan

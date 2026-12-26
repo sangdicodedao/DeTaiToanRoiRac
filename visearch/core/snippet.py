@@ -7,7 +7,7 @@ khóa trong toàn văn. Văn bản chỉ được quét một lượt để đ�
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import cache
 from typing import NamedTuple
@@ -66,32 +66,28 @@ def _inside(hits: Iterable[Hit], skipped: int, size: int) -> list[Hit]:
     return found
 
 
-def _densest(hits: Sequence[Hit], width: int) -> tuple[int, int]:
-    """(âm tiết đầu, âm tiết cuối) của các chỗ khớp nằm trọn trong cửa sổ ``width`` âm tiết tốt nhất.
+def _best_window(hits: Iterable[Hit], width: int) -> tuple[int, int]:
+    """(âm tiết đầu, âm tiết cuối) của cửa sổ tốt nhất dài không quá ``width`` âm tiết.
 
-    Tốt nhất là chứa nhiều từ khóa khác nhau nhất, rồi nhiều chỗ khớp nhất, rồi đứng sớm nhất. Dời một cửa sổ sang
-    trái tới khi mép phải chạm cuối chỗ khớp sau cùng bên trong thì không mất chỗ khớp nào, nên chỉ cần xét các cửa
-    sổ có mép phải ở cuối một chỗ khớp. Hai con trỏ chỉ tiến: O(h log h) với h chỗ khớp. Không có chỗ khớp nào thì
-    trả về âm tiết đầu văn bản.
+    Tốt nhất là chứa nhiều từ khóa khác nhau nhất, rồi các từ ấy nối liền nhau đúng thứ tự gõ, rồi kết thúc sớm nhất.
+    Số chỗ khớp không được tính: nơi nhắc đi nhắc lại một từ thường là danh sách hoặc mục liên kết ở cuối bài.
+
+    Cửa sổ tốt nhất kết thúc ở cuối một chỗ khớp. Trước mép phải ấy, ``last`` giữ chỗ bắt đầu sau cùng của từng từ
+    khóa, nên cửa sổ ngắn nhất còn đủ các từ bắt đầu ở số nhỏ nhất trong đó; ``streak`` đếm các chỗ khớp cuối đang nối
+    tiếp nhau theo thứ tự gõ. Không có chỗ khớp nào thì trả về âm tiết đầu văn bản.
     """
     clipped = [Hit(first, min(length, width), leaf) for first, length, leaf in hits]
-    by_start = sorted(clipped)
-    by_end = sorted(clipped, key=lambda hit: hit.first + hit.length)
-    counts: dict[int, int] = {}
-    best, chosen = (0, 0), (0, 0)
-    gone = 0  # by_start[:gone] đã ra khỏi mép trái
-    for added, hit in enumerate(by_end, start=1):
-        end = hit.first + hit.length
-        counts[hit.leaf] = counts.get(hit.leaf, 0) + 1
-        while by_start[gone].first < end - width:
-            leaf = by_start[gone].leaf
-            counts[leaf] -= 1
-            if not counts[leaf]:
-                del counts[leaf]
-            gone += 1
-        if (len(counts), added - gone) > best:
-            best = len(counts), added - gone
-            chosen = by_start[gone].first, end - 1
+    last: dict[int, int] = {}
+    best, chosen = (0, False), (0, 0)
+    streak = reached = previous = 0
+    for first, length, leaf in sorted(clipped, key=lambda hit: hit.first + hit.length):
+        streak = streak + 1 if first == reached and leaf > previous else 1
+        reached, previous = first + length, leaf
+        last[leaf] = first
+        starts = [start for start in last.values() if start >= reached - width]
+        found = len(starts), streak >= len(starts)
+        if found > best:
+            best, chosen = found, (min(starts), reached - 1)
     return chosen
 
 
@@ -134,7 +130,7 @@ def make_snippet(text: str, hits: Iterable[Hit], skipped: int = 0, width: int = 
     if not size:
         return []
     inside = _inside(hits, skipped, size)
-    low, high = _densest(inside, width)
+    low, high = _best_window(inside, width)
     spare = width - (high - low + 1)
     middle = low - spare // 2
     # Mọi cửa sổ bắt đầu trong khoảng này đều chứa trọn các chỗ khớp đã chọn.

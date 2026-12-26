@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from itertools import cycle
 
 import pytest
 from hypothesis import example, given
@@ -89,33 +90,62 @@ def test_snippet_shows_the_part_covering_most_words() -> None:
     assert abs(before.count("chữ") - after.count("chữ")) <= 1, "chỗ khớp nằm giữa đoạn trích"
 
 
-def best_window(found: Sequence[Hit], size: int, width: int) -> tuple[int, int]:
-    """(số từ khóa, số chỗ khớp) lớn nhất trên mọi cửa sổ, thử hết từng cửa sổ."""
-    best = (0, 0)
-    for first in range(max(1, size - width + 1)):
-        inside = [hit for hit in found if first <= hit.first and hit.first + hit.length <= first + width]
-        best = max(best, (len({hit.leaf for hit in inside}), len(inside)))
-    return best
+KEYWORDS = ("a", "b", "c d e")
+
+
+def windows(size: int, width: int) -> list[tuple[int, int]]:
+    return [(low, high) for low in range(size) for high in range(low + 1, min(size, low + width) + 1)]
+
+
+def leaves(found: Sequence[Hit], low: int, high: int) -> set[int]:
+    """Từ khóa có chỗ khớp nằm trọn trong các âm tiết low..high-1."""
+    return {hit.leaf for hit in found if low <= hit.first and hit.first + hit.length <= high}
+
+
+def window_shown(text: str, found: list[Hit], width: int) -> int:
+    """Số thứ tự âm tiết đầu của đoạn trích, sau khi kiểm rằng đoạn ấy là một cửa sổ liền nhau, đủ dài."""
+    size = len(tokenize(text))
+    inner = "".join(piece.text for piece in make_snippet(text, found, width=width))
+    words = [int(token[1:]) for token in tokenize(inner)]
+    first = words[0]
+    assert words == list(range(first, first + min(width, size)))
+    assert inner.startswith("… ") == (first > 0)
+    return first
 
 
 @given(
-    st.lists(st.sampled_from([" ", ", ", ". ", "\n", "… "]), min_size=1, max_size=31),
-    hits,
+    st.lists(st.sampled_from(["a", "b", "c", "c d e", "x"]), min_size=1, max_size=25).map(" ".join),
+    st.lists(st.sampled_from([" ", ", ", ". ", "\n", "… "]), min_size=1, max_size=9),
     st.integers(3, 12),
 )
-@example([" "] * 31, [Hit(i, 1, 0) for i in (0, 10, 11, 20, 21, 22)], 3)  # cụm sau đông hơn cụm trước
-def test_snippet_is_the_best_window(separators: list[str], found: list[Hit], width: int) -> None:
-    size = len(separators)
-    text = "".join(f"w{i}{separator}" for i, separator in enumerate(separators))
+@example("x a x x x x a a a", [" "], 3)  # chỗ sớm hơn thắng chỗ nhắc nhiều lần
+@example("a x b x x x x x x x a b", [" "], 5)  # chỗ liền nhau thắng chỗ sớm hơn
+@example("b a a x x x x x x x a b", [" "], 5)  # và phải đúng thứ tự
+@example("c d e x a b x x x x a b c d e", [" "], 6)  # hai trong ba từ liền nhau thì chưa phải nguyên văn
+@example("a b x x x x b x x x x c d e", [" "], 12)  # chỗ đủ từ hơn thắng chỗ liền nhau
+def test_snippet_is_the_best_window(pattern: str, separators: list[str], width: int) -> None:
+    """Đối chứng vét cạn: nhiều từ khóa nhất, rồi đúng nguyên văn các từ khóa ấy, rồi kết thúc sớm nhất."""
+    words = pattern.split()
+    found = find(pattern, *KEYWORDS)
+
+    def worth(window: tuple[int, int]) -> tuple[int, bool, int, int]:
+        low, high = window
+        inside = sorted(leaves(found, low, high))
+        return len(inside), " ".join(words[low:high]) == " ".join(KEYWORDS[i] for i in inside), -high, low
+
+    text = "".join(f"w{i}{separator}" for i, separator in zip(range(len(words)), cycle(separators)))
+    first = window_shown(text, found, width)
+    low, high = max(windows(len(words), width), key=worth)
+    assert first <= low < high <= first + width
+
+
+@given(st.integers(1, 31), hits, st.integers(3, 12))
+def test_snippet_covers_as_many_keywords_as_possible(size: int, found: list[Hit], width: int) -> None:
+    """Đúng cả khi các chỗ khớp đè lên nhau, chẳng hạn một từ khóa nằm trong một cụm từ khóa khác."""
     found = [hit for hit in found if hit.first + hit.length <= size]
-    pieces = make_snippet(text, found, width=width)
-    inner = "".join(piece.text for piece in pieces)
-    words = [int(token[1:]) for token in tokenize(inner)]
-    first = words[0]
-    assert words == list(range(first, first + min(width, size))), "đúng một cửa sổ liền nhau"
-    assert inner.startswith("… ") == (first > 0)
-    inside = [hit for hit in found if first <= hit.first and hit.first + hit.length <= first + width]
-    assert (len({hit.leaf for hit in inside}), len(inside)) == best_window(found, size, width)
+    first = window_shown(" ".join(f"w{i}" for i in range(size)), found, width)
+    best = max(len(leaves(found, low, high)) for low, high in windows(size, width))
+    assert len(leaves(found, first, first + width)) == best
 
 
 @pytest.mark.parametrize(

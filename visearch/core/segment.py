@@ -205,13 +205,10 @@ def _occurrences(words, offset, df, cf, pos_total, span, wanted, place, out):
         if i > 0:
             if i - 1 > ti:
                 tp = skip_ones(words, tp + 1, i - 1 - ti)
-                ti = i - 1
-            if ti == i - 1:
-                first = ef_value(words, tf_low, tf_high, tf_width, ti, tp) + 1
-        if i > ti:
+            first = ef_value(words, tf_low, tf_high, tf_width, i - 1, tp) + 1
             tp = next_one(words, tp + 1)
-            ti = i
-        last = ef_value(words, tf_low, tf_high, tf_width, ti, tp) + 1
+        ti = i
+        last = ef_value(words, tf_low, tf_high, tf_width, i, tp) + 1
         shift = 0
         if first > 0:
             if first - 1 > qi:

@@ -191,6 +191,14 @@ def test_scores_can_be_checked_by_hand(filled: TestClient) -> None:
         assert row["score"] == pytest.approx(reasons[row["id"]]["tf"] * math.log(3 / 2))
 
 
+def test_a_title_equal_to_the_query_is_marked(client: TestClient) -> None:
+    upload(client, **{"Kỳ Hoa.txt": "Một xã", "Hoa Kỳ.txt": "Một nước", "Tin.txt": "Hoa Kỳ"})
+    for query in ("hoa ky", '"Hoa Kỳ"'):
+        rows = {text_of(row["title"]): row for row in search(client, query)["results"]}
+        assert next(iter(rows)) == "Hoa Kỳ"
+        assert [title for title, row in rows.items() if row["same_title"]] == ["Hoa Kỳ"]
+
+
 def test_search_options(filled: TestClient) -> None:
     assert search(filled, "sach", fold=False)["results"] == []
     assert len(search(filled, "sach")["results"]) == 2
@@ -202,7 +210,7 @@ def test_errors_are_json_with_a_message(filled: TestClient) -> None:
     broken = filled.get("/api/search", params={"q": "(sách OR"})
     assert broken.status_code == 400
     assert broken.json() == {
-        "message": "Truy vấn kết thúc đột ngột, còn thiếu một từ.",
+        "message": "Sau “OR” còn thiếu một từ.",
         "position": 8,
     }
     for path, status in {

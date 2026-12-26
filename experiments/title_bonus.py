@@ -1,4 +1,4 @@
-"""E10: vì sao điểm tên bài chỉ được cộng khi tên khớp trọn truy vấn.
+"""E10: vì sao điểm tên bài chỉ được cộng khi tên khớp trọn truy vấn, và cộng hai lần khi tên trùng khít.
 
     python experiments/title_bonus.py
 
@@ -7,6 +7,9 @@ Năm kiểu truy vấn mô phỏng năm cách người ta nhớ về một bài:
 vài từ của nội dung, chỉ nhớ nội dung, nhớ lẫn lộn. Các bài được chia làm hai nửa rời nhau: công thức được chọn
 trên nửa thứ nhất và báo cáo trên nửa thứ hai, để không chọn trúng công thức hợp riêng với một mẫu.
 
+Mẫu ngẫu nhiên hầu như không gặp hai tên bài gồm cùng các từ mà khác thứ tự, như "Hoa Kỳ" và "Kỳ Hoa". Vì vậy
+mọi bài có tên như thế trong kho được thử riêng một lượt: gõ đúng tên thì bài ấy có đứng đầu không.
+
 Đây là so sánh giữa các công thức trên truy vấn tự sinh, không thay cho đánh giá bằng nhãn của người.
 """
 
@@ -14,7 +17,7 @@ from __future__ import annotations
 
 import math
 import random
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Callable
 from typing import Any
 
@@ -26,24 +29,44 @@ from visearch.core.index import Index
 from visearch.core.query import Term
 from visearch.core.ranking import score_all, score_parts, top_k
 from visearch.core.textproc import tokenize
+from visearch.core.titles import same_name
 from visearch.service.store import Store
 
 PER_KIND = 300  # số truy vấn mỗi kiểu trong mỗi nửa
 DEPTH = 100  # xét 100 bài đầu theo điểm toàn văn, cùng mọi bài có tên trùng ít nhất một từ
 KINDS = ("đúng tên", "tên thiếu 1 từ", "tên thêm 2 từ", "3 từ nội dung", "1 từ tên, 2 từ nội dung")
 
-# (điểm tên bài, tên có đủ mọi từ hay không) -> điểm cộng thêm
-Formula = Callable[[np.ndarray, np.ndarray], np.ndarray]
+# (điểm tên bài, tên có đủ mọi từ hay không, tên có trùng khít truy vấn hay không) -> điểm cộng thêm
+Formula = Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray]
 Cases = dict[str, list[tuple[int, list[str]]]]  # kiểu truy vấn -> các cặp (bài cần tìm, các từ của truy vấn)
 
 
 def formulas() -> dict[str, Formula]:
-    table: dict[str, Formula] = {"không cộng": lambda bonus, full: np.zeros_like(bonus)}
-    for factor in (0.25, 0.5, 1.0):
-        table[f"luôn cộng, hệ số {factor}"] = lambda bonus, full, f=factor: f * bonus  # type: ignore[misc]
-    for factor in (0.5, 1.0, 2.0):
-        table[f"đủ từ mới cộng, hệ số {factor}"] = lambda bonus, full, f=factor: f * bonus * full  # type: ignore[misc]
+    table: dict[str, Formula] = {"không cộng": lambda bonus, full, same: np.zeros_like(bonus)}
+    for f in (0.25, 0.5, 1.0):
+        table[f"luôn cộng, hệ số {f}"] = lambda bonus, full, same, f=f: f * bonus  # type: ignore[misc]
+    for f in (0.5, 1.0, 2.0):
+        table[f"đủ từ mới cộng, hệ số {f}"] = lambda bonus, full, same, f=f: f * bonus * full  # type: ignore[misc]
+    for f in (1.5, 2.0, 3.0):
+        table[f"đủ từ mới cộng, trùng khít thì hệ số {f}"] = lambda bonus, full, same, f=f: (  # type: ignore[misc]
+            bonus * np.where(same, f, full)
+        )
     return table
+
+
+def permuted_names(store: Store) -> list[tuple[int, list[str]]]:
+    """Mọi bài mà đảo thứ tự các từ của tên thì ra tên một bài khác."""
+    names = {doc: tokenize(name) for doc, name in store.iter_titles()}
+    same_words: dict[tuple[str, ...], dict[tuple[str, ...], list[int]]] = defaultdict(lambda: defaultdict(list))
+    for doc, name in names.items():
+        same_words[tuple(sorted(name))][tuple(name)].append(doc)
+    return [
+        (docs[0], list(name))
+        for orders in same_words.values()
+        if len(orders) > 1
+        for name, docs in orders.items()
+        if len(docs) == 1
+    ]
 
 
 def make_cases(store: Store, index: Index, rng: random.Random) -> dict[str, Cases]:
@@ -85,18 +108,18 @@ def make_cases(store: Store, index: Index, rng: random.Random) -> dict[str, Case
 
 def ranks(engine: SearchEngine, doc: int, terms: list[str], table: dict[str, Formula]) -> dict[str, int]:
     """Thứ hạng của ``doc`` theo từng công thức."""
-    leaves = [Term(word) for word in terms]
+    leaves = [Term(word) for word in dict.fromkeys(terms)]
     body, titles = (engine._resolver(Options(), terms, titles=flag) for flag in (False, True))
     units, named = [body.unit(leaf) for leaf in leaves], [titles.unit(leaf) for leaf in leaves]
     docs = top_k(body.snapshot, units, DEPTH, "bm25").docs
     docs = np.unique(np.concatenate([docs, *(titles.docs(leaf) for leaf in leaves), [doc]])).astype(np.int32)
     scores = score_all(body.snapshot, units, docs, "bm25")
     parts = score_parts(titles.snapshot, named, docs, "bm25")
-    bonus, full = parts.sum(axis=0), np.all(parts > 0, axis=0)
+    bonus, full, same = parts.sum(axis=0), np.all(parts > 0, axis=0), same_name(titles, terms, docs)
     here = int(np.searchsorted(docs, doc))
     result = {}
     for label, formula in table.items():
-        total = scores + formula(bonus, full)
+        total = scores + formula(bonus, full, same)
         ahead = (total > total[here]) | ((total == total[here]) & (docs < doc))
         result[label] = 1 + int(ahead.sum())
     return result
@@ -106,6 +129,7 @@ def main() -> None:
     store = Store(CORPUS / "documents.db")
     engine = open_engine()
     halves = make_cases(store, engine.index, random.Random(SEED))
+    permuted = permuted_names(store)
     store.close()
     table = formulas()
     report: dict[str, dict[str, Any]] = {}
@@ -125,8 +149,17 @@ def main() -> None:
         print(f"\nNửa để {half}: MRR@10 của từng kiểu truy vấn ({', '.join(KINDS)}), rồi trung bình")
         for label, row in report[half].items():
             cells = "  ".join(f"{cell['mrr10']:.3f}" for cell in row["kinds"].values())
-            print(f"  {label:28} {cells}   {row['mean_mrr10']:.3f}")
-    save("title_bonus", {"queries_per_kind": PER_KIND, "halves": report})
+            print(f"  {label:44} {cells}   {row['mean_mrr10']:.3f}")
+    places = [ranks(engine, doc, terms, table) for doc, terms in permuted]
+    first = {label: round(float(np.mean([place[label] == 1 for place in places])), 4) for label in table}
+    print(f"\n{len(places)} bài có tên gồm cùng các từ với tên bài khác: tỷ lệ gõ đúng tên thì đứng đầu")
+    for label, rate in first.items():
+        print(f"  {label:44} {rate:.1%}")
+    save("title_bonus", {
+        "queries_per_kind": PER_KIND,
+        "halves": report,
+        "permuted_names": {"queries": len(places), "first": first},
+    })  # fmt: skip
 
 
 if __name__ == "__main__":

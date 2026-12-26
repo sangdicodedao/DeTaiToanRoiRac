@@ -13,6 +13,7 @@ from visearch.core import textproc
 from visearch.core.textproc import (
     canonical,
     decode_keys,
+    has_tone,
     is_syllable,
     normalize_text,
     query_words,
@@ -190,6 +191,11 @@ def test_ordinary_words_are_not_keystrokes(word: str) -> None:
 )
 def test_strip_diacritics(word: str, bare: str) -> None:
     assert strip_diacritics(word) == bare
+
+
+@given(syllables)
+def test_only_the_five_marks_are_tones(word: str) -> None:
+    assert has_tone(word) == (without(word, TONES) != word)
 
 
 @pytest.mark.parametrize("letters", ["", "b", "ngh", "aaaa", "abx", "world"])

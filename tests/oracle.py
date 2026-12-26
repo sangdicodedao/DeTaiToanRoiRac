@@ -107,6 +107,11 @@ class Oracle:
         nearest = min((near[w] for w in words if w in near), default=None)
         return [i for i, w in enumerate(words) if near.get(w, -1) == nearest]
 
+    def is_exactly(self, words: Sequence[str], doc: int) -> bool:
+        """Tài liệu gồm đúng các từ này, đúng thứ tự, không thừa từ nào."""
+        found = self.docs[doc]
+        return len(found) == len(words) and all(t in self.variants(w, 0) for w, t in zip(words, found, strict=True))
+
     def frequency(self, leaf: Term | Phrase, doc: int) -> float:
         return sum(self._weights(leaf, doc))
 

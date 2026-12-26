@@ -45,12 +45,30 @@ leaves = st.one_of(
 )
 
 
-def _compound(children: st.SearchStrategy[Node]) -> st.SearchStrategy[Node]:
+@st.composite
+def _compound(draw: st.DrawFn, children: st.SearchStrategy[Node]) -> Node:
+    """Một phép toán trên các nút con cho sẵn.
+
+    Không viết ``children.map(Not)``: gặp ca trượt, Hypothesis in lại từng lần ``map`` và tốn thời gian theo hàm mũ
+    của chiều sâu cây.
+    """
     several = st.lists(children, min_size=2, max_size=4).map(tuple)
-    return st.one_of(children.map(Not), several.map(And), several.map(Or))
+    match draw(st.sampled_from(["NOT", "AND", "OR"])):
+        case "NOT":
+            return Not(draw(children))
+        case "AND":
+            return And(draw(several))
+        case _:
+            return Or(draw(several))
 
 
-queries: st.SearchStrategy[Node] = st.recursive(leaves, _compound, max_leaves=10)
+def _trees(pool: list[Term | Phrase]) -> st.SearchStrategy[Node]:
+    trees = st.recursive(st.sampled_from(pool), _compound, max_leaves=10)
+    return st.one_of(trees, _compound(trees))
+
+
+# Lá của mỗi truy vấn rút từ một nhóm nhỏ, để cùng một từ hay cụm từ thường có mặt ở nhiều nhánh của cây.
+queries: st.SearchStrategy[Node] = st.lists(leaves, min_size=2, max_size=4, unique=True).flatmap(_trees)
 
 
 def without_accents(node: Node) -> Node:

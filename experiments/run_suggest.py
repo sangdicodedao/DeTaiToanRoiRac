@@ -3,6 +3,7 @@
 Câu hỏi là các cụm 2 đến 4 âm tiết liền nhau lấy từ nửa sau của kho Wikipedia; kho để tìm lấy từ nửa đầu, nên câu
 hỏi không nằm sẵn trong kho. Kho nhỏ là trường hợp khó: phần lớn từ đúng chưa từng xuất hiện, dễ bị tưởng là gõ
 sai. Mỗi lỗi được gieo ngẫu nhiên vào đúng một âm tiết, riêng lỗi quên bật bộ gõ thì cả câu bị gõ thành phím Telex.
+Hai loại cuối là câu sai hai chỗ.
 
     python experiments/run_suggest.py                 # các kho cỡ 9 (tài liệu mẫu), 20, 200, 2000 bài và cả kho
 """
@@ -19,7 +20,7 @@ from typing import Any
 import common
 
 from visearch.core.engine import SearchEngine
-from visearch.core.textproc import TONE_MARKS, canonical, is_syllable, strip_diacritics, tokenize
+from visearch.core.textproc import TONE_MARKS, canonical, has_tone, is_syllable, strip_diacritics, tokenize
 from visearch.service import loaders
 from visearch.service.app import SAMPLES
 from visearch.service.store import Store, indexed_text
@@ -41,6 +42,8 @@ def main() -> None:
     rng = random.Random(common.SEED)
     native, foreign = draw_queries(store, range(last // 2, last + 1), args.phrases, args.phrases // 2, rng)
     typed = {name: with_typos(native[i :: len(TYPOS)], make, rng) for i, (name, make) in enumerate(TYPOS.items())}
+    apart = random.Random(common.SEED)  # hạt giống riêng, để câu sai hai chỗ không làm đổi các mẫu khác
+    typed |= {name: with_typos(native[:300], make, apart) for name, make in TWO_SLIPS.items()}
     print(f"{len(native)} câu tiếng Việt, {len(foreign)} câu có chữ nước ngoài")
 
     report = {"samples": measure(small_engine(sample_documents()), native, foreign, typed)}
@@ -110,6 +113,12 @@ def swapped_letters(word: str, rng: random.Random) -> str:
     return word[:at] + word[at + 1] + word[at] + word[at + 2 :]
 
 
+def bare_and_wrong(word: str, rng: random.Random) -> str:
+    """Mất hết dấu rồi nhầm thêm một chữ: "dịch" thành "dicj"."""
+    bare = strip_diacritics(word)
+    return wrong_letter(bare, rng) if bare != word else word
+
+
 def telex(word: str) -> str:
     """Chuỗi phím Telex của một âm tiết, dấu thanh gõ sau cùng."""
     keys = tone = ""
@@ -136,6 +145,17 @@ def one_slip(change: Callable[[str, random.Random], str]) -> Callable[[Words, ra
     return make
 
 
+def telex_missing_tone(phrase: Words, rng: random.Random) -> Words | None:
+    """Quên bật bộ gõ, và một âm tiết còn sót phím dấu thanh: "truowng ddaij hocj"."""
+    toned = [i for i, word in enumerate(phrase) if has_tone(word)]
+    if not toned:
+        return None
+    at = rng.choice(toned)
+    keys = [telex(word) for word in phrase]
+    keys[at] = keys[at][:-1]
+    return keys if keys != [strip_diacritics(word) for word in phrase] else None  # không còn phím dấu nào
+
+
 TYPOS: dict[str, Callable[[Words, random.Random], Words | None]] = {
     "sai dấu thanh": one_slip(wrong_tone),
     "thiếu một chữ": one_slip(missing_letter),
@@ -143,6 +163,10 @@ TYPOS: dict[str, Callable[[Words, random.Random], Words | None]] = {
     "nhầm một chữ": one_slip(wrong_letter),
     "đảo hai chữ": one_slip(swapped_letters),
     "quên bật bộ gõ": lambda phrase, _: [telex(word) for word in phrase],
+}
+TWO_SLIPS: dict[str, Callable[[Words, random.Random], Words | None]] = {
+    "mất dấu và nhầm một chữ": one_slip(bare_and_wrong),
+    "quên bật bộ gõ và sót một dấu thanh": telex_missing_tone,
 }
 
 
