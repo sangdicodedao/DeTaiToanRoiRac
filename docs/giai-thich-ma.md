@@ -1,6 +1,6 @@
 # Giải thích mã nguồn lõi
 
-Tài liệu này đi qua từng tệp trong `visearch/core/` theo thứ tự nên đọc. Mỗi phần nói tệp đó làm gì, đưa một ví dụ tính
+Tài liệu này đi qua từng tệp trong `visearch/core/` theo thứ tự nên đọc, rồi tới phần chứng minh trong `lean/`. Mỗi phần nói tệp đó làm gì, đưa một ví dụ tính
 được bằng tay, dừng lại ở những dòng mã đáng dừng, và nói điều gì sẽ hỏng nếu đổi chúng.
 
 - Chứng minh đầy đủ nằm ở chương 4 của báo cáo `docs/bao-cao.pdf`. Số hiệu định lý ở đây là số hiệu trong báo cáo.
@@ -23,6 +23,7 @@ Tài liệu này đi qua từng tệp trong `visearch/core/` theo thứ tự nê
 | 11 | `snippet.py` | Đoạn trích và tô sáng | F3 |
 | 12 | `engine.py`, `metrics.py` | Ghép mọi thứ lại; gợi ý; độ đo | F2–F4, F6 |
 | 13 | `fm_index.py` | Từ nào khớp mẫu có dấu * | phần mở rộng |
+| 14 | `lean/` | Chứng minh mà máy kiểm được | M6 |
 
 ## Năm quy ước dùng khắp nơi
 
@@ -819,6 +820,71 @@ một dấu $: số vòng phụ thuộc độ dài của từ dài nhất, khôn
 
 ---
 
+## 14. `lean/`: chứng minh mà máy kiểm được
+
+Chứng minh trên giấy có thể thiếu một trường hợp mà không ai nhận ra. Lean 4 là ngôn ngữ dùng để viết cả hàm lẫn chứng minh về
+hàm ấy, và trình biên dịch kiểm từng bước suy luận: thiếu một trường hợp là báo lỗi.
+
+| Tệp trong `lean/ViSearch` | Mô tả lại | Điều được chứng minh |
+|---|---|---|
+| `SetOps.lean` | ba phép trộn của `setops.py` | kết quả đúng; không quá \|A\| + \|B\| vòng lặp |
+| `Gallop.lean` | `gallop_geq`, `intersect_gallop` | kết quả đúng; mỗi lần nhảy không quá 2⌈log₂(g + 1)⌉ + 1 phép so sánh |
+| `Query.lean` | `optimizer.py` | kế hoạch cùng dấu của nó giữ đúng nghĩa của truy vấn |
+| `Compression.lean` | `elias_fano.py`, `vbyte.py` | số bit theo Định lý 4.1; giải nén ra đúng dãy cũ; tìm đúng trên dữ liệu nén |
+| `Wand.lean` | `_wand` trong `ranking.py` | cùng danh sách kết quả với vét cạn |
+| `BKTree.lean` | cây BK trong `fuzzy.py` | không sót, không thừa từ nào trong bán kính r |
+| `EditDistance.lean` | `_distance` trong `fuzzy.py` | vòng lặp tính đúng khoảng cách, và khoảng cách ấy là một mêtric |
+| `FMIndex.lean` | `fm_index.py` | tìm theo mẫu ra đúng những từ khớp mẫu |
+
+### Đọc một định lý
+
+```lean
+-- Wand.lean
+theorem search_eq_exhaustive {k n : Nat} {live : Nat → Bool} {window : Nat → Nat}
+    {terms : List Term} (ht : ∀ t ∈ terms, t.Valid window) {windows : List Nat}
+    (hnodup : windows.Nodup)
+    (hcover : ∀ t ∈ terms, ∀ p ∈ t.postings, window p.1 ∈ windows ∧ p.1 < n) :
+    search k live window terms windows = exhaustive k live (terms.map (·.postings)) n := by
+```
+
+Trong các dấu ngoặc tròn là giả thiết. `ht`: danh sách của mỗi từ xếp tăng, và cận của một cửa sổ không nhỏ hơn phần điểm nào
+trong cửa sổ ấy. `hnodup` và `hcover`: mỗi cửa sổ có dữ liệu được xét đúng một lần. Dòng cuối là kết luận: WAND và vét cạn trả về
+cùng một danh sách, giống cả tài liệu, điểm lẫn thứ tự.
+
+Định lý không nói gì về thứ tự của `windows`. Vì vậy chương trình được phép xét những cửa sổ hứa hẹn trước mà không cần thêm chứng
+minh nào.
+
+### Chứng minh một vòng lặp
+
+Vòng lặp được viết thành một hàm gọi lại chính nó, còn bất biến thành một đẳng thức. Đây là bất biến của vòng lặp trong khi tính
+khoảng cách giữa hai từ:
+
+```lean
+-- EditDistance.lean
+theorem sweep_eq (x : α) (p q b : List α) :
+    sweep m gap x b (lev m gap p q) (lev m gap (x :: p) q) (table m gap p q b) =
+      table m gap (x :: p) q b := by
+  induction b generalizing q with
+  | nil => rfl
+  | cons y b ih => simp only [table, sweep, ← lev_cons, ih]
+```
+
+`table m gap p q b` là hàng quy hoạch động ứng với phần đã đọc `p` của từ thứ nhất. Đẳng thức nói: đưa cho vòng lặp hàng của `p` và
+một chữ `x`, nó trả lại hàng của `p` thêm chữ `x`. Chứng minh bằng quy nạp theo phần chưa đọc `b` của từ thứ hai. Hết chữ thì hai
+vế cùng rỗng; còn chữ `y` thì ô vừa ghi đúng bằng công thức của khoảng cách, phần sau theo giả thiết quy nạp `ih`.
+
+### Từ mô hình tới chương trình
+
+Lean không đọc tệp `.py`, nên chứng minh đúng về mô hình chưa nói gì về chương trình. `lean/compare.py` nối hai bên: nó sinh hơn
+mười tám nghìn ca ngẫu nhiên, đưa cùng dữ liệu cho mô hình và cho mã Python rồi so từng câu trả lời. Với Elias–Fano, nó so từng bit.
+Với WAND, trọng số được thay bằng số nguyên để hai bên cộng ra đúng cùng một điểm.
+
+`lean/check.py` hỏi Lean xem từng định lý dựa vào tiên đề nào. Chỉ ba tiên đề chuẩn được chấp nhận: `propext` (hai mệnh đề tương
+đương thì bằng nhau), `Quot.sound` (hai phần tử tương đương cho cùng một lớp) và `Classical.choice` (biết có phần tử thì lấy ra
+được một phần tử). Chỗ nào bỏ dở bằng `sorry` sẽ hiện ra thành tiên đề `sorryAx` và bị từ chối.
+
+---
+
 ## Câu hỏi hay gặp khi bảo vệ
 
 **Vì sao không dùng luôn bộ tách từ tiếng Việt?** Tách từ ghép cần mô hình thống kê, có lúc sai, và khi sai thì người dùng không
@@ -842,10 +908,11 @@ thật (E14) thì trung bình chỉ hơn 0,2%.
 bị chấm. Trường hợp xấu nhất bằng vét cạn; trường hợp thường gặp nhanh hơn nhiều là nhận định thực nghiệm (E7), không phải định
 lý. Mệnh đề 5.3 nói chính xác những tài liệu nào không thể tránh.
 
-**Lean đã chứng minh những gì, chưa chứng minh những gì?** Đã: giao, hợp, hiệu trộn và số bước của chúng; bộ tối ưu giữ ngữ
-nghĩa; cây BK không bỏ sót khi khoảng cách là metric. Chưa: Elias–Fano, WAND, giao nhảy, và việc khoảng cách Levenshtein là
-metric (là giả thiết trong Lean, được chứng minh trên giấy). Bản Lean chứng minh thuật toán, không chứng minh mã Python; cầu nối
-giữa hai bên là kiểm thử so kết quả trên hàng nghìn dữ liệu sinh ngẫu nhiên.
+**Lean đã chứng minh những gì, chưa chứng minh những gì?** Đã: tính đúng của các thuật toán T1, T3, T4, T5, T6 và của phép tìm theo
+mẫu, như bảng ở phần 14. Chưa: xâu bit (T2); chi phí của cả lượt giao nhảy, của WAND và của cây BK; các phép AND, OR nhiều vế; sai
+số khi cộng số thực, mà mã bù bằng cách nới cận thêm một phần tỷ; cách xếp bit vào từ máy và thư mục rank của Elias–Fano; cách sắp
+hậu tố nhanh. Những phần ấy có chứng minh trên giấy và kiểm thử so với vét cạn. Bản Lean chứng minh thuật toán, không chứng minh mã
+Python; cầu nối giữa hai bên là hơn mười tám nghìn ca so kết quả.
 
 **Vì sao chỉ mục FM đặt trên từ điển mà không đặt trên cả kho văn bản?** Đặt trên cả văn bản thì tìm được chuỗi con bất kỳ, nhưng
 phải lưu mọi chữ của kho, trong khi chỉ mục ngược chỉ lưu mỗi từ một lần rồi trỏ tới chỗ nó xuất hiện. Người dùng nhớ mang máng

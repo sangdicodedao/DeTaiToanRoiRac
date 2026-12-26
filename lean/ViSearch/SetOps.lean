@@ -18,7 +18,7 @@ Phần tử của các dãy là số nguyên (`Int`) chứ không chỉ là số
 int32, và khi tìm cụm từ, phép giao nhận cả số âm vì địa chỉ đã bị trừ đi vị trí của âm tiết trong
 cụm. Vòng lặp chỉ so sánh và chép phần tử, không cộng trừ trên chúng, nên không thể tràn số.
 
-Hàm `intersect_gallop` (giao bằng tìm kiếm nhảy) trong cùng tệp Python không được hình thức hóa.
+Hàm `intersect_gallop` (giao bằng tìm kiếm nhảy) trong cùng tệp Python nằm ở `Gallop.lean`.
 -/
 
 namespace ViSearch.SetOps
@@ -41,10 +41,10 @@ theorem Increasing.around {read rest : List Int} {x : Int} (h : Increasing (read
   obtain ⟨_, htail, hcross⟩ := List.pairwise_append.mp h
   exact ⟨fun y hy => hcross y hy x (.head _), (List.pairwise_cons.mp htail).1⟩
 
-/-- (T1) Danh sách tăng ngặt được xác định duy nhất bởi tập phần tử của nó. Vì vậy đặc tả "tăng
-ngặt và có đúng các phần tử này" chỉ cho phép một kết quả duy nhất. -/
-theorem Increasing.ext {l₁ l₂ : List Int} (h₁ : Increasing l₁) (h₂ : Increasing l₂)
-    (h : ∀ x, x ∈ l₁ ↔ x ∈ l₂) : l₁ = l₂ := by
+/-- Hai danh sách cùng xếp tăng theo một thứ tự ngặt và có cùng tập phần tử thì bằng nhau. -/
+theorem sorted_ext {β : Type} {R : β → β → Prop} (irrefl : ∀ x, ¬ R x x)
+    (trans : ∀ {x y z}, R x y → R y z → R x z) {l₁ l₂ : List β} (h₁ : l₁.Pairwise R)
+    (h₂ : l₂.Pairwise R) (h : ∀ x, x ∈ l₁ ↔ x ∈ l₂) : l₁ = l₂ := by
   induction l₁ generalizing l₂ with
   | nil => exact (List.eq_nil_iff_forall_not_mem.mpr fun x hx => by simpa using (h x).mpr hx).symm
   | cons x xs ih =>
@@ -59,13 +59,19 @@ theorem Increasing.ext {l₁ l₂ : List Int} (h₁ : Increasing l₁) (h₂ : I
         · exact e
         · rcases List.mem_cons.mp ((h y).mpr (.head _)) with e | hy'
           · exact e.symm
-          · exact absurd (Int.lt_trans (hx y hy') (hy x hx')) (Int.lt_irrefl x)
+          · exact absurd (trans (hx y hy') (hy x hx')) (irrefl x)
       subst hxy
       refine congrArg (x :: ·) (ih hxs hys fun z => ⟨fun hz => ?_, fun hz => ?_⟩)
       · refine (List.mem_cons.mp ((h z).mp (.tail _ hz))).resolve_left ?_
-        exact Int.ne_of_gt (hx z hz)
+        exact fun e => irrefl x (e ▸ hx z hz)
       · refine (List.mem_cons.mp ((h z).mpr (.tail _ hz))).resolve_left ?_
-        exact Int.ne_of_gt (hy z hz)
+        exact fun e => irrefl x (e ▸ hy z hz)
+
+/-- (T1) Danh sách tăng ngặt được xác định duy nhất bởi tập phần tử của nó. Vì vậy đặc tả "tăng
+ngặt và có đúng các phần tử này" chỉ cho phép một kết quả duy nhất. -/
+theorem Increasing.ext {l₁ l₂ : List Int} (h₁ : Increasing l₁) (h₂ : Increasing l₂)
+    (h : ∀ x, x ∈ l₁ ↔ x ∈ l₂) : l₁ = l₂ :=
+  sorted_ext Int.lt_irrefl Int.lt_trans h₁ h₂ h
 
 /-- (T1) Để kiểm tra một tính chất trên `l ++ [x]`, chỉ cần kiểm tra trên `l` và tại `x`. -/
 theorem forall_mem_concat {p : Int → Prop} {l : List Int} {x : Int} (hl : ∀ z ∈ l, p z) (hx : p x) :

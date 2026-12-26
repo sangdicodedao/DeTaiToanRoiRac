@@ -18,15 +18,16 @@ from visearch.core.ranking import idf
 
 ROOT = Path(__file__).resolve().parents[1]
 GUIDE = (ROOT / "docs" / "giai-thich-ma.md").read_text(encoding="utf-8")
-# Mỗi đoạn mã mở đầu bằng một dòng "# tên_tệp.py"; dòng "..." là chỗ đã lược.
-QUOTES = re.findall(r"```python\n# (\w+\.py)\n(.*?)```", GUIDE, re.DOTALL)
+# Mỗi đoạn mã mở đầu bằng một dòng "# tên_tệp.py" hoặc "-- TênTệp.lean"; dòng "..." là chỗ đã lược.
+QUOTES = re.findall(r"```(?:python\n#|lean\n--) (\w+\.\w+)\n(.*?)```", GUIDE, re.DOTALL)
+SOURCES = {".py": ROOT / "visearch" / "core", ".lean": ROOT / "lean" / "ViSearch"}
 EXAMPLE = (ROOT / "docs" / "bao-cao" / "3-mo-hinh.typ").read_text(encoding="utf-8").split("<vi-du-tay>")[1]
 TEXTS = ("nội quy thư viện", "thư viện mở cửa", "quy trình mượn sách thư viện", "viện phí")
 
 
 @pytest.mark.parametrize(("name", "code"), QUOTES, ids=[f"{name}-{i}" for i, (name, _) in enumerate(QUOTES)])
 def test_quoted_code_is_in_the_source(name: str, code: str) -> None:
-    source = (ROOT / "visearch" / "core" / name).read_text(encoding="utf-8")
+    source = (SOURCES[Path(name).suffix] / name).read_text(encoding="utf-8")
     at = 0
     for part in re.split(r"^ *\.\.\.\n", code, flags=re.MULTILINE):
         at = source.find(part, at)
@@ -34,11 +35,12 @@ def test_quoted_code_is_in_the_source(name: str, code: str) -> None:
 
 
 def test_every_code_block_names_its_file() -> None:
-    assert GUIDE.count("```python") == len(QUOTES) > 20
+    assert GUIDE.count("```python") + GUIDE.count("```lean") == len(QUOTES) > 20
 
 
 def test_every_core_file_is_explained() -> None:
-    files = {path.name for path in (ROOT / "visearch" / "core").glob("*.py")} - {"__init__.py"}
+    files = {path.name for suffix, folder in SOURCES.items() for path in folder.glob(f"*{suffix}")}
+    files -= {"__init__.py", "Audit.lean"}
     assert {name for name in files if f"`{name}`" not in GUIDE} == set()
 
 

@@ -3,20 +3,31 @@ import ViSearch
 /-!
 # Trả lời các ca thử do `compare.py` đưa sang
 
-Dòng đầu là `n;d₀₀,d₀₁,…`: bảng khoảng cách của `n` từ. Mỗi dòng sau là một ca, và mô hình trả lời bằng
-một dòng:
+Mỗi dòng là một ca: một chữ cái cho biết loại ca, rồi các phần cách nhau bằng `;`. Mô hình trả lời
+bằng một dòng. Dãy số viết cách nhau bằng dấu phẩy; mỗi từ là dãy mã chữ của nó.
 
-* `M a;b`: giao, hợp, hiệu của hai dãy số.
-* `Q q;D;I₀;I₁;…`: truy vấn `q` viết theo lối tiền tố (`n` là NOT, `a` là AND, `o` là OR, chữ số là từ),
-  tập tài liệu `D`, rồi danh sách của từng từ.
-* `B w;q;r`: dựng cây BK từ các từ `w`, rồi tìm những từ cách `q` không quá `r`.
+* `M a;b`: giao, hợp, hiệu của hai dãy số, rồi giao nhảy.
+* `Q q;D;I₀;I₁;…`: truy vấn `q` viết theo lối tiền tố (`n` là NOT, `a` là AND, `o` là OR, chữ số là
+  từ), tập tài liệu `D`, rồi danh sách của từng từ.
+* `E u;a;x`: xâu bit Elias–Fano của dãy `a` trong tập nền [0, u); chỗ tìm được của từng số trong
+  `x`; các byte VByte của `a`.
+* `W k;D;p₀;p₁;…`: `k` kết quả tốt nhất trong tập tài liệu `D`; danh sách của mỗi từ gồm các cặp số
+  hiệu tài liệu và phần điểm, viết liền nhau.
+* `L a;b`: khoảng cách giữa hai từ, tính theo nửa đơn vị.
+* `B r;q;w₀;w₁;…`: dựng cây BK từ các từ `w`, rồi tìm những từ cách `q` không quá `r`.
+* `F h;m;w₀;w₁;…`: những từ khớp mẫu `m` trong từ điển `w`; các mảnh của mẫu cách nhau bằng `|`, và
+  `h` là một số lớn hơn mọi mã chữ.
 -/
 
 open ViSearch ViSearch.SetOps
 
 def numbers (s : String) : List Int := if s.isEmpty then [] else (s.splitOn ",").map String.toInt!
 
-def text (l : List Int) : String := ",".intercalate (l.map toString)
+def naturals (s : String) : List Nat := (numbers s).map Int.toNat
+
+def text {α : Type} [ToString α] (l : List α) : String := ",".intercalate (l.map toString)
+
+def increasing (l : List Nat) : List Nat := (l.toArray.qsort (· < ·)).toList.eraseDups
 
 instance : Inhabited (Query Nat × List Char) := ⟨.term 0, []⟩
 
@@ -27,37 +38,61 @@ partial def query : List Char → Query Nat × List Char
   | c :: rest => (.term (c.toNat - '0'.toNat), rest)
   | [] => panic! "truy vấn bị cụt"
 
-/-- Ba tiên đề của `Metric` được kiểm bằng cách thử mọi bộ ba từ, nên bảng sai thì không có metric nào. -/
-def metric? (n : Nat) (d : Fin n → Fin n → Nat) : Option (Metric (Fin n)) :=
-  if h : (∀ x y, d x y = 0 ↔ x = y) ∧ (∀ x y, d x y = d y x) ∧ (∀ x y z, d x z ≤ d x y + d y z)
-  then some ⟨d, h.1, h.2.1, h.2.2⟩ else none
+def merges (a b : List Int) : List (List Int) :=
+  let array := b.toArray
+  [intersectMerge a b, unionMerge a b, differenceMerge a b,
+    Gallop.intersect (array.getD · 0) array.size a 0]
 
-def answer {n : Nat} (m : Metric (Fin n)) (kind : Char) (parts : List String) : Option String := do
-  let words (s : String) : List (Fin n) :=
-    (numbers s).filterMap fun k => if h : k.toNat < n then some ⟨k.toNat, h⟩ else none
+def compressed (u : Nat) (a x : List Nat) : List String :=
+  let l := EliasFano.lowWidth a.length u
+  let lows := EliasFano.lows l a
+  let low := lows.flatMap fun r => (List.range l).map r.testBit
+  let high := EliasFano.unary l 0 a
+  let high := high ++ List.replicate (EliasFano.bits a.length u - low.length - high.length) false
+  [String.mk ((low ++ high).map fun bit => if bit then '1' else '0'),
+    text (x.map (EliasFano.nextGeq l high lows)), text (VByte.encode 0 a)]
+
+def pairs : List Nat → Wand.Postings
+  | d :: w :: rest => (d, w) :: pairs rest
+  | _ => []
+
+/-- Cửa sổ 16 tài liệu, cửa sổ có tổng cận lớn được xét trước, như trong chương trình. -/
+def ranked (k : Nat) (live : List Nat) (lists : List Wand.Postings) : List Wand.Hit :=
+  let terms := lists.map fun l =>
+    { postings := l, limit := fun w => ((l.filter (·.1 / 16 = w)).map (·.2)).foldl max 0 }
+  let total (w : Nat) : Nat := (terms.map fun t : Wand.Term => t.limit w).sum
+  let windows := (lists.flatten.map (·.1 / 16)).eraseDups.mergeSort fun v w => total w ≤ total v
+  Wand.search k live.contains (· / 16) terms windows
+
+def answer (kind : Char) (parts : List String) : Option (List String) :=
   match kind, parts with
-  | 'M', [a, b] =>
-    let (a, b) := (numbers a, numbers b)
-    some s!"{text (intersectMerge a b)};{text (unionMerge a b)};{text (differenceMerge a b)}"
+  | 'M', [a, b] => some ((merges (numbers a) (numbers b)).map text)
   | 'Q', q :: live :: lists =>
     let lists := lists.map numbers
-    some (text ((query q.data).1.search (fun t => lists[t]!) (numbers live)))
-  | 'B', [ws, q, r] =>
-    let found := BKTree.searchAll m (← (words q).head?) r.toNat! (BKTree.build m (words ws))
-    some (text ((found.map fun w => (w.val : Int)).toArray.qsort (· < ·)).toList)
+    some [text ((query q.data).1.search (fun t => lists[t]!) (numbers live))]
+  | 'E', [u, a, x] => some (compressed u.toNat! (naturals a) (naturals x))
+  | 'W', k :: live :: lists =>
+    let found := ranked k.toNat! (naturals live) (lists.map fun l => pairs (naturals l))
+    some [text (found.flatMap fun (score, d) => [d, score])]
+  | 'L', [a, b] =>
+    some [toString (EditDistance.words.dist (naturals a) (naturals b))]
+  | 'B', r :: q :: ws =>
+    let ws := ws.map naturals
+    let tree := BKTree.build EditDistance.words ws
+    let found := BKTree.searchAll EditDistance.words (naturals q) r.toNat! tree
+    some [text (increasing (found.map ws.indexOf))]
+  | 'F', hash :: pattern :: ws =>
+    let pieces := (pattern.splitOn "|").map naturals
+    let (head, inner, tail) := (pieces.head!, pieces.tail.dropLast, pieces.getLast!)
+    some [text (increasing (FMIndex.find hash.toNat! (ws.map naturals) head inner tail))]
   | _, _ => none
 
 def main : IO UInt32 := do
   let input ← IO.getStdin
-  let [n, table] := (← input.getLine).trimRight.splitOn ";" | throw <| IO.userError "thiếu bảng khoảng cách"
-  let n := n.toNat!
-  let table := (numbers table).toArray
-  let some m := metric? n fun x y => table[x.val * n + y.val]!.toNat
-    | throw <| IO.userError "bảng khoảng cách không thỏa ba tiên đề"
   repeat
     let line := (← input.getLine).trimRight
     if line.isEmpty then break
-    let some reply := answer m line.front ((line.drop 2).splitOn ";")
+    let some reply := answer line.front ((line.drop 2).splitOn ";")
       | throw <| IO.userError s!"không hiểu ca thử: {line}"
-    IO.println reply
+    IO.println (";".intercalate reply)
   return 0

@@ -13,8 +13,8 @@ chèn lần lượt trả về một từ khi và chỉ khi từ đó đã đư�
 namespace ViSearch
 
 /-- (T6) Khoảng cách nhận giá trị số tự nhiên, thỏa ba tiên đề của không gian mêtric. Mã Python tính
-khoảng cách Levenshtein có trọng số theo nửa đơn vị nên giá trị luôn là số tự nhiên. Ở đây ba tiên
-đề là giả thiết; việc khoảng cách Levenshtein thỏa chúng phải chứng minh riêng. -/
+khoảng cách Levenshtein có trọng số theo nửa đơn vị nên giá trị luôn là số tự nhiên. Trong tệp này
+ba tiên đề là giả thiết; `EditDistance.lean` chứng minh khoảng cách của chương trình thỏa chúng. -/
 structure Metric (α : Type) where
   /-- Khoảng cách giữa hai từ. -/
   dist : α → α → Nat
