@@ -24,12 +24,13 @@ Một phòng ban, một lớp học hay một thư viện nhỏ thường giữ 
 
 Sản phẩm có đủ sáu chức năng F1–F6 và giải sáu bài toán T1–T6 của đề tài. Lõi, gồm chỉ mục, phép tập hợp, nén, xếp hạng và khoảng cách chuỗi, được cài từ đầu, không dùng thư viện tìm kiếm nào. Thư viện ngoài chỉ dùng để đọc tệp, làm máy chủ và giao diện, và làm đối chứng khi đo (Lucene, Roaring).
 
-Các giới hạn được chọn từ đầu: một kho trên một máy, do một người quản lý, nên không có đăng nhập và phân quyền; không nhận dạng chữ trong ảnh quét; tìm theo từ, không theo nghĩa. Phần mở rộng tùy chọn của đề tài (tìm theo vectơ, chỉ mục FM) không làm.
+Các giới hạn được chọn từ đầu: một kho trên một máy, do một người quản lý, nên không có đăng nhập và phân quyền; không nhận dạng chữ trong ảnh quét; tìm theo từ, không theo nghĩa. Trong hai phần mở rộng tùy chọn của đề tài, chỉ mục FM được làm trọn vẹn (@mau-fm); xếp hạng lai với vectơ được thử và đo, nhưng không đưa vào sản phẩm vì có lợi với kiểu câu hỏi này mà có hại với kiểu khác (E17).
 
 == Đóng góp của nhóm
 
-- *Một lõi tìm kiếm mà mọi thuật toán đều có chứng minh gắn với mã.* Các biến trong chứng minh là các biến của chương trình, và bộ kiểm thử dừng ở từng vòng lặp để kiểm đúng bất biến đã phát biểu (@kiem-thu). Ba phần được Lean 4 kiểm lại, kèm phép đối chiếu mô hình Lean với mã đang chạy (@lean).
-- *Cắt tỉa vẫn đúng khi kho thay đổi.* Cận điểm theo từng cửa sổ 16 tài liệu được tính sẵn một lần, và Bổ đề 5.1 cho cách hiệu chỉnh khi thêm, xóa tài liệu làm đổi độ dài trung bình, không phải tính lại.
-- *Khoảng cách chuỗi hợp với tiếng Việt.* Sai dấu thanh tốn bằng nửa sai chữ, và vẫn là một metric nên cây BK dùng được (Định lý 6.1). Ví dụ 6.3 cho thấy một cách cho giá tự nhiên hơn sẽ làm phép tìm bỏ sót.
-- *Hai cận cho thứ tự giao.* Xếp danh sách ngắn trước là tốt nhất trong trường hợp xấu nhất (Mệnh đề 3.3), và không bao giờ tốn quá hai lần thứ tự tốt nhất (Mệnh đề 3.5).
-- *Đo ở quy mô thật và chạy ở nơi người dùng cần.* Mọi kết quả đo trên 100.000 văn bản, có Lucene làm đối chứng, chạy lại được bằng một lệnh. Bản trực tuyến dùng cùng mã nguồn, không cần cài gì và không gửi tài liệu của người dùng đi đâu.
+- *Một lõi tìm kiếm mà mọi thuật toán đều có chứng minh gắn với mã.* Biến trong chứng minh là biến của chương trình; bộ kiểm thử dừng ở từng vòng lặp để kiểm đúng bất biến đã phát biểu (@kiem-thu), và Lean 4 kiểm lại phần tính đúng của mọi bài toán trừ T2 (@lean).
+- *Cắt tỉa vẫn đúng khi kho thay đổi.* Bổ đề 5.1 cho phép hiệu chỉnh các cận điểm đã tính sẵn, thay vì tính lại, khi thêm hoặc xóa tài liệu.
+- *Khoảng cách chuỗi hợp với tiếng Việt.* Sai dấu thanh tốn bằng nửa sai chữ mà vẫn là một metric (Định lý 6.1), nên cây BK dùng được. Ví dụ 6.3 cho thấy một cách cho giá khác, thoạt nhìn tự nhiên hơn, làm phép tìm bỏ sót.
+- *Hai cận cho thứ tự giao.* Danh sách ngắn trước là tốt nhất trong trường hợp xấu nhất (Mệnh đề 3.3), và không bao giờ tốn quá hai lần thứ tự tốt nhất (Mệnh đề 3.5).
+- *Tìm theo mẫu trên chính bộ mã nén của chỉ mục.* Nhờ Định lý 8.1, tìm được `*đuôi` hay `đầu*đuôi` mà không phải đọc từ điển, bằng một chỉ mục nhỏ hơn chính từ điển (E15).
+- *Đo ở quy mô thật.* Mọi kết quả đo trên 100.000 văn bản, có Lucene làm đối chứng, chạy lại được bằng một lệnh.

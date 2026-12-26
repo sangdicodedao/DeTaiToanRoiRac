@@ -4,6 +4,7 @@
 #let tang = ket-qua("speedup")
 #let cn = ket-qua("updates")
 #let thu-tu = ket-qua("order")
+#let mau = ket-qua("wildcard")
 
 = Thuật toán <thuat-toan>
 
@@ -166,7 +167,7 @@ _Thứ tự giao._ Khi giao nhiều danh sách, chương trình xếp chúng the
   Đặt $s = s_1 + ... + s_m$. Tổng các số hạng thứ hai là $s - s_(pi_1)$. Trong các số hạng thứ nhất, số hạng $i = 2$ bằng $s_(pi_1)$, còn $m - 2$ số hạng sau đều không nhỏ hơn $s_1$. Vậy $C(pi) >= s + (m - 2) s_1$, và thứ tự tăng dần đạt đúng dấu bằng.
 ]
 
-#menh-de("3.4", ten: [giới hạn của việc tối ưu])[Bài toán "truy vấn $q$ có rỗng trên mọi kho hay không" là co-NP-đầy đủ. Do đó, nếu $"P" != "NP"$, không có thuật toán thời gian đa thức nào luôn tìm được kế hoạch rẻ nhất.]
+#menh-de("3.4", ten: [giới hạn của việc tối ưu])[Với $q$ gồm các từ nối bằng AND, OR, NOT, bài toán "$q$ có rỗng trên mọi kho hay không" là co-NP-đầy đủ. Do đó, nếu $"P" != "NP"$, không có thuật toán thời gian đa thức nào luôn tìm được kế hoạch rẻ nhất.]
 
 #chung-minh[
   Coi mỗi từ của $q$ là một biến mệnh đề. Nếu công thức $q$ không thỏa được thì không tài liệu nào làm $q$ đúng, nên $⟦q⟧$ rỗng trên mọi kho. Nếu $q$ thỏa được bởi một phép gán, lấy kho chỉ gồm một tài liệu chứa đúng các từ được gán đúng; khi đó $⟦q⟧$ khác rỗng. Vậy bài toán đang xét chính là "công thức không thỏa được", co-NP-đầy đủ theo định lý Cook–Levin. Kế hoạch rẻ nhất của một truy vấn luôn rỗng là kế hoạch rỗng, không phải đọc danh sách nào, và truy vấn thỏa được thì không thể có kế hoạch rỗng. Vậy thuật toán luôn tìm được kế hoạch rẻ nhất sẽ giải được bài toán co-NP-đầy đủ này.
@@ -299,7 +300,7 @@ Với TF-IDF, giá trị được lưu là tần suất lớn nhất, không ph�
 
   Mỗi vòng hoặc kết thúc cửa sổ, hoặc đưa ít nhất một con trỏ tiến lên, nên thuật toán dừng. Lập luận không dùng gì về thứ tự của các cửa sổ.
 
-  _Số thực dấu phẩy động._ Điểm của $d$ do cùng một hàm tính, cộng theo cùng thứ tự, dù cắt tỉa hay vét cạn, nên hai bên bằng nhau tới từng bit. Tổng của nhiều nhất 32 số không âm có sai số tương đối dưới $10^(-14)$, còn mỗi cận được nới thêm $10^(-9)$ lần, nên các bất đẳng thức trên vẫn đúng giữa các số đã làm tròn.
+  _Số thực dấu phẩy động._ Điểm của $d$ do cùng một hàm tính, cộng theo cùng thứ tự, dù cắt tỉa hay vét cạn, nên hai bên bằng nhau tới từng bit. Tổng của nhiều nhất 64 số không âm có sai số tương đối dưới $10^(-14)$, còn mỗi cận được nới thêm $10^(-9)$ lần, nên các bất đẳng thức trên vẫn đúng giữa các số đã làm tròn.
 ]
 
 #menh-de("5.3", ten: [những tài liệu bắt buộc phải chấm])[Trong một cửa sổ được xét, tài liệu $d$ được chấm khi và chỉ khi tổng các $b(r, W)$ trên những đơn vị $r$ có trong $d$ không nhỏ hơn $theta$ tại thời điểm thuật toán đi tới $d$.]
@@ -382,10 +383,51 @@ Chỉ mục là một dãy _đoạn_ bất biến phủ các khoảng số hiệ
   Kết quả và điểm chỉ phụ thuộc $D$, $I$, $P$, $N$ và $A$. Các đại lượng này được giữ đúng sau từng thao tác: xâu bit còn dùng là $D$; danh sách của từ $t$ trong các đoạn, lọc qua xâu bit, là $I(t)$, vì các đoạn phủ những khoảng số hiệu rời nhau và không bao giờ bị sửa; tổng $"df"$ của các đoạn trừ số tài liệu đã xóa chứa $t$ là $abs(I(t))$; $N$ và tổng độ dài được cộng trừ khi thêm, xóa. Phép gộp chỉ chép lại các lần xuất hiện của tài liệu còn dùng theo đúng thứ tự, đồng thời trừ số tài liệu bị loại khỏi bộ đếm đã xóa, nên không đổi đại lượng nào.
 ]
 
+== Phần mở rộng: tìm theo mẫu bằng chỉ mục FM <mau-fm>
+
+_Mẫu_ là một từ có dấu \*, mỗi dấu thay cho một dãy chữ bất kỳ, kể cả dãy rỗng: `th*ng` khớp "thắng", "thông", "thang". Chỉ mục FM @ferragina-manzini tìm mọi từ khớp mẫu mà không duyệt từ điển, và phép toán duy nhất nó cần lại là phép tìm trên danh sách nén của T4.
+
+Xếp các từ, đã bỏ dấu, thành $w_0 <= w_1 <= ... <= w_(m-1)$ rồi viết $X = \$ w_0 \$ w_1 \$ ... \$ w_(m-1) \$ "#"$, trong đó \$ nhỏ hơn mọi chữ còn \# lớn hơn mọi chữ. Gọi $n$ là độ dài của $X$, và _hàng_ $j$ là hậu tố đứng thứ $j$, đếm từ 0, khi xếp các hậu tố của $X$ theo thứ tự từ điển. Với mỗi ký hiệu $c$, gọi $C_c$ là số hậu tố bắt đầu bằng ký hiệu nhỏ hơn $c$, $A_c$ là tập các hàng mà ngay trước hậu tố là ký hiệu $c$, và $r_c (x)$ là số phần tử nhỏ hơn $x$ của $A_c$. Dãy các ký hiệu đứng trước, đọc theo hàng, là biến đổi Burrows–Wheeler @burrows-wheeler\; các tập $A_c$ là chỉ mục ngược của nó. Viết $(a, b)$ cho _khoảng hàng_ từ $a$ tới $b - 1$. Vì các hậu tố đã xếp, những hậu tố bắt đầu bằng cùng một chuỗi $P$ chiếm một khoảng hàng, gọi là khoảng của $P$.
+
+#dinh-ly("8.1", ten: [tìm lùi])[Với mọi khoảng hàng $(a, b)$ và ký hiệu $c$ khác \#, các hậu tố $c S$ có $S$ ở một hàng của $(a, b)$ chiếm đúng khoảng $(C_c + r_c (a), C_c + r_c (b))$. Nói riêng, nếu $(a, b)$ là khoảng của $P$ thì khoảng mới là khoảng của $c P$.]
+
+#chung-minh[
+  Các hậu tố bắt đầu bằng $c$ đứng liền nhau, từ hàng $C_c$. Mỗi hậu tố ấy có dạng $c S$ với $S$ khác rỗng, ở một hàng $x in A_c$, và chúng xếp theo thứ tự của $S$, nên $c S$ ở hàng $C_c + r_c (x)$. Khi $x$ chạy qua các phần tử của $A_c$ từ $a$ tới $b - 1$, $r_c (x)$ nhận đúng các giá trị từ $r_c (a)$ tới $r_c (b) - 1$. Phần sau đúng vì $c S$ bắt đầu bằng $c P$ khi và chỉ khi $S$ bắt đầu bằng $P$.
+]
+
+Mỗi $r_c (x)$ là chỉ số của phần tử nhỏ nhất $>= x$ trong $A_c$, nên @tt-ef tính được ngay trên danh sách nén. @tt-mau dùng thêm một nhận xét @ferragina-venturini: vì các từ xếp tăng, dấu \$ trước $w_k$ ở hàng $k$ và dấu \$ sau $w_k$ ở hàng $k + 1$, nên dịch khoảng hàng thêm một là chuyển từ đầu các từ sang cuối các từ ấy.
+
+#thuat-toan([Tìm từ theo mẫu. $"lùi"(p, a, b)$ là khoảng của các hậu tố $p S$ có $S$ ở một hàng của $(a, b)$.],
+  [mẫu $p_0 * p_1 * ... * p_s$], [mọi từ của từ điển khớp mẫu])[
++ *hàm* $"lùi"(p, a, b)$
+  + *với mỗi* chữ $c$ của $p$, từ phải sang trái *làm* $a <- C_c + r_c (a)$; $b <- C_c + r_c (b)$
+  + *trả về* $(a, b)$
++ $(a, b) <- "lùi"(\$ p_0, 0, n)$, bỏ hàng của hậu tố \$\#; đó là các từ bắt đầu bằng $p_0$
++ $G_s <- "lùi"(p_s, a + 1, b + 1)$, là các từ có cả hai đầu; $G_i <- "lùi"(p_i, 0, n)$ với $0 < i < s$
++ chọn khoảng ngắn nhất trong $(a, b), G_1, ..., G_s$; với mỗi hàng của nó, bỏ dần chữ đầu của hậu tố tới dấu \$ kế tiếp; dấu ấy ở hàng $k + 1$ thì từ cần xét là $w_k$
++ *trả về* những từ $w_k$ khớp mẫu
+] <tt-mau>
+
+#menh-de("8.2", ten: [dung lượng])[Nén bằng Elias–Fano, các danh sách $A_c$ dùng ít hơn $n (H_0 + 3)$ bit, với $n H_0$ là tổng của các số $n_c log_2 (n \/ n_c)$ và $n_c = abs(A_c)$, tức $H_0$ là entropy của $X$ không kể dấu \# ở cuối.]
+
+#chung-minh[
+  $A_c$ gồm $n_c$ số nhỏ hơn $n$. Theo Định lý 4.1, nó dùng ít hơn $2 n_c + n_c ceil(log_2 (n \/ n_c))$ bit, tức ít hơn $3 n_c + n_c log_2 (n \/ n_c)$. Cộng theo $c$; tổng các $n_c$ là $n - 1$, vì chỉ có $X$ là hậu tố không có ký hiệu đứng trước.
+]
+
+#bo-de("8.3", ten: [khớp tham lam])[Từ $w$ khớp mẫu $p_0 * p_1 * ... * p_s$ khi và chỉ khi $w$ có $p_0$ ở đầu, $p_s$ ở cuối, không chồng lên nhau, và trong phần còn lại, lần lượt lấy chỗ sớm nhất sau mảnh trước cho $p_1, ..., p_(s-1)$ thì mảnh nào cũng có chỗ.]
+
+#chung-minh[Nếu có một cách đặt các mảnh thì theo quy nạp, mảnh thứ $i$ của cách tham lam kết thúc không muộn hơn mảnh thứ $i$ của cách ấy, nên mảnh kế tiếp vẫn còn chỗ. Chiều ngược lại hiển nhiên.]
+
+#menh-de("8.4", ten: [một chỉ mục cho cả hai cách gõ])[Nếu từ $t$ khớp mẫu $p$ thì $beta(t)$ khớp mẫu $beta(p)$.]
+
+#chung-minh[$beta$ thay từng chữ một nên $beta(x y) = beta(x) beta(y)$. Cắt $t$ thành các mảnh của $p$ xen với những dãy mà dấu \* thay thế, rồi lấy $beta$ của từng khúc.]
+
+Vì vậy chỉ cần lập chỉ mục trên các dạng bỏ dấu; mẫu có dấu thì tìm bằng $beta(p)$ rồi lọc lại. Biết cỡ của mọi khoảng chỉ tốn $O(abs(p) log n)$, nên mẫu quá rộng như `*a*` bị từ chối ngay, trước khi phải liệt kê từ nào. Mỗi từ được liệt kê tốn thêm $O(L log n)$, với $L$ là độ dài từ dài nhất. Các hậu tố được xếp bằng cách nhân đôi số ký hiệu đem so @manber-myers\; mỗi dấu \$ biết sẵn hạng của mình nên chỉ cần $1 + ceil(log_2 L)$ vòng.
+
 == Độ phức tạp và so sánh các phương án <so-sanh>
 
 #figure(
-  caption: [Độ phức tạp trong trường hợp xấu nhất. $n$, $m$: độ dài hai danh sách; $N$: số tài liệu; $L$: độ dài từ; $r$: số đơn vị của truy vấn; $h$: số chỗ khớp trong tài liệu.],
+  caption: [Độ phức tạp trong trường hợp xấu nhất. $n$, $m$: độ dài hai danh sách; $N$: số tài liệu; $L$: độ dài từ; $r$: số đơn vị của truy vấn. Ở hai dòng cuối, $n$ là cỡ của từ điển và của kho.],
   bang(
     columns: (1.1fr, 1.6fr, 1.2fr, 1.35fr), align: (left, left, left, left),
     dau: ([Thao tác], [Thời gian], [Bộ nhớ thêm], [Cận dưới hoặc độ khó]),
@@ -397,8 +439,8 @@ Chỉ mục là một dãy _đoạn_ bất biến phủ các khoảng số hiệ
     [WAND], [$O(r sum_t "df"(t))$, cộng $O(log k)$ mỗi tài liệu chấm], [$O(k + r N\/16)$], [Mệnh đề 5.3],
     [Khoảng cách có trọng số], [$O(L^2)$], [$O(L)$], [không $O(L^(2 - eta))$ nếu SETH đúng],
     [Tìm trên cây BK], [$O(abs(T) dot L^2)$], [$O(abs(T))$], [],
+    [Tìm theo mẫu $p$], [$O(abs(p) log n)$, cộng $O(L log n)$ mỗi từ liệt kê], [$n (H_0 + 3)$ bit], [$Omega(abs(p))$ để đọc mẫu],
     [Thêm tài liệu], [$O(log n)$ mỗi từ, khấu hao], [đoạn đang gộp], [],
-    [Đoạn trích], [$O(abs(d) + h log h)$], [$O(abs(d))$], [$Omega(abs(d))$ để đọc văn bản],
   ),
 ) <bang-do-phuc-tap>
 
@@ -408,47 +450,47 @@ Chỉ mục là một dãy _đoạn_ bất biến phủ các khoảng số hiệ
 #figure(
   caption: [Các phương án đã cân nhắc cho từng việc. Số đo lấy ở @thuc-nghiem, trên 100.000 văn bản.],
   bang(
-    columns: (auto, 1.15fr, 1.75fr), align: (left, left, left),
+    columns: (auto, auto, 1fr), align: (left, left, left),
     dau: ([Việc], [Phương án], [Nhận xét và lựa chọn]),
     [Giao hai danh sách], [Trộn], [Nhanh nhất khi hai cỡ gần nhau. *Dùng khi* $m < 16 n$],
     [], [Nhảy], [Nhanh gấp #lech(16) lần trộn khi lệch 16 lần, #lech(4096) lần khi lệch 4.096 lần. *Dùng khi* $m >= 16 n$],
-    [], [Bảng băm], [Kỳ vọng $O(n + m)$ nhưng mất thứ tự và tốn thêm bảng; không dùng],
     [], [Xâu bit], [Khoảng 1,4 µs bất kể mật độ, nhưng giữ sẵn mọi xâu bit cần gấp #so(ds.compression.all.lists * 100000 / 8 / ket-qua("lucene").bytes.ViSearch, le: 0) lần cả chỉ mục. *Dùng cho* phần bù và hợp nhiều tập],
     vach[Lưu danh sách], [Elias–Fano], [#bit("elias_fano") bit mỗi phần tử, tìm được mà không giải nén. *Được chọn*],
     [], [VByte; Roaring], [#bit("vbyte") và #bit("roaring") bit mỗi phần tử; cài hoặc gọi để đối chứng],
     vach[Tìm top-10], [Chấm mọi tài liệu khớp], [Trung bình #so(dung.ranked.bm25.mean_documents_matching, le: 0) tài liệu một truy vấn; giữ lại để đối chứng],
-    [], [WAND, một cận cho cả kho], [Trung bình #cham("có biên dịch") tài liệu],
-    [], [WAND, cận theo cửa sổ], [Trung bình #cham("cận theo cửa sổ") tài liệu. *Được chọn*],
+    [], [WAND], [Trung bình #cham("có biên dịch") tài liệu với một cận cho cả kho, #cham("cận theo cửa sổ") với cận theo cửa sổ. *Được chọn*],
     vach[Tìm từ gần giống], [Tính khoảng cách tới mọi từ], [#so(mo.lookup.at("delta 1").scan_ms.median, le: 0) ms một từ; giữ lại để đối chứng],
     [], [Cây BK], [#so(mo.lookup.at("delta 1").tree_ms.median, le: 1) ms với $delta = 1$; #so(mo.lookup.at("delta 2").tree_ms.median, le: 1) ms với $delta = 2$. *Được chọn*],
+    vach[Tìm từ khớp mẫu], [Quét cả từ điển], [#so(mau.patterns.at("*đuôi").scan_ms.median, le: 1) ms một mẫu dạng `*đuôi`; giữ lại để đối chứng],
+    [], [Chỉ mục FM], [#so(mau.patterns.at("*đuôi").index_ms.median) ms, và nhỏ hơn chính từ điển. *Được chọn*],
     vach[Thêm một tài liệu], [Dựng lại chỉ mục], [#so(cn.build.steps.last().seconds, le: 0) giây],
-    [], [Mỗi lần một đoạn, không gộp], [Số đoạn tăng tuyến tính, truy vấn chậm dần],
     [], [Gộp logarit], [#so(cn.changes.add_ms.median, le: 1) ms, chỉ mục luôn có $O(log n)$ đoạn. *Được chọn*],
   ),
 ) <bang-phuong-an>
 
 == Hình thức hóa bằng Lean 4 <lean>
 
-Ba phần then chốt được viết lại và chứng minh bằng Lean 4 @lean4 trong thư mục `lean/`: phép trộn, bộ tối ưu và cây BK. Tổng cộng khoảng 1.100 dòng, không dùng thư viện ngoài và không có chỗ nào bỏ trống bằng `sorry`.
+Phần tính đúng của mọi bài toán trừ T2, và của phần mở rộng, được viết lại và chứng minh bằng Lean 4 @lean4 trong thư mục `lean/`: 31 định lý chính, khoảng 4.200 dòng, không dùng thư viện ngoài, không có chỗ nào bỏ trống bằng `sorry`.
 
 #figure(
   caption: [Các định lý chính đã được Lean kiểm tra.],
   bang(
     columns: (auto, auto, 1fr), align: (left, left, left),
     dau: ([Tên trong Lean], [Ứng với], [Nội dung]),
-    [`intersectMerge_correct`, \ `unionMerge_correct`, \ `differenceMerge_correct`], [Định lý 1.1–1.3], [Với hai dãy số nguyên tăng ngặt, kết quả tăng ngặt và có đúng các phần tử của $A inter B$, $A union B$, $A without B$],
-    [`intersectSteps_le`, \ và hai định lý tương tự], [Định lý 1.1–1.3], [Số vòng lặp không quá $abs(A) + abs(B)$],
-    [`optimize_correct`, \ `optimize_sign`], [Định lý 3.1], [Kế hoạch kèm dấu có đúng ngữ nghĩa của truy vấn],
-    [`search_correct`], [1.1–1.3 và 3.1], [Tối ưu rồi trộn các danh sách cho đúng tập $⟦q⟧$],
-    [`interAll_perm`, \ `intersectAll_perm`, \ `intersectAll_sort`], [Thứ tự giao, T3], [Đổi thứ tự giao không đổi kết quả],
-    [`BKTree.search_build`], [Định lý 6.2], [Tìm trên cây dựng bằng cách chèn dần trả về đúng các từ cách $q$ không quá $delta$, với mọi metric nhận giá trị tự nhiên],
+    [`intersectMerge_correct`, \ `intersectSteps_le`], [1.1–1.3], [Giao trộn cho dãy tăng ngặt gồm đúng các phần tử của $A inter B$, sau không quá $abs(A) + abs(B)$ vòng lặp; hợp và hiệu cũng có hai định lý như vậy],
+    [`gallop_count`, \ `Gallop.intersect_correct`], [1.4a, 1.4], [Một lần nhảy tốn không quá $2 ceil(log_2 (g + 1)) + 1$ phép so sánh; giao nhảy cho đúng $A inter B$],
+    [`optimize_correct`, \ `search_correct`], [3.1], [Kế hoạch kèm dấu có đúng nghĩa của truy vấn; tính kế hoạch bằng các phép trộn thì được đúng $⟦q⟧$],
+    [`bits_le`, `decode_encode`, \ `nextGeq_correct`], [4.1–4.3], [Cận số bit của Elias–Fano; giải nén ra đúng dãy cũ, với cả VByte; tìm đúng phần tử nhỏ nhất $>= x$ trên dữ liệu nén],
+    [`search_eq_exhaustive`], [5.2], [WAND và vét cạn trả về cùng một danh sách, giống cả điểm lẫn thứ tự],
+    [`lev_triangle`, `program_eq_lev`, \ `search_words`], [6.1, 6.2], [$"ed"$ là một metric; vòng lặp quy hoạch động tính đúng nó; cây BK trả về đúng các từ trong bán kính],
+    [`FMIndex.mem_find`], [8.1, 8.3], [Tìm theo mẫu trả về đúng những từ khớp mẫu],
   ),
 ) <bang-lean>
 
-*Cấu trúc chứng minh.* Mỗi phép trộn được viết thành một _hàm bước_ trên trạng thái gồm phần chưa đọc của $A$, phần chưa đọc của $B$ và phần đã ghi. Nguyên lý bất biến được chứng minh một lần cho mọi vòng lặp: nếu tính chất đúng ở trạng thái đầu và được hàm bước giữ, thì nó đúng khi dừng, và số vòng không quá kích thước ban đầu của phần chưa đọc. Giao, hợp, hiệu chỉ còn phải nêu bất biến của mình, đúng là bất biến trong chứng minh trên giấy. Với bộ tối ưu, kiểu dữ liệu của kế hoạch không có phép bù, nên "không còn NOT" đúng ngay theo kiểu; phần còn lại là quy nạp theo cấu trúc cây, mỗi phép AND, OR xét bốn trường hợp dấu. Với cây BK, bất biến nói mọi từ trong cây con nhãn $k$ cách nút cha đúng $k$; chèn giữ bất biến, và bất biến cùng ba tiên đề metric cho tính đúng của phép tìm.
+*Cấu trúc chứng minh.* Mỗi vòng lặp được viết thành một hàm gọi lại chính nó, và bất biến của chứng minh trên giấy trở thành giả thiết quy nạp. Kiểu dữ liệu của kế hoạch không có phép bù, nên "không còn NOT" đúng ngay theo kiểu. Với WAND, "$k$ kết quả tốt nhất của một tập" là một vị từ mà chỉ đúng một danh sách thỏa, nên chỉ cần chứng minh WAND và vét cạn cùng thỏa nó.
 
-*Khó khăn gặp phải.* Lean đòi chứng minh mọi hàm đều dừng, nên vòng lặp có chỉ số phải mô tả lại thành hàm bước trên danh sách ngắn dần. Đặc tả "tăng ngặt và có đúng các phần tử này" chỉ có ích khi biết nó xác định duy nhất một dãy, nên phải có thêm một bổ đề về tính duy nhất. Phép trừ trên số tự nhiên của Lean dừng ở 0, nên điều kiện $abs(n - k) <= delta$ phải viết thành hai bất đẳng thức cộng, kèm bổ đề nối lại với phép trừ trên số nguyên. Cây BK có nút chứa danh sách cây con, vì vậy mọi định nghĩa và chứng minh phải đệ quy đồng thời trên cây và trên danh sách.
+*Khó khăn gặp phải.* Lean đòi chứng minh mọi hàm đều dừng, nên vòng lặp WAND phải kèm một đại lượng giảm dần: số phần tử mà các con trỏ chưa đi qua. Nút của cây BK chứa một danh sách cây con, nên chứng minh phải đệ quy đồng thời trên cây và trên danh sách. Sau khi bỏ dấu, từ điển có nhiều từ trùng nhau; hai hậu tố bắt đầu bằng hai từ trùng phải so tiếp sang các từ sau, và nhờ \# lớn hơn mọi chữ mà dấu \$ trước $w_k$ chắc chắn ở hàng $k$.
 
-*Kiểm tra.* `lean/check.py` dựng lại mọi chứng minh rồi hỏi Lean xem từng định lý dựa trên tiên đề nào; chỉ ba tiên đề chuẩn được chấp nhận. Chứng minh đúng về một mô hình sai thì vô nghĩa, nên `lean/compare.py` đưa cùng dữ liệu ngẫu nhiên vào mô hình Lean và mã Python: 5.000 cặp dãy, 6.000 truy vấn trên chỉ mục thật có xóa tài liệu, 1.200 lượt tìm trên cây BK. Hai bên trả lời giống nhau ở mọi ca.
+*Kiểm tra.* `lean/check.py` dựng lại mọi chứng minh rồi hỏi Lean xem từng định lý dựa trên tiên đề nào; chỉ ba tiên đề chuẩn được chấp nhận. Chứng minh đúng về một mô hình sai thì vô nghĩa, nên `lean/compare.py` đưa cùng dữ liệu ngẫu nhiên vào mô hình Lean và mã Python: 18.200 ca gồm phép giao, truy vấn trên chỉ mục có xóa tài liệu, từng bit của mã nén, top-$k$, khoảng cách, cây BK và mẫu. Hai bên trả lời giống nhau ở mọi ca.
 
-*Giới hạn.* Lean chứng minh trên danh sách số nguyên của Lean, không phải trên mảng NumPy hay mã máy. AND và OR trong mô hình có hai vế, còn chương trình gộp nhiều vế. Giao nhảy, xâu bit, tìm trên dữ liệu nén và WAND chỉ có chứng minh trên giấy cùng kiểm thử. Định lý về cây BK nhận ba tiên đề metric làm giả thiết; việc $"ed"$ thỏa chúng là Định lý 6.1, chứng minh trên giấy.
+*Giới hạn.* Lean chứng minh trên danh sách và số nguyên của Lean, không phải trên mảng NumPy hay mã máy. Nằm ngoài mô hình là xâu bit; chi phí của cả lượt giao nhảy, WAND và cây BK; AND, OR gộp nhiều vế; sai số của số thực; cách xếp bit vào từ máy và cách sắp hậu tố. Những phần ấy dựa vào chứng minh trên giấy và kiểm thử.

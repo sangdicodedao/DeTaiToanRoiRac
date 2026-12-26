@@ -1,7 +1,8 @@
 # Giải thích mã nguồn lõi
 
-Tài liệu này đi qua từng tệp trong `visearch/core/` theo thứ tự nên đọc, rồi tới phần chứng minh trong `lean/`. Mỗi phần nói tệp đó làm gì, đưa một ví dụ tính
-được bằng tay, dừng lại ở những dòng mã đáng dừng, và nói điều gì sẽ hỏng nếu đổi chúng.
+Tài liệu này đi qua từng tệp trong `visearch/core/` theo thứ tự nên đọc, rồi tới phần chứng minh trong `lean/`. Mỗi phần
+nói tệp đó làm gì, đưa một ví dụ tính được bằng tay, dừng lại ở những dòng mã đáng dừng, và nói điều gì sẽ hỏng nếu đổi
+chúng.
 
 - Chứng minh đầy đủ nằm ở chương 4 của báo cáo `docs/bao-cao.pdf`. Số hiệu định lý ở đây là số hiệu trong báo cáo.
 - Những lỗi đã gặp khi viết và cách tìm ra chúng nằm trong `docs/nhat-ky.md`.

@@ -145,7 +145,7 @@ def build(terms: list[str]) -> dict[str, Any]:
             "suffix_array": 4 * n,
         },
     }
-    assert bits / n <= entropy + 3 + index.letters.size / n, "vượt cận của Mệnh đề 8.2"
+    assert bits / n < entropy + 3, "vượt cận của Mệnh đề 8.2"
     print(f"Chỉ mục: {report}", flush=True)
     return report
 

@@ -14,7 +14,7 @@ import sys
 import tempfile
 import tomllib
 from collections import Counter
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from copy import deepcopy
 from dataclasses import dataclass
 from dataclasses import field as attribute
@@ -549,6 +549,11 @@ def table_widths(table: Table, shape: TableShape) -> list[float]:
     return natural if room >= 0 else [width * WIDTH / sum(natural) for width in natural]
 
 
+def may_break(rows: Sequence[Any], k: int) -> bool:
+    """Có được sang trang sau hàng ``k`` không: mỗi bên phải còn ít nhất ba hàng, và không cắt giữa một nhóm hàng."""
+    return k >= 3 and len(rows) - 1 - k >= 3 and bool(rows[k + 1].cells[0].text.strip())
+
+
 def format_tables(doc: Doc, shapes: list[TableShape]) -> None:
     """Ba đường kẻ, cột vừa chữ, không cắt đôi hàng, lặp hàng tiêu đề khi sang trang."""
     ink = "404040"
@@ -570,10 +575,11 @@ def format_tables(doc: Doc, shapes: list[TableShape]) -> None:
                 run.append(element("w:sz", val=round(2 * CELL_CODE)))
         keep_rows_whole(table)
         repeat_header(table)
-        short = len(table.rows) <= 14
-        for row in table.rows[:-1] if short else table.rows[:2]:
-            for one in row._tr.iter(qn("w:p")):
-                Paragraph(one, table).paragraph_format.keep_with_next = True
+        rows = list(table.rows)
+        for k, row in enumerate(rows[:-1]):
+            if shape.columns == ALGORITHM or not may_break(rows, k):
+                for one in row._tr.iter(qn("w:p")):
+                    Paragraph(one, table).paragraph_format.keep_with_next = True
         after = table._tbl.getnext()
         if after is not None and after.tag == qn("w:p"):
             follow = Paragraph(after, doc)

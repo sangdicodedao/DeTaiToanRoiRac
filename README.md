@@ -8,7 +8,8 @@ Mở ngay trong trình duyệt, không cần cài, tìm trên đủ 100 000 bài
 ![Truy vấn Boole trên kho 100 000 bài, bên phải là cây truy vấn sau khi tối ưu](docs/hinh/tim-boole.png)
 
 - Nạp tệp PDF, DOCX, TXT; thêm hoặc xóa tài liệu là chỉ mục cập nhật ngay.
-- Tìm có dấu hoặc không dấu, tìm khi gõ sai một hai chữ, tìm đúng cụm từ; đang gõ thì gợi ý tên tài liệu.
+- Tìm có dấu hoặc không dấu, tìm khi gõ sai một hai chữ, tìm đúng cụm từ, tìm bằng mẫu như `th*ng`; đang gõ thì gợi ý
+  tên tài liệu.
 - Truy vấn AND, OR, NOT có ngoặc, kèm cây truy vấn và từng bước tính. Không quen viết thì điền vào ba ô "Phải có", "Có ít
   nhất một", "Không được có".
 - Xếp hạng BM25 hoặc TF-IDF, có trích đoạn tô sáng và lời giải thích điểm.
@@ -69,9 +70,9 @@ chủ nào phía sau. Mã Python trong `visearch/` được dùng nguyên vẹn,
 lặp mà bản cài giao cho Numba dịch ra mã máy thì ở đây được chính Numba dịch sẵn sang WebAssembly.
 
 - Kho có 100 000 bài Wikipedia với đủ toàn văn, 9 tài liệu mẫu và 60 truy vấn dùng để đánh giá.
-- Kho và chỉ mục được cắt thành nhiều tệp tĩnh, tổng cộng 253 MB, nhưng mỗi truy vấn chỉ tải những trang chỉ mục và những
-  bài nó cần. Mở kho tải 14 MB, sau đó hai cây từ điển cho phần chịu lỗi gõ được tải ngầm, thêm 14 MB.
-- Mẫu mở đầu bằng dấu `*` cần thêm chỉ mục FM của từ điển, 4 MB, chỉ tải ở lần đầu dùng tới.
+- Kho và chỉ mục được cắt thành nhiều tệp tĩnh, tổng cộng 332 MB, nhưng mỗi truy vấn chỉ tải những trang chỉ mục và những
+  bài nó cần. Mở kho tải 19 MB, sau đó hai cây từ điển cho phần chịu lỗi gõ được tải ngầm, thêm 7 MB.
+- Mẫu mở đầu bằng dấu `*` cần thêm chỉ mục FM của từ điển, 4,7 MB, chỉ tải ở lần đầu dùng tới.
 - Kết quả giống hệt bản cài trên máy. Kiểm thử gửi cùng một dãy yêu cầu cho cả hai bản rồi so từng câu trả lời.
 - Tệp thêm vào, truy vấn và nhãn nằm trong bộ nhớ của trình duyệt, không gửi đi đâu, tải lại trang vẫn còn. Hai người gán
   nhãn có thể làm ngay trên trang này rồi tải bảng nhãn về.
@@ -89,7 +90,8 @@ thành một trang khác và đè lên ứng dụng.
 
 ```
 pytest -n 2                               # toàn bộ kiểm thử, chừng hai phút
-python lean/check.py                      # dựng lại chứng minh Lean 4, cần elan
+python lean/check.py                      # dựng lại 31 định lý Lean 4, cần elan
+python lean/compare.py                    # đưa cùng dữ liệu vào mô hình Lean và mã Python rồi so
 python experiments/run_all.py             # chạy lại mọi thực nghiệm, ghi vào experiments/results
 python experiments/run_case.py            # một ca kiểm chứng: đọc lại cả kho rồi so từng bài, chừng một phút
 python docs/build.py                      # dựng lại báo cáo trong docs/ từ các kết quả đó
@@ -133,6 +135,6 @@ Phần so với Lucene cần một môi trường riêng, cách dựng nằm ở
 
 ## Nguồn và giấy phép
 
-Kho thử lấy từ Wikipedia tiếng Việt, bản 1/11/2023 (CC BY-SA 3.0 và GFDL), không kèm trong kho mã này. Giao diện dùng
-Vue 3 (MIT) và phông Be Vietnam Pro (SIL OFL 1.1), bản trực tuyến dùng thêm Pyodide (MPL 2.0).
-Danh sách đầy đủ nằm ở phụ lục của báo cáo.
+Kho thử lấy từ Wikipedia tiếng Việt, bản 1/11/2023 (CC BY-SA 3.0 và GFDL), không kèm trong kho mã này. Hai thực nghiệm về
+chất lượng tải thêm câu hỏi của XQuAD (CC BY-SA 4.0) và MKQA (CC BY-SA 3.0). Giao diện dùng Vue 3 (MIT) và phông Be Vietnam
+Pro (SIL OFL 1.1), bản trực tuyến dùng thêm Pyodide (MPL 2.0). Danh sách đầy đủ nằm ở phụ lục của báo cáo.

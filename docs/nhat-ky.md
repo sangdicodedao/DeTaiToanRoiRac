@@ -1285,3 +1285,74 @@ không đổi: tài liệu đã nằm trong kho ngay khi nạp, máy tắt giữ
 `tests/test_library.py` dừng giữa lượt rồi mở lại, đòi tìm thấy đủ bài. Tổng số ca vẫn là 864, đều đạt.
 
 **Ý nghĩa.** Một ca lúc đạt lúc hỏng thường được chữa bằng cách chờ lâu hơn. Ở đây làm vậy là giấu đi một chương trình bắt người dùng chờ gấp sáu lần.
+
+---
+
+## Chặng 28. Phần mở rộng, câu hỏi của người thật, và ba kết quả đẹp hơn sự thật
+
+**Mục tiêu.** Đề gợi ý hai phần mở rộng là chỉ mục FM và xếp hạng lai với vectơ. Phần đầu đáp ứng một nhu cầu có thật: chỉ nhớ một khúc của từ, như
+`*egger` hay `"đại h* quốc gia"`. Phần sau hứa tìm được theo nghĩa, nhưng hứa thì phải đo rồi mới quyết.
+
+### Tìm theo mẫu
+
+Quét cả từ điển 714 562 từ cho một mẫu dạng `*đuôi` mất 13 ms. Chỉ mục FM mất 0,07 ms và chiếm 5,7 MB, nhỏ hơn chính danh sách từ viết liền nhau. Phép
+tính lõi của nó, "có bao nhiêu số nhỏ hơn x trong danh sách này", chính là phép tìm trên Elias–Fano có từ chặng 2, nên phần nén không phải viết lại.
+
+Hai chỗ dễ sai. Bỏ dấu xong thì nhiều từ trùng nhau, nên thứ tự của hai hậu tố phải so tiếp sang các từ đứng sau; dấu `#` ở cuối dãy được chọn lớn hơn
+mọi chữ để dấu `$` trước từ thứ k luôn nằm ở hàng k. Và mẫu mở đầu bằng `*` khớp luôn hậu tố `$#` ở cuối dãy, vốn không phải một từ, nên phải bỏ riêng
+hàng ấy.
+
+**Bằng chứng (E15).** 1 500 mẫu cho đúng tập từ của một automat viết thẳng từ định nghĩa; 600 truy vấn có mẫu cho đúng kết quả vét cạn trên 10 000 văn
+bản. Mẫu ngắn khớp hàng nghìn từ thì chỉ mục không nhanh hơn quét là bao, có khi chậm hơn; báo cáo nói rõ điều đó.
+
+### Lean: từ 13 lên 31 định lý
+
+Giao nhảy, Elias–Fano, VByte, WAND, khoảng cách Levenshtein và tìm theo mẫu nay cũng có chứng minh mà máy kiểm được. Riêng WAND dài hơn 900 dòng:
+ngoài bất biến, Lean còn đòi một đại lượng giảm dần để tin rằng vòng lặp dừng. `lean/compare.py` đưa 18 200 ca vào cả mô hình lẫn mã Python: hai bên
+trả lời giống nhau ở mọi ca.
+
+### Bản trực tuyến: cụm từ có dấu * mất 9 đến 15 giây
+
+1. *Tính chậm.* Một mẫu có thể khớp hàng nghìn từ, và chương trình tính từng từ một xem phải tải khoảng nào của chỉ mục. Gom phép tính ấy vào một hàm
+   dịch sẵn thì nhanh gấp tám lần.
+2. *Lượt tải đứng im giữa chừng.* Cách chữa ở chặng 25 chỉ canh tới lúc máy chủ trả lời. Trên link thật có lượt trả tiêu đề ngay rồi đứng hơn mười
+   giây mới gửi nội dung. Nay một giây không có byte nào về thì hỏi thêm một lượt, và lượt nào nhận đủ nội dung trước thì dùng. Máy chủ thử giữ hai
+   tệp 20 giây, một tệp trước tiêu đề và một tệp sau tiêu đề; bài nằm trong cả hai phải hiện ra trong 5 giây.
+
+### Câu hỏi của người thật, và vì sao hơn Lucene (E16)
+
+Tới chặng này, mọi truy vấn dùng để đo chất lượng đều do máy cắt ra từ văn bản. XQuAD và MKQA có 3 769 câu hỏi do người viết rồi người dịch sang tiếng
+Việt, kèm đáp án. Câu dài lộ ra ngay một giới hạn quá chặt: quá 32 từ khác nhau thì chương trình từ chối. Nâng lên 64 từ, câu đủ 64 từ trả lời trong
+26 ms (trung vị), p95 là 61 ms.
+
+Trên XQuAD, nDCG@10 của ViSearch cao hơn Lucene 0,0088, và khoảng tin cậy không chứa số 0. Cùng công thức, cùng tham số thì không có lý do gì để hơn,
+nên phải tìm ra lý do trước khi viết vào báo cáo. Lucene lưu độ dài tài liệu trong một byte: 155 âm tiết thành 152, 700 thành 664. Cho ViSearch làm
+tròn y như thế thì cả 3 769 câu cho đúng dãy mười kết quả của Lucene. Vậy phần hơn đến từ việc lưu đủ độ dài, không phải từ một thuật toán hay hơn.
+Đổi lại, đây là phép đối chứng độc lập mạnh nhất từ trước tới nay cho phần xếp hạng.
+
+### Vectơ: từ 0,82 về 0,71 (E17)
+
+Lượt thử đầu trộn BM25 với vectơ ngữ nghĩa ẩn đưa nDCG@10 trên XQuAD từ 0,680 lên 0,823. Đẹp quá thì phải nghi. Số hiệu tài liệu bắt đầu từ 1 còn hàng
+của ma trận vectơ bắt đầu từ 0, nên mỗi bài Wikipedia mang nhầm vectơ của bài kế sau. Riêng các đoạn văn chứa đáp án được thêm sau nên mang đúng vectơ
+của mình. Mọi đối thủ đều bị gán nghĩa lạ, đoạn đúng tự nổi lên.
+
+Sửa xong và đo trên nửa số câu không dùng để chọn hệ số: XQuAD tăng 0,052, MKQA giảm 0,016. Lợi cho kiểu câu hỏi này, hại cho kiểu kia, nên cách xếp
+hạng ấy không vào sản phẩm; mã và số liệu vẫn nộp kèm.
+
+### Đọc lại báo cáo như người chấm
+
+- *Mệnh đề 3.4* nói về mọi truy vấn, nhưng chứng minh coi mỗi lá là một biến tự do. Với cụm từ thì không phải vậy: `"a b" AND NOT a` rỗng trên mọi kho
+  dù công thức mệnh đề của nó thỏa được. Nay phát biểu chỉ nói về truy vấn gồm các từ.
+- *Định lý 8.1* nói về khoảng hàng của một chuỗi, trong khi thuật toán áp dụng nó cho một khoảng đã dịch đi một hàng, chưa chắc là khoảng của chuỗi
+  nào. Bản Lean chứng minh cho khoảng bất kỳ, vì viết hẹp hơn thì không ghép được vào thuật toán. Bản trên giấy nay cũng vậy.
+- *Mệnh đề 8.2* cộng thêm một bit cho mỗi chữ mà không cần. Bỏ đi, kiểm thử với cận chặt hơn vẫn đạt.
+- *Dung lượng bản trực tuyến.* 253 MB ở chặng 25 là số đo trên một kho dựng thử. Cộng từng tệp trên link thật được 332 MB. README nay ghi số đo trên
+  link thật: mở kho tải 19 MB, sau đó tải ngầm 7 MB.
+- *Độ dài.* Thêm phần mở rộng, báo cáo lên 43 trang; đề cho tối đa 40. Bỏ ba bảng và một hình mà vài câu nói đủ, ghép hai biểu đồ cạnh nhau, cho bảng
+  dài sang trang: còn 40 trang kể cả bìa, giữ nguyên cỡ chữ và lề.
+
+**Còn chưa ai kiểm.** Đáp án của XQuAD và MKQA có sẵn từ trước, không do người đọc kết quả của ViSearch chấm. Phần hai người gán nhãn độc lập vẫn chưa
+làm.
+
+**Ý nghĩa.** Ba kết quả của chặng này lúc đầu đều đẹp hơn sự thật: vectơ, phần hơn Lucene, dung lượng trang web. Kiểm thử không bắt được cái nào: một
+cái là lỗi trong tập lệnh thử, hai cái kia thì mã chạy đúng mà con số bị hiểu sai. Chúng chỉ lộ ra khi phải trả lời câu hỏi: vì sao lại đẹp thế?

@@ -123,13 +123,13 @@ def test_suffix_sorting_invariant_and_rounds(words: list[str]) -> None:
 
 @given(st.lists(st.text("abcdeghiklmnopqrstuvxy", min_size=1, max_size=9), min_size=1, max_size=60).map(sorted))
 def test_size_is_bounded_by_the_entropy(words: list[str]) -> None:
-    """Mệnh đề 8.2: phần bit của các danh sách A_c không quá n(H0 + 3) cộng một bit cho mỗi chữ."""
+    """Mệnh đề 8.2: các danh sách A_c dùng ít hơn n(H0 + 3) bit, kể cả bit 0 mà mỗi danh sách ghi thêm ở cuối."""
     index = FMIndex.of(words)
     size = np.diff(index.lists.start)
     n = index.n_rows
     entropy = float(sum(count * math.log2(n / count) for count in size.tolist()))
     bits = int(index.lists.width @ size) + n - 1 + int(sum(((n - 1) >> index.lists.width) + 1))
-    assert bits <= entropy + 3 * n + size.size
+    assert bits < entropy + 3 * n
     assert 64 * (index.lists.low.size + index.lists.high.size) <= bits + 4 * 64
 
 

@@ -3,6 +3,7 @@
 #let lu = ket-qua("lucene")
 #let ca = ket-qua("tests")
 #let db = ket-qua("mutation")
+#let hoi = ket-qua("questions").sets
 
 = Hướng dẫn sử dụng <phu-luc-huong-dan>
 
@@ -30,6 +31,7 @@ Trên Windows có thể nhấp đúp `run.bat`. Người quen Docker thì chạy
     [Bài có cả hai từ], [`thư AND viện`],
     [Một trong hai từ, trừ một cụm từ], [`(sách OR báo) AND NOT "nghỉ lễ"`],
     [Từ không chắc chính tả, cho sai một hoặc hai chữ], [`kiễm~1`, `kiễm~2`],
+    [Từ chỉ nhớ một phần, đứng riêng hay trong cụm từ], [`*egger`, `th*ng`, `"đại h* quốc gia"`],
   ),
 ) <bang-cu-phap>
 
@@ -37,7 +39,7 @@ Trên Windows có thể nhấp đúp `run.bat`. Người quen Docker thì chạy
 
 #bang(
   columns: (auto, auto, 1fr, auto, auto), align: (left, left, left, left, left),
-  dau: ([Thành viên], [Mã sinh viên], [Phần việc được giao], [Đóng góp], [Ký tên]),
+  dau: ([Thành viên], [Mã SV], [Phần việc được giao], [Đóng góp], [Ký tên]),
   ..nhom.thanh_vien.map(nguoi => (
     nguoi.ten, nguoi.ma_sinh_vien, if nguoi.phan_viec == "" { can-dien[nhóm điền] } else { nguoi.phan_viec },
     if nguoi.dong_gop == "" { can-dien[nhóm điền] } else { nguoi.dong_gop }, [],
@@ -65,15 +67,16 @@ Trên Windows có thể nhấp đúp `run.bat`. Người quen Docker thì chạy
     [N4], if co-nhan {
       let cl = ket-qua("quality")
       [#so(cl.n_topics) truy vấn có nhãn của hai người, kappa #so(cl.agreement.first().kappa)\; nDCG\@10 trừ của Lucene: #so(cl.ndcg_minus_lucene.mean, le: 3)]
-    } else [*Chưa xong:* #so(ket-qua("pool").topics) truy vấn, danh sách tài liệu và công cụ tính đã sẵn sàng, còn chờ hai người gán nhãn], [@chat-luong],
+    } else [*Chưa xong:* #so(ket-qua("pool").topics) truy vấn, danh sách tài liệu và công cụ tính đã sẵn sàng, còn chờ hai người gán nhãn. Trên #so(hoi.XQuAD.questions + hoi.MKQA.questions) câu hỏi có sẵn đáp án thì không kém Lucene], [@chat-luong, E16],
     [M1–M3], [Phát biểu hình thức, tính đúng, thời gian và bộ nhớ trong trường hợp xấu nhất], [@mo-hinh, @thuat-toan],
     [M4, M5, M7], [Top-$k$ chính xác; thứ tự giao tham lam cách tối ưu trung bình #phan-tram(ket-qua("order").ratio_to_best.trộn.at("tham lam").mean - 1)\; ba loại khẳng định; cận dưới và độ khó], [E14, @bang-m5, Mệnh đề 1.5, 3.4, 4.4],
-    [M6], [13 định lý trong Lean 4, không `sorry`, có kiểm tiên đề], [@lean],
+    [M6], [31 định lý trong Lean 4, không `sorry`, có kiểm tiên đề], [@lean],
     [R1, R2], [Lõi chỉ dùng NumPy và Numba; ba lớp tách rời], [@kien-truc],
     [R3], [Phủ #phan-tram(ca.core_branches.covered / ca.core_branches.branches) nhánh của lõi; kiểm thử thuộc tính và đột biến], [@kiem-thu],
     [R4, R7], [Chạy bằng một lệnh, có Docker và bản trực tuyến; một tập lệnh chạy lại mọi thí nghiệm], [`README.md`, @phu-luc-chay-lai],
     [R5, R6], [Ghi nguồn, giấy phép, ngày truy cập; dữ liệu sai được báo riêng, kết quả kèm lời giải thích], [@phu-luc-du-lieu, @bang-dau-vao-sai],
     [R8], [Đo lặp, tứ phân vị, cấu hình máy, profiler, hai vòng tối ưu có số trước và sau], [E7],
+    [Mở rộng], [Chỉ mục FM: chứng minh, cài đặt, đo và đưa vào ứng dụng. Xếp hạng lai với vectơ: đã thử và đo, không dùng], [@mau-fm, E15, E17],
     [R9], [GitHub Actions đạt cả tám việc. *Chưa có* pull request nào được thành viên khác duyệt], [`ci.yml`, trang Actions],
   ),
 ) <bang-doi-chieu>
@@ -81,9 +84,11 @@ Trên Windows có thể nhấp đúp `run.bat`. Người quen Docker thì chạy
 = Dữ liệu và phần mềm của bên thứ ba <phu-luc-du-lieu>
 
 #bang(
-  columns: (1.2fr, 1.4fr, auto), align: (left, left, left),
+  columns: (1fr, 1.45fr, auto), align: (left, left, left),
   dau: ([Tên], [Dùng để làm gì], [Giấy phép]),
-  [Wikipedia tiếng Việt, bản 1/11/2023 @wikipedia, truy cập 23/12/2026], [Kho 100.000 văn bản, lấy theo thứ tự có sẵn trong tệp `train-00000-of-00004.parquet`], [CC BY-SA 3.0, GFDL],
+  [Wikipedia tiếng Việt @wikipedia, bản 1/11/2023], [Kho 100.000 văn bản, theo thứ tự trong tệp `train-00000-of-00004.parquet`; truy cập 23/12/2026], [CC BY-SA 3.0, GFDL],
+  [XQuAD @xquad, phần tiếng Việt], [Câu hỏi và đoạn văn cho E16, E17; truy cập 26/12/2026], [CC BY-SA 4.0],
+  [MKQA @mkqa, phần tiếng Việt], [Câu hỏi kèm đáp án cho E16, E17; truy cập 26/12/2026], [CC BY-SA 3.0],
   [NumPy, Numba], [Mảng số và biên dịch vòng lặp của lõi], [BSD],
   [FastAPI, Uvicorn, python-multipart], [Lớp REST], [MIT, BSD, Apache 2.0],
   [pypdf, python-docx, cryptography], [Đọc tệp PDF, DOCX và PDF mã hóa], [BSD, MIT, Apache 2.0],
@@ -103,7 +108,7 @@ Cần khoảng 3 GB đĩa trống. Các con số đếm được (độ đúng, 
 ```
 pip install -r requirements-dev.txt -c constraints.txt
 pytest -n 2                                          # toàn bộ kiểm thử
-python experiments/run_all.py                        # tải dữ liệu, chạy E1–E14, vẽ hình
+python experiments/run_all.py                        # tải dữ liệu, chạy E1–E17, vẽ hình
 python experiments/run_case.py "sách AND NOT báo"    # đối chứng một câu hỏi trên cả kho
 python lean/check.py                                 # dựng lại chứng minh Lean
 python lean/compare.py                               # so mô hình Lean với mã Python

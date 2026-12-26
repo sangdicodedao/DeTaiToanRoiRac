@@ -13,13 +13,13 @@ $ I(t) = {d in D : t in d}, quad P(t, d) = {i : d[i] = t}, quad "tf"(t, d) = abs
 
 == Truy vấn Boole
 
-Với $t$ là một từ và $delta in {1, 2}$, truy vấn được viết theo cú pháp
-$ q ::= t space | space t tilde.op delta space | space “t_0 space t_1 ... t_m” space | space q "AND" q space | space q "OR" q space | space "NOT" q space | space (q) $
+Với $t$ là một từ, $delta in {1, 2}$ và $p$ là một mẫu, tức một từ có dấu \* thay cho phần chưa nhớ, truy vấn được viết theo cú pháp
+$ q ::= t space | space t tilde.op delta space | space p space | space “t_0 space t_1 ... t_m” space | space q "AND" q space | space q "OR" q space | space "NOT" q space | space (q) $
 rồi được phân tích thành một cây biểu thức (Định nghĩa 3) có lá là từ hoặc cụm từ. Ngữ nghĩa $⟦q⟧ subset.eq D$ được định nghĩa từ lá lên gốc:
 $ ⟦t⟧ = union.big_(t' in V(t)) I(t'), quad ⟦“t_0 ... t_m”⟧ = {d : "có" i "để" d[i + r] in V(t_r) "với mọi" r <= m}, $
 $ ⟦q_1 "AND" q_2⟧ = ⟦q_1⟧ inter ⟦q_2⟧, quad ⟦q_1 "OR" q_2⟧ = ⟦q_1⟧ union ⟦q_2⟧, quad ⟦"NOT" q⟧ = D without ⟦q⟧. $
 
-$V(t)$ là _tập biến thể_ của $t$. Gọi $beta(t)$ là $t$ sau khi bỏ mọi dấu ("trường" thành "truong"), và $"ed"$ là khoảng cách Levenshtein có trọng số: lỗi chỉ ở dấu thanh tốn $1\/2$, mọi lỗi khác tốn 1 (@t6). Với mức chịu lỗi $delta in {0, 1, 2}$, $V(t)$ là ${t' in T : "ed"(t, beta(t')) <= delta}$ khi tìm không dấu, và là ${t' in T : "ed"(t, t') <= delta}$ khi tìm có dấu. Tìm không dấu chỉ dùng khi _cả truy vấn_ được gõ không dấu: người gõ "an toàn" đã gõ dấu ở chữ thứ hai, nên chữ "an" đúng là "an", không phải "ăn" hay "án". Trong ngoặc kép, $delta$ luôn bằng 0.
+$V(t)$ là _tập biến thể_ của $t$. Gọi $beta(t)$ là $t$ sau khi bỏ mọi dấu ("trường" thành "truong"), và $"ed"$ là khoảng cách Levenshtein có trọng số: lỗi chỉ ở dấu thanh tốn $1\/2$, mọi lỗi khác tốn 1 (@t6). Với mức chịu lỗi $delta in {0, 1, 2}$, tập $V(t)$ gồm các từ $t' in T$ có $"ed"(t, t') <= delta$\; khi tìm không dấu thì thay $t'$ trong $"ed"$ bằng $beta(t')$. Tìm không dấu chỉ dùng khi _cả truy vấn_ được gõ không dấu: người gõ "an toàn" đã gõ dấu ở chữ thứ hai, nên chữ "an" đúng là "an", không phải "ăn" hay "án". Trong ngoặc kép, $delta$ luôn bằng 0. Với mẫu $p$, $V(p)$ gồm các từ $t' in T$ khớp $p$, hoặc có $beta(t')$ khớp $p$ khi tìm không dấu (@mau-fm); mẫu cũng đứng được trong ngoặc kép.
 
 Có thể nhìn mỗi tài liệu $d$ như một phép gán chân trị: biến mệnh đề $t$ đúng khi và chỉ khi $t in d$. Khi đó $d in ⟦q⟧$ khi và chỉ khi $d$ làm công thức $q$ đúng. Cách nhìn này cho phép dùng luật De Morgan để tối ưu truy vấn, và cũng cho thấy giới hạn của việc tối ưu (Mệnh đề 3.4).
 
@@ -37,17 +37,18 @@ _Điểm thưởng tên bài._ Trong kho lớn, bài chính, vốn dài, hay thu
 == Phát biểu các bài toán
 
 #figure(
-  caption: [Các bài toán phải giải. $u$ là cỡ của tập nền.],
+  caption: [Các bài toán phải giải. Cột cuối là số hiệu của phần chứng minh trong @thuat-toan.],
   bang(
-    columns: (auto, 1.05fr, 1.35fr, auto), align: (left, left, left, left),
+    columns: (auto, 1fr, 1.35fr, auto), align: (left, left, left, left),
     dau: ([Mã], [Dữ liệu vào], [Kết quả phải trả về], [Chứng minh]),
-    [T1], [Hai danh sách tăng ngặt $A$, $B$], [$A inter B$, $A union B$, $A without B$, tăng ngặt], [Định lý 1.1–1.4],
-    [T2], [Các tập con của ${0, ..., N-1}$; danh sách vị trí của từng từ], [Kết quả phép toán trên xâu bit; tập tài liệu chứa cụm từ], [Mệnh đề 2.1, 2.2],
-    [T3], [Cây truy vấn $q$], [Kế hoạch cùng ngữ nghĩa, lấy phần bù nhiều nhất một lần; thứ tự giao có chi phí nhỏ], [Định lý 3.1, Mệnh đề 3.2–3.5],
-    [T4], [Dãy tăng ngặt $n$ số thuộc ${0, ..., u-1}$], [Mã nén; phần tử thứ $i$; phần tử nhỏ nhất $>= x$], [Định lý 4.1, Mệnh đề 4.2–4.4],
-    [T5], [Tập đơn vị $Q$, số $k$], [$"top"_k$ theo $S$ hoặc $F$], [Định lý 5.2, Mệnh đề 5.3, 5.4],
-    [T6], [Từ $t$, bán kính $delta$], [${t' in T : "ed"(t, t') <= delta}$], [Định lý 6.1, 6.2],
-    [F5], [Chuỗi thao tác thêm, xóa tài liệu], [Chỉ mục trả lời giống hệt chỉ mục dựng lại từ đầu], [Mệnh đề 7.1, 7.2],
+    [T1], [Hai danh sách tăng ngặt $A$, $B$], [$A inter B$, $A union B$, $A without B$, tăng ngặt], [1.1–1.5],
+    [T2], [Các tập tài liệu viết bằng xâu bit; danh sách vị trí của từng từ], [Kết quả phép toán trên xâu bit; tập tài liệu chứa cụm từ], [2.1, 2.2],
+    [T3], [Cây truy vấn $q$], [Kế hoạch cùng ngữ nghĩa, lấy phần bù nhiều nhất một lần; thứ tự giao có chi phí nhỏ], [3.1–3.5],
+    [T4], [Dãy tăng ngặt $n$ số thuộc ${0, ..., u-1}$], [Mã nén; phần tử thứ $i$; phần tử nhỏ nhất $>= x$], [4.1–4.4],
+    [T5], [Tập đơn vị $Q$, số $k$], [$"top"_k$ theo $S$ hoặc $F$], [5.1–5.4],
+    [T6], [Từ $t$, bán kính $delta$], [${t' in T : "ed"(t, t') <= delta}$], [6.1, 6.2],
+    [F5], [Chuỗi thao tác thêm, xóa tài liệu], [Chỉ mục trả lời giống hệt chỉ mục dựng lại từ đầu], [7.1, 7.2],
+    [Mở rộng], [Mẫu $p$ có dấu \*], [${t' in T : t' "khớp" p}$], [8.1–8.4],
   ),
 ) <bang-bai-toan>
 
@@ -65,6 +66,7 @@ _Điểm thưởng tên bài._ Trong kho lớn, bài chính, vốn dài, hay thu
     [Cụm từ trong ngoặc kép], [Giao của các tập địa chỉ đã dời chỗ], [`resolver`],
     [Tính câu hỏi cho nhanh], [Chọn thứ tự giao có chi phí nhỏ], [`optimizer`, `evaluator`],
     [Gõ không dấu, gõ nhầm], [Hình cầu bán kính $delta$ của metric $"ed"$ trong $T$], [`fuzzy`],
+    [Chỉ nhớ một phần của từ], [Khoảng hàng trong bảng hậu tố đã xếp của từ điển], [`fm_index`],
     [Kết quả nào nên đứng trước], [Thứ tự toàn phần nghiêm ngặt $prec$; tập $"top"_k$], [`ranking`, `titles`],
     [Thêm, xóa tài liệu], [Dãy đoạn phủ các khoảng số hiệu rời nhau], [`index`, `segment`],
     [Hai người chấm có đồng ý với nhau không], [Hệ số kappa của Cohen], [`metrics`],
