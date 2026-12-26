@@ -6,18 +6,8 @@ on:
 permissions:
   contents: write
 jobs:
-  firefox:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - run: |
-          geckodriver --port 4444 > driver.log 2>&1 &
-          python3 thu.py firefox http://127.0.0.1:4444 '{"browserName":"firefox","moz:firefoxOptions":{"args":["-headless"]}}'
-      - if: always()
-        run: bash cat-anh.sh
   safari:
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -32,8 +22,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { may: macos-15, doi: cu }
-          - { may: macos-latest, doi: moi }
+          - { may: macos-15, doi: moi }
     runs-on: ${{ matrix.may }}
     timeout-minutes: 25
     steps:

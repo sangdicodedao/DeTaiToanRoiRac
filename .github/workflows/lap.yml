@@ -4,24 +4,8 @@ on:
     branches: [thu-trinh-duyet]
     paths: [lap.js]
 jobs:
-  linux:
-    strategy:
-      fail-fast: false
-      matrix:
-        may: [1, 2, 3, 4]
-    runs-on: ubuntu-latest
-    timeout-minutes: 14
-    steps:
-      - uses: actions/checkout@v7
-      - run: |
-          chromedriver --port=4445 > driver2.log 2>&1 &
-          python3 lap.py chrome-${{ matrix.may }} http://127.0.0.1:4445 '{"browserName":"chrome","goog:chromeOptions":{"args":["--headless=new"]}}' 10
-      - if: always()
-        run: |
-          geckodriver --port 4444 > driver.log 2>&1 &
-          python3 lap.py firefox-${{ matrix.may }} http://127.0.0.1:4444 '{"browserName":"firefox","moz:firefoxOptions":{"args":["-headless"]}}' 6
   safari:
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7

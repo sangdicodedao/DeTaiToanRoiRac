@@ -118,4 +118,4 @@ const PDF = (() => {
   lines.push(`lỗi: ${errors.length ? errors.join(" | ").slice(0, 900) : "không có"}`);
   done(lines.join("\n"));
 })();
-// Lần chạy trên bản có lượt hỏi thêm.
+// Lần chạy trên bản có lượt hỏi thêm. Máy macOS 15.

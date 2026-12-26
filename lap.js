@@ -44,4 +44,4 @@ const ask = async (q) => {
     done(`mở ${Math.round(opened)}; các câu ${asked.map(([, took]) => took).join(" ")}; đủ phần nền ${ready}; dò ${lengths.length} lượt, trung vị ${lengths[lengths.length >> 1]}, lớn nhất ${lengths.slice(-3).join(" ")}${during.length ? "; " + during.join("; ") : ""}`);
   } catch (error) { done(`HỎNG ${error}`); }
 })();
-// Lần chạy trên bản có lượt hỏi thêm.
+// Lần chạy trên bản có lượt hỏi thêm. Máy macOS 15.
