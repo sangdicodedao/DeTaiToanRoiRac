@@ -40,49 +40,20 @@
   *#loai #so-hieu*#if ten != none [ (#ten)]*.*
   #if nghieng { emph(than) } else { than }
 ]
+#let dinh-nghia(so-hieu, ten: none, than) = _phat-bieu("Định nghĩa", so-hieu, ten, than, nghieng: false)
 #let dinh-ly(so-hieu, ten: none, than) = _phat-bieu("Định lý", so-hieu, ten, than)
 #let menh-de(so-hieu, ten: none, than) = _phat-bieu("Mệnh đề", so-hieu, ten, than)
 #let bo-de(so-hieu, ten: none, than) = _phat-bieu("Bổ đề", so-hieu, ten, than)
 #let vi-du(so-hieu, ten: none, than) = _phat-bieu("Ví dụ", so-hieu, ten, than, nghieng: false)
 #let chung-minh(than) = block[_Chứng minh._ #than $square$]
 
-// ---- mã nguồn ---------------------------------------------------------------------------
+// ---- mã giả -----------------------------------------------------------------------------
 
-/// Trích một hàm từ mã nguồn thật, nên báo cáo không bao giờ lệch với mã. Phần chú thích đầu hàm được bỏ;
-/// ``tu``, ``den`` chỉ lấy một khúc; mỗi bộ ba (đầu, cuối, lời) trong ``luoc`` thay một khúc bằng một dòng lời.
-#let ma(tep, ten, tu: none, den: none, luoc: ()) = {
-  let dong = read(goc + tep).replace("\r", "").split("\n")
-  let dau = dong.position(l => l.trim().starts-with("def " + ten + "("))
-  assert(dau != none, message: "không thấy " + ten + " trong " + tep)
-  let lui = dong.at(dau).len() - dong.at(dau).trim(at: start).len()
-  let trong-ham(l) = l.trim() == "" or l.len() - l.trim(at: start).len() > lui or l.trim(at: start).starts-with(")")
-  let cuoi = dau + 1
-  while cuoi < dong.len() and trong-ham(dong.at(cuoi)) { cuoi += 1 }
-  let than = dong.slice(dau, cuoi)
-  while than.last().trim() == "" { than = than.slice(0, -1) }
-  let mo = than.position(l => l.trim().starts-with("\"\"\""))
-  if mo != none {
-    let dong-cuoi = mo
-    if than.at(mo).trim().split("\"\"\"").len() < 3 {
-      dong-cuoi += 1
-      while not than.at(dong-cuoi).contains("\"\"\"") { dong-cuoi += 1 }
-    }
-    than = than.slice(0, mo) + than.slice(dong-cuoi + 1)
-  }
-  if tu != none { than = than.slice(than.position(l => l.contains(tu))) }
-  if den != none { than = than.slice(0, than.position(l => l.contains(den)) + 1) }
-  for (dau-khuc, cuoi-khuc, loi) in luoc {
-    let a = than.position(l => l.contains(dau-khuc))
-    let b = a + than.slice(a).position(l => l.contains(cuoi-khuc))
-    let lui = " " * (than.at(a).len() - than.at(a).trim(at: start).len())
-    than = than.slice(0, a) + (lui + "# " + loi,) + than.slice(b + 1)
-  }
-  let le-chung = calc.min(..than.filter(l => l.trim() != "").map(l => l.len() - l.trim(at: start).len()))
-  raw(than.map(l => if l.len() >= le-chung { l.slice(le-chung) } else { l }).join("\n"), lang: "python", block: true)
-}
-
-/// Mã có chú dẫn tên tệp.
-#let trich-ma(tep, ten, chu-thich, ..them) = figure(ma(tep, ten, ..them), caption: [#chu-thich (#raw(tep))])
+/// Thuật toán có số: ``vao``, ``ra`` là đầu vào và đầu ra, ``than`` là danh sách đánh số, bước con lồng vào bước cha.
+/// Chữ "thuật toán" ở ô đầu là dấu để report.py nhận ra; report.py đánh số dòng và thụt lề.
+#let thuat-toan(chu-thich, vao, ra, than) = figure(
+  table(columns: 1, table.header([#raw("thuật toán")*Vào:* #vao #linebreak() *Ra:* #ra]), than), caption: chu-thich,
+)
 
 // ---- bảng và hình -----------------------------------------------------------------------
 

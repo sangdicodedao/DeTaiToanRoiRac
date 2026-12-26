@@ -1,27 +1,27 @@
 {
- "measured_at": "2026-12-25T12:45",
+ "measured_at": "2026-12-26T11:16",
  "machine": {
-  "cpu": "11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz",
-  "ram_gb": 31.7,
-  "os": "Windows-10-10.0.19045-SP0",
-  "python": "3.13.14",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "ram_gb": 15.7,
+  "os": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+  "python": "3.13.18",
   "numpy": "2.5.5",
   "numba": "0.68.1",
   "llvmlite": "0.50.0",
   "pyroaring": "1.2.0"
  },
  "compiled": {
-  "passed": 830,
+  "passed": 864,
   "skipped": 0,
-  "seconds": 63.3
+  "seconds": 91.5
  },
  "interpreted": {
-  "passed": 794,
-  "skipped": 36,
-  "seconds": 79.9
+  "passed": 821,
+  "skipped": 43,
+  "seconds": 77.3
  },
  "core_branches": {
-  "covered": 856,
+  "covered": 858,
   "branches": 864
  },
  "modules": {
@@ -58,7 +58,7 @@
    "branches": 34
   },
   "index": {
-   "covered": 67,
+   "covered": 68,
    "branches": 68
   },
   "metrics": {
@@ -82,7 +82,7 @@
    "branches": 64
   },
   "segment": {
-   "covered": 118,
+   "covered": 119,
    "branches": 120
   },
   "setops": {

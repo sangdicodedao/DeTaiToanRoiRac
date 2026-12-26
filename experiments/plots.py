@@ -16,6 +16,7 @@ from common import RESULTS, ROOT, load
 matplotlib.use("Agg")
 from matplotlib import pyplot as plt
 from matplotlib.axes import Axes
+from matplotlib.font_manager import get_font_names
 from matplotlib.patches import Rectangle
 from matplotlib.ticker import FuncFormatter, LogLocator, NullFormatter, NullLocator
 
@@ -24,8 +25,10 @@ BLUE, ORANGE, GREEN = "#257de0", "#f47230", "#00b894"
 INK, QUIET, GRID, AXIS = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
 WIDTH = 6.3  # inch, bằng bề ngang phần chữ của báo cáo
 
+FONTS = [name for name in ("Segoe UI", "Inter", "DejaVu Sans") if name in get_font_names()]
+
 plt.rcParams.update({
-    "font.family": ["Segoe UI", "DejaVu Sans"], "font.size": 9, "savefig.dpi": 300,
+    "font.family": FONTS, "font.size": 9, "savefig.dpi": 300,
     "text.color": INK, "axes.labelcolor": QUIET, "axes.edgecolor": AXIS, "xtick.color": QUIET, "ytick.color": QUIET,
     "axes.spines.top": False, "axes.spines.right": False, "axes.grid": True, "axes.axisbelow": True,
     "grid.color": GRID, "grid.linewidth": 0.8, "lines.linewidth": 2, "lines.markersize": 5, "legend.frameon": False,
@@ -172,26 +175,50 @@ def arrow(ax: Axes, start: tuple[float, float], end: tuple[float, float]) -> Non
     ax.annotate("", end, start, arrowprops=line)
 
 
+LAYERS: tuple[tuple[str, tuple[tuple[str, str, int], ...], tuple[str, str]], ...] = (
+    # (tên lớp, các thành phần kèm bề ngang, nơi chứa dữ liệu mà lớp ấy đọc ghi)
+    ("Giao diện (static/): Vue 3, không cần bước dựng", (
+        ("Tìm kiếm", "hỏi, xem cây,\nxem cách tính", 68), ("Đọc", "mở đúng\nchỗ khớp", 62),
+        ("Tài liệu", "nạp, lọc,\nxóa", 62), ("Đánh giá", "gán nhãn,\nso hệ thống", 68),
+        ("Quản trị", "dung lượng,\nthời gian", 64)), ("", "")),
+    ("Dịch vụ (service/): FastAPI", (
+        ("app", "REST, kiểm\nđầu vào", 62), ("loaders", "đọc PDF,\nDOCX, TXT", 64),
+        ("library", "giữ kho khớp\nvới chỉ mục", 70), ("store", "các bảng\nSQLite", 58),
+        ("evaluation", "chấm điểm\ntheo nhãn", 70)), ("documents.db", "văn bản,\ntruy vấn, nhãn")),
+    ("Lõi (core/): chỉ dùng NumPy và Numba", (
+        ("textproc", "chuẩn hóa,\ntách từ", 60), ("query, optimizer,\nevaluator", "truy vấn Boole", 80),
+        ("ranking,\ntitles", "xếp hạng", 54), ("resolver,\nfuzzy", "biến thể", 54),
+        ("segment, index,\nelias_fano", "chỉ mục nén", 76)), ("index/, titles/", "toàn văn\nvà tên bài")),
+)  # fmt: skip
+
+
+def block(ax: Axes, x: float, y: float, width: float, name: str, detail: str) -> None:
+    """Một ô có tên và vài chữ nói việc của nó, căn giữa theo cả hai chiều."""
+    ax.add_patch(Rectangle((x, y), width, 40, facecolor="white", edgecolor=AXIS))
+    names = name.split("\n")
+    lines = [*names, *detail.split("\n")]
+    for k, line in enumerate(lines):
+        at = y + 20 - 5 * len(lines) + 7.8 + 10 * k
+        ax.text(x + width / 2, at, line, ha="center", fontsize=8, color=INK if k < len(names) else QUIET)
+
+
 def layers() -> None:
-    """Ba lớp của ứng dụng và hai nơi chứa dữ liệu."""
-    fig, ax = canvas(212)
-    for x, y, width, name, detail in (
-        (2, 3, 449, "Giao diện (static/)", "Vue 3, không cần bước dựng. Tìm, đọc, quản lý kho, gán nhãn, thống kê"),
-        (2, 68, 449, "Dịch vụ (service/)", "REST bằng FastAPI, đọc tệp, SQLite, giữ kho và chỉ mục nhất quán"),
-        (154, 133, 297, "Lõi (core/): chỉ dùng NumPy và Numba", "Tách từ, chỉ mục nén, phép tập hợp, WAND, cây BK"),
-        (2, 184, 142, "Cơ sở dữ liệu documents.db", ""),
-        (154, 184, 297, "Tệp chỉ mục index/ (toàn văn) và titles/ (tên bài)", ""),
-    ):
-        code = bool(detail)  # lớp mã nguồn có thêm một dòng mô tả, nơi chứa dữ liệu thì không
-        height = 37 if code else 25
-        ax.add_patch(Rectangle((x, y), width, height, facecolor="#eef3f6" if code else "white", edgecolor=AXIS))
-        middle, at = x + width / 2, y + height / 2
-        ax.text(middle, at - 7.5 * code, name, ha="center", va="center", weight="bold" if code else "normal")
-        ax.text(middle, at + 7.5, detail, ha="center", va="center", color=QUIET)
-    arrows = ((226, 40, 68, "HTTP, JSON"), (302, 105, 133, "lời gọi hàm"), (73, 105, 184, ""), (302, 170, 184, ""))
-    for x, top, bottom, name in arrows:
-        arrow(ax, (x, top), (x, bottom))
-        ax.text(x + 7, (top + bottom) / 2, name, va="center", color=QUIET)
+    """Các thành phần của ba lớp và hai nơi chứa dữ liệu."""
+    fig, ax = canvas(222)
+    for k, (name, parts, (store, content)) in enumerate(LAYERS):
+        top = 1 + 78 * k
+        ax.add_patch(Rectangle((1, top), 352, 62, facecolor="#eef3f0", edgecolor=AXIS))
+        ax.text(7, top + 11.5, name, weight="bold")
+        x = 7.0
+        for part, job, width in parts:
+            block(ax, x, top + 17, width, part, job)
+            x += width + 4
+        if store:
+            block(ax, 377, top + 17, 75, store, content)
+            arrow(ax, (353, top + 37), (377, top + 37))
+    for bottom, name in ((63, "HTTP, JSON"), (141, "lời gọi hàm")):
+        arrow(ax, (177, bottom), (177, bottom + 16))
+        ax.text(183, bottom + 11, name, color=QUIET, fontsize=8)
     write(fig, "kien-truc")
 
 

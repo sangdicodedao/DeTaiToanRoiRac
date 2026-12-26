@@ -16,6 +16,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from docx import Document
+from docx.oxml.ns import qn
 from pypdf import PdfReader
 from pypdf.generic import Destination
 from report import fill_contents
@@ -23,6 +24,14 @@ from report import fill_contents
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 REPORT, PRINTED = DOCS / "bao-cao.docx", DOCS / "bao-cao.pdf"
+
+# LibreOffice vẽ mọi công thức ở cỡ chữ riêng của nó, mặc định 12, không theo cỡ chữ của đoạn văn.
+FORMULA_SIZE = """<?xml version="1.0" encoding="UTF-8"?>
+<oor:items xmlns:oor="http://openoffice.org/2001/registry">
+<item oor:path="/org.openoffice.Office.Math/StandardFormat">
+<prop oor:name="BaseSize" oor:op="fuse"><value>11</value></prop></item>
+</oor:items>
+"""
 
 
 def check(path: Path) -> None:
@@ -85,12 +94,26 @@ def libreoffice(program: str) -> None:
         fill_contents(REPORT, pages)
         PRINTED.unlink(missing_ok=True)
         with tempfile.TemporaryDirectory() as profile:
+            settings = Path(profile) / "user" / "registrymodifications.xcu"
+            settings.parent.mkdir()
+            settings.write_text(FORMULA_SIZE, encoding="utf-8")
             place = f"-env:UserInstallation={Path(profile).as_uri()}"
             run(program, place, "--headless", "--convert-to", "pdf", "--outdir", DOCS, REPORT)
         if (found := heading_pages(PRINTED)) == pages:
-            return
+            return check_formulas()
         pages = found
     sys.exit("Số trang trong mục lục không ổn định.")
+
+
+def check_formulas() -> None:
+    """LibreOffice thiếu gói Math thì bỏ mọi công thức mà không báo; gặp công thức không hiểu thì nó in dấu ¿."""
+    printed = [page.extract_text() for page in PdfReader(PRINTED).pages]
+    body = Document(str(REPORT)).element.body
+    prose, formulas = ({sign for node in body.iter(qn(kind)) for sign in node.text or ""} for kind in ("w:t", "m:t"))
+    if not (formulas - prose) & set("".join(printed)):
+        sys.exit("Bản PDF không có công thức nào. Trên Ubuntu, hãy cài gói libreoffice-math rồi dựng lại.")
+    if broken := [str(k) for k, page in enumerate(printed, 1) if "¿" in page]:
+        sys.exit(f"LibreOffice không đọc được một công thức ở trang {', '.join(broken)} của tệp PDF.")
 
 
 def main() -> None:

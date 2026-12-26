@@ -1,251 +1,260 @@
 #let dung = ket-qua("correctness")
+#let ds = ket-qua("lists")
+#let mo = ket-qua("fuzzy")
+#let tang = ket-qua("speedup")
+#let cn = ket-qua("updates")
+#let thu-tu = ket-qua("order")
 
-= Cơ sở toán học và thuật toán <thuat-toan>
+= Thuật toán <thuat-toan>
 
-Mỗi mục dưới đây trả lời một yêu cầu T1–T6 của đề tài theo cùng trình tự: thuật toán, phát biểu và chứng minh tính đúng, độ phức tạp, rồi cận dưới hoặc lý do không thể làm tốt hơn. Mã trích trong báo cáo được đọc thẳng từ tệp nguồn khi dựng tài liệu, nên các biến $i$, $j$, $k$ trong chứng minh chính là các biến của chương trình đang chạy. Số hiệu của định lý cũng là số hiệu được nhắc trong chú thích của mã nguồn và của các ca kiểm thử.
+Từ mục 4.1 tới mục 4.6, mỗi mục trả lời một yêu cầu T1–T6 theo cùng trình tự: thuật toán, phát biểu và chứng minh tính đúng, độ phức tạp, rồi cận dưới hoặc lý do không thể làm tốt hơn. Các biến $i$, $j$, $d$, $theta$ trong mã giả và trong chứng minh là các biến của chương trình. Số hiệu của định lý cũng là số hiệu ghi trong chú thích của mã nguồn và của các ca kiểm thử.
 
 == T1. Giao, hợp, hiệu trên danh sách tăng ngặt
 
-=== Giao trộn
+Cho $A = (a_0, ..., a_(n-1))$ và $B = (b_0, ..., b_(m-1))$ tăng ngặt. Viết $A_(<i)$ cho tập $i$ phần tử đầu của $A$ và $A_(>=i)$ cho phần còn lại; với $B$ cũng vậy.
 
-#trich-ma("visearch/core/setops.py", "intersect_merge", [Giao trộn hai danh sách tăng ngặt])
+#thuat-toan([Giao trộn.], [$A$, $B$ tăng ngặt], [$C = A inter B$, tăng ngặt])[
++ $i <- 0$; $j <- 0$; $C <- ()$
++ *trong khi* $i < n$ và $j < m$ *làm*
+  + *nếu* $a_i = b_j$ *thì* ghi $a_i$ vào cuối $C$; $i <- i + 1$; $j <- j + 1$
+  + *ngược lại, nếu* $a_i < b_j$ *thì* $i <- i + 1$
+  + *ngược lại* $j <- j + 1$
++ *trả về* $C$
+] <tt-giao>
 
-Viết $A[0..i)$ cho $i$ phần tử đầu của $A$, và $A[i..)$ cho phần còn lại.
-
-#dinh-ly("1.1", ten: [giao trộn])[Với $a$, $b$ tăng ngặt, `intersect_merge` trả về đúng các phần tử của $A inter B$ theo thứ tự tăng ngặt, sau nhiều nhất $|A| + |B|$ vòng lặp.]
-
-#chung-minh[
-  Xét bất biến sau ở đầu mỗi vòng lặp:
-
-  (i) `out[0..k)` tăng ngặt và là danh sách các phần tử của $A[0..i) inter B[0..j)$;
-
-  (ii) mọi phần tử của $A[0..i)$ nhỏ hơn mọi phần tử của $B[j..)$, và mọi phần tử của $B[0..j)$ nhỏ hơn mọi phần tử của $A[i..)$.
-
-  _Khởi tạo._ Khi $i = j = k = 0$, các tập đứng trước con trỏ đều rỗng.
-
-  _Duy trì._ Giả sử bất biến đúng và $i < |A|$, $j < |B|$.
-
-  - Nếu $a_i = b_j = x$: theo (ii), $x$ lớn hơn mọi phần tử của $A[0..i)$ và của $B[0..j)$, nên $x$ là phần tử chung mới duy nhất, và ghi $x$ vào cuối `out` vẫn giữ thứ tự tăng ngặt. Vì $a_i = b_j < b_(j+1) < ...$ và $b_j = a_i < a_(i+1) < ...$ nên (ii) đúng với $i + 1$, $j + 1$.
-  - Nếu $a_i < b_j$: $a_i$ nhỏ hơn mọi phần tử của $B[j..)$, và theo (ii) lớn hơn mọi phần tử của $B[0..j)$. Vậy $a_i in.not B$, bỏ qua $a_i$ không làm mất phần tử chung nào, và (ii) đúng với $i + 1$.
-  - Nếu $a_i > b_j$: đối xứng.
-
-  _Kết thúc._ Mỗi vòng tăng $i + j$ ít nhất 1, mà $i + j <= |A| + |B|$, nên vòng lặp dừng sau nhiều nhất $|A| + |B|$ vòng. Khi dừng, giả sử $i = |A|$. Theo (ii), mọi phần tử của $B[j..)$ lớn hơn mọi phần tử của $A$ nên không phải phần tử chung. Vậy $A inter B = A[0..i) inter B[0..j)$, đúng bằng nội dung của `out`. Trường hợp $j = |B|$ đối xứng.
-]
-
-=== Hợp và hiệu
-
-Hợp trộn (`union_merge`) đi hai con trỏ giống hệt, nhưng ghi phần tử nhỏ hơn ở mỗi vòng, rồi chép nốt phần đuôi. Hiệu trộn (`difference_merge`) duyệt $A$ bằng vòng `for` và đẩy con trỏ trên $B$ bằng vòng `while` bên trong.
-
-#dinh-ly("1.2", ten: [hợp trộn])[`union_merge` trả về $A union B$ tăng ngặt sau nhiều nhất $|A| + |B|$ lần ghi.]
+#dinh-ly("1.1", ten: [giao trộn])[@tt-giao trả về $A inter B$ theo thứ tự tăng ngặt, sau nhiều nhất $n + m$ vòng lặp.]
 
 #chung-minh[
-  Bất biến: `out[0..k)` tăng ngặt, bằng $A[0..i) union B[0..j)$, và mọi phần tử của nó nhỏ hơn mọi phần tử chưa đọc của cả hai dãy. Mỗi vòng ghi $x = min(a_i, b_j)$. Phần tử $x$ lớn hơn mọi phần tử đã ghi (theo bất biến) nên thứ tự được giữ. Khi $a_i = b_j$ cả hai con trỏ cùng tiến, nên $x$ chỉ được ghi một lần. Sau khi ghi, mọi phần tử chưa đọc đều lớn hơn $x$ vì hai dãy tăng ngặt. Khi một dãy đã hết, phần đuôi của dãy kia gồm toàn phần tử lớn hơn những gì đã ghi, nên hai vòng chép đuôi giữ nguyên bất biến. Kết thúc với $i = |A|$, $j = |B|$ thì `out` là $A union B$. Mỗi lần ghi làm $i + j$ tăng ít nhất 1.
+  Xét bất biến ở đầu mỗi vòng lặp:
+
+  (i) $C$ tăng ngặt và gồm đúng các phần tử của $A_(<i) inter B_(<j)$;
+
+  (ii) mọi phần tử của $A_(<i)$ nhỏ hơn mọi phần tử của $B_(>=j)$, và mọi phần tử của $B_(<j)$ nhỏ hơn mọi phần tử của $A_(>=i)$.
+
+  _Khởi tạo._ Khi $i = j = 0$, các tập đứng trước con trỏ đều rỗng.
+
+  _Duy trì._ Nếu $a_i = b_j$: theo (ii), $a_i$ lớn hơn mọi phần tử của $A_(<i)$ và của $B_(<j)$, nên nó là phần tử chung mới duy nhất, và ghi nó vào cuối $C$ vẫn giữ thứ tự tăng ngặt; vì hai dãy tăng ngặt nên (ii) đúng với $i + 1$, $j + 1$. Nếu $a_i < b_j$: $a_i$ nhỏ hơn mọi phần tử của $B_(>=j)$, và theo (ii) lớn hơn mọi phần tử của $B_(<j)$, nên $a_i in.not B$; bỏ qua $a_i$ không làm mất phần tử chung nào và (ii) đúng với $i + 1$. Trường hợp $a_i > b_j$ đối xứng.
+
+  _Kết thúc._ Mỗi vòng tăng $i + j$ ít nhất 1 mà $i + j <= n + m$, nên vòng lặp dừng sau nhiều nhất $n + m$ vòng. Khi dừng, giả sử $i = n$. Theo (ii), mọi phần tử của $B_(>=j)$ lớn hơn mọi phần tử của $A$ nên không phải phần tử chung. Vậy $A inter B = A_(<i) inter B_(<j)$, đúng bằng nội dung của $C$. Trường hợp $j = m$ đối xứng.
 ]
 
-#dinh-ly("1.3", ten: [hiệu trộn])[`difference_merge` trả về $A without B$ tăng ngặt sau nhiều nhất $|A| + |B|$ bước.]
+_Hợp trộn_ đi hai con trỏ giống hệt: mỗi vòng ghi phần tử nhỏ hơn trong $a_i$, $b_j$ (bằng nhau thì ghi một lần và cả hai con trỏ cùng tiến), rồi chép phần đuôi. _Hiệu trộn_, với từng $a_i$, tăng $j$ tới khi $j = m$ hoặc $b_j >= a_i$, và ghi $a_i$ nếu không gặp $b_j = a_i$.
+
+#dinh-ly("1.2", ten: [hợp trộn])[Hợp trộn trả về $A union B$ tăng ngặt sau nhiều nhất $n + m$ lần ghi.]
 
 #chung-minh[
-  Ở đầu vòng `for` thứ $i$: `out[0..k)` là $A[0..i) without B$, tăng ngặt; mọi phần tử của $B[0..j)$ nhỏ hơn mọi phần tử của $A[i..)$. Vòng `while` tăng $j$ tới khi $j = |B|$ hoặc $b_j >= a_i$; lúc đó mọi phần tử của $B[0..j)$ nhỏ hơn $a_i$ còn mọi phần tử của $B[j..)$ không nhỏ hơn $a_i$. Vậy $a_i in B$ khi và chỉ khi $j < |B|$ và $b_j = a_i$, đúng điều kiện mà chương trình kiểm tra. Vì $a_i < a_(i+1)$ nên bất biến đúng cho vòng sau. Vòng `for` chạy $|A|$ lần; tổng số lần tăng $j$ trên mọi vòng không quá $|B|$.
+  Bất biến: $C$ tăng ngặt, bằng $A_(<i) union B_(<j)$, và mọi phần tử của nó nhỏ hơn mọi phần tử chưa đọc của cả hai dãy. Mỗi vòng ghi $x = min(a_i, b_j)$; $x$ lớn hơn mọi phần tử đã ghi nên thứ tự được giữ, và sau khi ghi thì mọi phần tử chưa đọc đều lớn hơn $x$. Khi một dãy đã hết, phần đuôi của dãy kia gồm toàn phần tử lớn hơn những gì đã ghi, nên việc chép đuôi giữ bất biến. Mỗi lần ghi làm $i + j$ tăng ít nhất 1.
 ]
 
-Cả ba thuật toán dùng thời gian $Theta(|A| + |B|)$ trong trường hợp xấu nhất và không cần bộ nhớ nào ngoài mảng kết quả. Ba định lý này đã được hình thức hóa và kiểm bằng Lean 4 (@lean).
-
-=== Giao nhảy khi hai danh sách lệch cỡ
-
-Từ "của" có trong gần như toàn kho, còn một tên riêng chỉ có trong vài bài. Đọc hết danh sách của "của" để giao với danh sách ngắn kia là lãng phí. Tìm kiếm nhảy (Bentley và Yao @bentley-yao) dò xem đích ở gần hay xa bằng những bước 1, 2, 4, ... rồi mới tìm nhị phân.
-
-#trich-ma("visearch/core/setops.py", "gallop_geq", [Tìm kiếm nhảy: chỉ số nhỏ nhất $j >= "start"$ có $b_j >= x$])
-
-#bo-de("1.4a", ten: [chi phí một lần nhảy])[`gallop_geq(b, start, x)` trả về $j^* = min({j >= "start" : b_j >= x} union {|b|})$ sau nhiều nhất $2 ceil(log_2 (g + 1)) + 1$ phép so sánh với phần tử của $b$, trong đó $g = j^* - "start"$.]
+#dinh-ly("1.3", ten: [hiệu trộn])[Hiệu trộn trả về $A without B$ tăng ngặt sau nhiều nhất $n + m$ bước.]
 
 #chung-minh[
-  _Pha nhân đôi._ Sau $r >= 1$ vòng thì $"high" = "start" + 2^r - 1$, $"low" = "start" + 2^(r-1)$, và mọi phần tử của $b$ từ start tới trước low đều nhỏ hơn $x$, vì phần tử vừa thử $b["low" - 1]$ nhỏ hơn $x$ và dãy tăng. Vòng thứ $r$ được chạy khi và chỉ khi $j^* > "start" + 2^(r-1) - 1$, tức $g >= 2^(r-1)$. Vậy số vòng là $R = 0$ nếu $g = 0$, và $R = floor(log_2 g) + 1 = ceil(log_2 (g + 1))$ nếu $g >= 1$. Pha này tốn nhiều nhất $R + 1$ phép so sánh, tính cả lần thử làm dừng vòng lặp.
-
-  _Pha chia đôi._ Đầu pha, $"low" <= j^* <= "high"$ và khoảng này dài không quá $2^(R-1) - 1$. Bất biến ghi trong mã giữ $j^*$ luôn nằm trong khoảng. Mỗi vòng thay độ dài $ell$ bằng một số không quá $floor(ell\/2)$, nên từ $2^(R-1) - 1$ xuống 0 cần nhiều nhất $R - 1$ vòng. Khi $"low" = "high"$ thì đó là $j^*$. Tổng cộng không quá $(R + 1) + (R - 1) = 2R$ phép so sánh nếu $R >= 1$, và 1 nếu $R = 0$.
+  Trước khi xét $a_i$: $C = A_(<i) without B$, tăng ngặt, và mọi phần tử của $B_(<j)$ nhỏ hơn mọi phần tử của $A_(>=i)$. Khi vòng trong dừng, mọi phần tử của $B_(<j)$ nhỏ hơn $a_i$ còn mọi phần tử của $B_(>=j)$ không nhỏ hơn $a_i$. Vậy $a_i in B$ khi và chỉ khi $j < m$ và $b_j = a_i$, đúng điều kiện được kiểm tra. Vì $a_i < a_(i+1)$ nên bất biến đúng cho vòng sau. Có $n$ vòng ngoài, và $j$ tăng không quá $m$ lần.
 ]
 
-#dinh-ly("1.4", ten: [giao nhảy])[Với $n = |A| <= m = |B|$, `intersect_gallop` trả về đúng $A inter B$ sau $O(n log(1 + m\/n))$ phép so sánh.]
+Cả ba thuật toán chạy trong $Theta(n + m)$ ở trường hợp xấu nhất và chỉ cần thêm mảng kết quả.
+
+_Giao nhảy._ Từ "của" có trong gần hết kho, còn một tên riêng chỉ có trong vài bài; đọc hết danh sách của "của" để giao với danh sách ngắn kia là lãng phí. Tìm kiếm nhảy @bentley-yao dò xem đích ở gần hay xa bằng các bước 1, 2, 4, ... rồi mới tìm nhị phân.
+
+#thuat-toan([Giao nhảy. Hàm $"nhảy"(j, x)$ trả về chỉ số nhỏ nhất $j' >= j$ có $b_(j') >= x$, hoặc $m$ nếu không có.],
+  [$A$, $B$ tăng ngặt, $n <= m$], [$C = A inter B$, tăng ngặt])[
++ *hàm* $"nhảy"(j, x)$
+  + $"low" <- j$; $"high" <- j$; $"step" <- 1$
+  + *trong khi* $"high" < m$ và $b_"high" < x$ *làm* $"low" <- "high" + 1$; $"high" <- "high" + "step"$; $"step" <- 2 "step"$
+  + $"high" <- min("high", m)$
+  + *trong khi* $"low" < "high"$ *làm*
+    + $"mid" <- floor(("low" + "high") \/ 2)$
+    + *nếu* $b_"mid" < x$ *thì* $"low" <- "mid" + 1$ *ngược lại* $"high" <- "mid"$
+  + *trả về* $"low"$
++ $j <- 0$; $C <- ()$
++ *với mỗi* $a_i$ theo thứ tự tăng *làm*
+  + $j <- "nhảy"(j, a_i)$
+  + *nếu* $j = m$ *thì dừng*
+  + *nếu* $b_j = a_i$ *thì* ghi $a_i$ vào cuối $C$; $j <- j + 1$
++ *trả về* $C$
+] <tt-nhay>
+
+#bo-de("1.4a", ten: [chi phí một lần nhảy])[Gọi $j_0$ là giá trị mà $"nhảy"(j, x)$ phải trả về và $g = j_0 - j$. Hàm trả về đúng $j_0$ sau nhiều nhất $2 ceil(log_2 (g + 1)) + 1$ phép so sánh với phần tử của $B$.]
 
 #chung-minh[
-  _Tính đúng._ Bất biến: trước khi xét $a_i$, `out` là $A[0..i) inter B$ và mọi phần tử của $B[0..j)$ nhỏ hơn $a_i$. Theo Bổ đề 1.4a, `gallop_geq` đưa $j$ tới phần tử đầu tiên không nhỏ hơn $a_i$, nên $a_i in B$ khi và chỉ khi $b_j = a_i$. Nếu $j = |B|$ thì mọi phần tử của $B$ nhỏ hơn $a_i$, do đó nhỏ hơn mọi phần tử còn lại của $A$, nên dừng là đúng.
+  _Pha nhân đôi._ Sau $r >= 1$ vòng thì $"high" = j + 2^r - 1$, $"low" = j + 2^(r-1)$, và mọi phần tử từ vị trí $j$ tới trước vị trí low đều nhỏ hơn $x$, vì phần tử vừa thử nhỏ hơn $x$ và dãy tăng. Vòng thứ $r$ được chạy khi và chỉ khi $g >= 2^(r-1)$. Gọi $R$ là số vòng: $R = 0$ nếu $g = 0$; nếu $g >= 1$ thì $R = floor(log_2 g) + 1$, cũng bằng $ceil(log_2 (g + 1))$. Pha này tốn nhiều nhất $R + 1$ phép so sánh, tính cả lần thử làm dừng vòng lặp.
 
-  _Chi phí._ Gọi $g_i$ là quãng $j$ đi được ở lần nhảy thứ $i$. Con trỏ $j$ chỉ tiến nên $sum g_i <= m$. Hàm $log_2(1 + x)$ lõm và tăng, nên theo bất đẳng thức Jensen, tổng chi phí các lần nhảy không quá
-  $ sum_(i=1)^n (2 ceil(log_2(1 + g_i)) + 1) <= 3n + 2 sum_(i=1)^n log_2(1 + g_i) <= 3n + 2n log_2(1 + m/n). $
-  Cộng thêm một phép thử bằng cho mỗi $a_i$ được $4n + 2n log_2(1 + m\/n)$. Vì $m >= n$ nên $log_2(1 + m\/n) >= 1$, và tổng này là $O(n log(1 + m\/n))$.
+  _Pha chia đôi._ Đầu pha, $"low" <= j_0 <= "high"$ và khoảng này dài không quá $2^(R-1) - 1$. Mỗi vòng giữ $j_0$ trong khoảng và giảm độ dài $ell$ xuống không quá $floor(ell \/ 2)$, nên cần nhiều nhất $R - 1$ vòng. Tổng cộng không quá $(R + 1) + (R - 1) = 2R$ phép so sánh nếu $R >= 1$, và 1 nếu $R = 0$.
 ]
 
-Hàm `intersect` chọn giao nhảy khi $16|A| <= |B|$; ngưỡng 16 lấy từ thực nghiệm E1.
-
-=== Cận dưới: không thể làm tốt hơn về bậc
-
-#menh-de("1.5", ten: [cận dưới của phép giao])[Mọi thuật toán tính $A inter B$ chỉ bằng cách so sánh hai phần tử (kết quả $<$, $=$ hoặc $>$) cần ít nhất $log_3 binom(n + m, n) >= n log_3 (1 + m\/n)$ phép so sánh trong trường hợp xấu nhất.]
+#dinh-ly("1.4", ten: [giao nhảy])[Với $n <= m$, @tt-nhay trả về $A inter B$ sau $O(n log(1 + m\/n))$ phép so sánh.]
 
 #chung-minh[
-  Một thuật toán như vậy phải đúng trên mọi tập nền sắp thứ tự; ta lấy các phần tử là số hữu tỉ. Nó là một cây quyết định tam phân. Gọi $M = {(i, j) : a_i = b_j}$ là tập các cặp trùng nhau của một dữ liệu vào.
+  _Tính đúng._ Bất biến: trước khi xét $a_i$, $C = A_(<i) inter B$ và mọi phần tử của $B_(<j)$ nhỏ hơn $a_i$. Theo Bổ đề 1.4a, $j$ được đưa tới phần tử đầu tiên không nhỏ hơn $a_i$, nên $a_i in B$ khi và chỉ khi $b_j = a_i$. Nếu $j = m$ thì mọi phần tử của $B$ nhỏ hơn $a_i$, do đó nhỏ hơn mọi phần tử còn lại của $A$, nên dừng là đúng.
 
-  _Lá quyết định $M$._ Xét dữ liệu vào đi tới một lá. Mỗi cặp $(i, j) in M$ phải được so sánh trực tiếp trên đường đi. Thật vậy, nếu không, ta tăng $a_i$ lên một lượng nhỏ hơn khoảng cách giữa hai giá trị khác nhau bất kỳ. Mọi phép so sánh trên đường đi cho kết quả như cũ, nên thuật toán đi tới cùng lá và trả lời như cũ, trong khi $a_i$ không còn thuộc $B$; câu trả lời đó sai với một trong hai dữ liệu vào. Vậy $M$ đúng bằng tập các phép so sánh cho kết quả "$=$" trên đường đi tới lá.
-
-  _Đếm._ Chọn $k$ chỉ số của $A$, $k$ chỉ số của $B$ rồi ghép theo thứ tự luôn cho một $M$ có thật, nên số lá ít nhất là $sum_k binom(n, k) binom(m, k) = binom(n + m, n)$ (đồng nhất thức Vandermonde). Cây tam phân có $L$ lá thì cao ít nhất $log_3 L$. Cuối cùng, $binom(n + m, n) = product_(i=1)^n (m + i) / i >= ((m + n) / n)^n$ vì $(m + i)\/i$ giảm theo $i$.
+  _Chi phí._ Gọi $g_i$ là quãng $j$ đi được ở lần nhảy thứ $i$. Con trỏ chỉ tiến nên $sum g_i <= m$. Hàm $log_2 (1 + x)$ lõm và tăng, nên theo bất đẳng thức Jensen, tổng chi phí các lần nhảy không quá
+  $ sum_(i=1)^n (2 ceil(log_2 (1 + g_i)) + 1) <= 3n + 2 sum_(i=1)^n log_2 (1 + g_i) <= 3n + 2n log_2 (1 + m / n). $
+  Thêm một phép thử bằng cho mỗi $a_i$ được $4n + 2n log_2 (1 + m\/n)$, và $log_2 (1 + m\/n) >= 1$ vì $m >= n$.
 ]
 
-Giao nhảy đạt cận dưới này sai khác một hằng số nhân, nên tối ưu tiệm cận trong mô hình so sánh. Khi $m = Theta(n)$, cận dưới là $Omega(n)$ và giao trộn cũng tối ưu về bậc.
+#menh-de("1.5", ten: [cận dưới của phép giao])[Mọi thuật toán tính $A inter B$ chỉ bằng cách so sánh hai phần tử cần ít nhất $log_3 binom(n + m, n) >= n log_3 (1 + m\/n)$ phép so sánh trong trường hợp xấu nhất.]
+
+#chung-minh[
+  Thuật toán là một cây quyết định tam phân (Định nghĩa 7); ta lấy các phần tử là số hữu tỉ. Gọi $M$ là tập các cặp $(i, j)$ có $a_i = b_j$ của một dữ liệu vào.
+
+  _Lá quyết định $M$._ Xét dữ liệu vào đi tới một lá. Mỗi cặp trong $M$ phải được so sánh trực tiếp trên đường đi: nếu không, ta tăng $a_i$ một lượng nhỏ hơn khoảng cách giữa hai giá trị khác nhau bất kỳ; mọi phép so sánh trên đường đi cho kết quả như cũ nên thuật toán trả lời như cũ, trong khi $a_i$ không còn thuộc $B$. Vậy $M$ đúng bằng tập các phép so sánh cho kết quả "bằng" trên đường đi tới lá.
+
+  _Đếm._ Chọn $k$ chỉ số của $A$ và $k$ chỉ số của $B$ rồi ghép theo thứ tự luôn cho một $M$ có thật, nên theo đồng nhất thức Vandermonde, số lá ít nhất là $sum_k binom(n, k) binom(m, k) = binom(n + m, n)$. Cây tam phân có $L$ lá thì cao ít nhất $log_3 L$. Cuối cùng, $binom(n + m, n)$ là tích của $(m + i)\/i$ với $i = 1, ..., n$, mỗi thừa số không nhỏ hơn $(m + n)\/n$.
+]
+
+Giao nhảy đạt cận dưới này sai khác một hằng số nhân, nên tối ưu tiệm cận trong mô hình so sánh. Khi $m = Theta(n)$, cận dưới là $Omega(n)$ và giao trộn cũng tối ưu về bậc. Chương trình chọn giao nhảy khi $m >= 16 n$; ngưỡng 16 lấy từ thực nghiệm E1.
 
 == T2. Xâu bit và tìm cụm từ
 
-=== Xâu bit
+#menh-de("2.1", ten: [tập hợp là xâu bit])[Ánh xạ $A |-> chi_A$ là song ánh từ các tập con của ${0, ..., N-1}$ tới các xâu $N$ bit. Bit thứ $x$ của $A inter B$, $A union B$, $A without B$ lần lượt là $chi_A (x) and chi_B (x)$, $chi_A (x) or chi_B (x)$, $chi_A (x) and not chi_B (x)$. Trên máy 64 bit, mỗi phép tốn $ceil(N\/64)$ phép tính từ máy, không phụ thuộc $abs(A)$, $abs(B)$.]
 
-Ánh xạ $chi : 2^({0, ..., N-1}) -> {0; 1}^N$ gửi tập $A$ tới xâu có bit thứ $d$ bằng 1 khi và chỉ khi $d in A$ (giáo trình 1.5.6).
+#chung-minh[Từ xâu bit đọc lại được tập nên ánh xạ là song ánh. $x in A inter B$ khi và chỉ khi $x in A$ và $x in B$, tức khi cả hai bit bằng 1; hai phép còn lại tương tự. Mỗi từ máy chứa 64 bit, và mỗi phép trên hai từ máy là một lệnh.]
 
-#menh-de("2.1", ten: [tập hợp là xâu bit])[$chi$ là một đẳng cấu đại số Boole: nó là song ánh, và $chi(A inter B) = chi(A) and chi(B)$, $chi(A union B) = chi(A) or chi(B)$, $chi(A without B) = chi(A) and not chi(B)$ với các phép bên phải tính theo từng bit. Trên máy 64 bit, mỗi phép tốn $ceil(N\/64)$ phép tính từ máy, không phụ thuộc $|A|$, $|B|$.]
+Danh sách số 32 bit chiếm $32 abs(A)$ bit còn xâu bit luôn chiếm $N$ bit, nên xâu bit gọn hơn khi mật độ $abs(A)\/N > 1\/32$. ViSearch dùng xâu bit ở ba chỗ chắc chắn có lợi: tập tài liệu còn dùng, phần bù ở gốc kế hoạch, và hợp của từ ba danh sách trở lên.
 
-#chung-minh[Bit thứ $d$ của $chi(A inter B)$ bằng 1 khi và chỉ khi $d in A$ và $d in B$, tức khi bit thứ $d$ của cả hai xâu bằng 1; hai đẳng thức còn lại tương tự. $chi$ là song ánh vì đọc lại được tập từ xâu bit. Mỗi từ máy chứa 64 bit, và mỗi phép $and$, $or$, $and not$ trên hai từ máy là một lệnh.]
+_Cụm từ là một phép giao._ Xếp các tài liệu nối tiếp trên một trục số: từ thứ $i$ của tài liệu $d$ có _địa chỉ_ $sigma(d) + i$, với $sigma(d) = sum_(d' < d) (abs(d') + 1)$. Số 1 cộng thêm để lại một ô trống sau mỗi tài liệu. Gọi $A_r$ là tập địa chỉ của mọi chỗ xuất hiện của các biến thể trong $V(t_r)$, và $A_r - r = {p - r : p in A_r}$.
 
-Danh sách số 32 bit chiếm $32|A|$ bit còn xâu bit luôn chiếm $N$ bit, nên xâu bit gọn hơn khi mật độ $|A|\/N > 1\/32$. Về thời gian, giao trộn tỷ lệ với $|A| + |B|$ còn xâu bit cố định ở $N\/64$ bước, vì thế ở mật độ đủ cao thì xâu bit thắng; E2 đo xem "đủ cao" là bao nhiêu. ViSearch dùng xâu bit ở ba chỗ mà nó chắc chắn có lợi: tập tài liệu còn sống (dày đặc), phần bù ở gốc kế hoạch, và hợp của từ ba danh sách trở lên (đánh dấu rồi đọc lại, tốn $O(sum |A_i| + N\/64)$ thay vì trộn nhiều lượt).
-
-=== Tìm cụm từ bằng phép giao
-
-Trong mỗi đoạn chỉ mục, các tài liệu được xếp nối tiếp trên một trục số: âm tiết thứ $i$ của tài liệu $d$ có *địa chỉ* $sigma(d) + i$, với $sigma(d) = sum_(d' < d) (|d'| + 1)$. Số 1 cộng thêm để lại một ô trống sau mỗi tài liệu. Gọi $A_r$ là tập địa chỉ của mọi chỗ xuất hiện của các biến thể trong $V(t_r)$, và $A_r - r = {p - r : p in A_r}$.
-
-#menh-de("2.2", ten: [cụm từ là một phép giao])[Cụm từ $t_0 t_1 ... t_m$ khớp tại vị trí $i$ của tài liệu $d$ khi và chỉ khi $sigma(d) + i in inter.big_(r=0)^m (A_r - r)$. Ngược lại, mỗi phần tử của tập giao này là $sigma(d) + i$ của đúng một chỗ khớp.]
+#menh-de("2.2")[Cụm từ $t_0 t_1 ... t_m$ khớp tại vị trí $i$ của tài liệu $d$ khi và chỉ khi $sigma(d) + i$ thuộc mọi tập $A_r - r$ với $r = 0, ..., m$. Mỗi phần tử của tập giao này là $sigma(d) + i$ của đúng một chỗ khớp.]
 
 #chung-minh[
-  ($=>$) Nếu $d[i + r] in V(t_r)$ thì $sigma(d) + i + r in A_r$ với mọi $r$.
-
-  ($arrow.l.double$) Lấy $p$ trong tập giao. Vì $p in A_0$ nên $p = sigma(d) + i$ với $0 <= i < |d|$ và $d[i] in V(t_0)$; cặp $(d, i)$ là duy nhất vì các khoảng $[sigma(d), sigma(d) + |d|)$ rời nhau. Ta chứng minh $p + r < sigma(d) + |d|$ với mọi $r <= m$. Nếu không, lấy $r$ nhỏ nhất vi phạm; khi đó $p + r = sigma(d) + |d|$ đúng là ô trống sau $d$, không phải địa chỉ của âm tiết nào, trái với $p + r in A_r$. Vậy $p + r$ là địa chỉ của $d[i + r]$, và $p + r in A_r$ nghĩa là $d[i + r] in V(t_r)$.
+  Nếu $d[i + r] in V(t_r)$ thì $sigma(d) + i + r in A_r$ với mọi $r$. Ngược lại, lấy $p$ trong tập giao. Vì $p in A_0$ nên $p = sigma(d) + i$ với $0 <= i < abs(d)$ và $d[i] in V(t_0)$; cặp $(d, i)$ là duy nhất vì các tài liệu chiếm những khoảng địa chỉ rời nhau. Ta chứng minh $p + r < sigma(d) + abs(d)$ với mọi $r <= m$. Nếu không, lấy $r$ nhỏ nhất vi phạm; khi đó $p + r = sigma(d) + abs(d)$ đúng là ô trống sau $d$, không phải địa chỉ của từ nào, trái với $p + r in A_r$. Vậy $p + r$ là địa chỉ của $d[i + r]$, và $p + r in A_r$ nghĩa là $d[i + r] in V(t_r)$.
 ]
 
-Không có ô trống thì âm tiết cuối của tài liệu này và âm tiết đầu của tài liệu kế tiếp sẽ bị coi là đứng liền nhau. Nhờ Mệnh đề 2.2, tìm cụm từ dùng lại nguyên thuật toán giao của T1. Trước khi đọc vị trí, chương trình giao các danh sách tài liệu để chỉ đọc trong những tài liệu có đủ mọi âm tiết, và đọc âm tiết hiếm nhất trước.
+Không có ô trống thì từ cuối của tài liệu này và từ đầu của tài liệu sau sẽ bị coi là đứng liền nhau. Nhờ Mệnh đề 2.2, tìm cụm từ dùng lại nguyên thuật toán giao của T1. Chương trình giao các danh sách tài liệu trước, để chỉ đọc vị trí trong những tài liệu có đủ mọi từ.
 
 == T3. Tối ưu truy vấn
 
-=== Đưa phép NOT ra ngoài
+NOT là phép duy nhất đụng tới những tài liệu không chứa từ nào của truy vấn. @tt-khu-not nhận cây $q$ và trả về _kế hoạch_ $(p, c)$: $p$ là cây chỉ gồm giao, hợp, hiệu; $c in {0, 1}$ cho biết có phải lấy phần bù ở gốc hay không. Nghĩa của kế hoạch là $⟦(p, 0)⟧ = ⟦p⟧$ và $⟦(p, 1)⟧ = D without ⟦p⟧$.
 
-Phép NOT là phép duy nhất đụng tới những tài liệu không chứa từ nào của truy vấn. Hàm `optimize` nhận cây $q$ và trả về một *kế hoạch* $(p, c)$: $p$ là cây chỉ gồm giao, hợp, hiệu; $c in {0; 1}$ cho biết có phải lấy phần bù ở gốc hay không. Ý nghĩa của kế hoạch là #den[$(p, 0)$] $=$ #den[$p$] và #den[$(p, 1)$] $= D without$ #den[$p$].
+#thuat-toan([Khử NOT: hàm $"kế hoạch"(q)$.], [cây truy vấn $q$], [kế hoạch $(p, c)$ cùng nghĩa với $q$])[
++ *nếu* $q$ là lá *thì trả về* $(q, 0)$
++ *nếu* $q$ là NOT $q_1$ *thì* $(p_1, c_1) <- "kế hoạch"(q_1)$; *trả về* $(p_1, 1 - c_1)$
++ tính kế hoạch $(p_i, c_i)$ của mọi cây con; nhóm dương gồm các $p_i$ có $c_i = 0$, nhóm âm gồm các $p_i$ có $c_i = 1$
++ *nếu* $q$ là AND *thì*
+  + $X <-$ giao của nhóm dương, tập nhỏ đứng trước; $Y <-$ hợp của nhóm âm
+  + *trả về* $(X without Y, 0)$; thiếu nhóm âm thì $(X, 0)$, thiếu nhóm dương thì $(Y, 1)$
++ *nếu* $q$ là OR *thì*
+  + $W <-$ giao của nhóm âm, tập nhỏ đứng trước; $Z <-$ hợp của nhóm dương
+  + *trả về* $(W without Z, 1)$; thiếu nhóm dương thì $(W, 1)$, thiếu nhóm âm thì $(Z, 0)$
+] <tt-khu-not>
 
-#trich-ma("visearch/core/optimizer.py", "visit", [Khử phép NOT bằng luật De Morgan]) <ma-toi-uu>
-
-#dinh-ly("3.1", ten: [bộ tối ưu giữ nguyên ngữ nghĩa])[Với mọi truy vấn $q$, `optimize(q)` dừng, trả về $(p, c)$ trong đó $p$ không chứa NOT, và với mọi kho $D$ ta có #den[$q$] $=$ #den[$(p, c)$].]
+#dinh-ly("3.1", ten: [giữ nguyên ngữ nghĩa])[@tt-khu-not dừng, trả về $(p, c)$ trong đó $p$ không chứa NOT, và $⟦q⟧ = ⟦(p, c)⟧$ với mọi kho $D$.]
 
 #chung-minh[
-  Quy nạp theo cấu trúc của $q$; hàm `visit` (@ma-toi-uu) chỉ gọi đệ quy trên cây con nên dừng.
+  Quy nạp theo cấu trúc của $q$; hàm chỉ gọi đệ quy trên cây con nên dừng. Với lá, $(q, 0)$ hiển nhiên đúng.
 
-  _Lá._ $(q, 0)$ hiển nhiên đúng.
+  _$q$ là NOT $q_1$._ Nếu $c_1 = 0$ thì $⟦q⟧$ là phần bù của $⟦p_1⟧$, ứng với kế hoạch $(p_1, 1)$. Nếu $c_1 = 1$ thì $⟦q⟧$ là phần bù của phần bù của $⟦p_1⟧$, tức là chính $⟦p_1⟧$ vì $⟦p_1⟧ subset.eq D$, ứng với $(p_1, 0)$. Cả hai kế hoạch đều là $(p_1, 1 - c_1)$.
 
-  _$q = "NOT" q_1$._ Gọi $(p_1, c_1)$ là kế hoạch của $q_1$. Nếu $c_1 = 0$ thì #den[$q$] $= D without$ #den[$p_1$], tức kế hoạch $(p_1, 1)$. Nếu $c_1 = 1$ thì #den[$q$] $= D without (D without$ #den[$p_1$]$) =$ #den[$p_1$] vì #den[$p_1$] $subset.eq D$, tức $(p_1, 0)$. Cả hai là $(p_1, 1 - c_1)$.
+  _$q$ là AND._ Gọi $X$ là giao các $⟦p_i⟧$ của nhóm dương, $Y$ là hợp các $⟦p_i⟧$ của nhóm âm. Theo luật De Morgan, giao của các tập $D without ⟦p_i⟧$ trong nhóm âm là $D without Y$. Vậy $⟦q⟧ = X inter (D without Y) = X without Y$. Không có nhóm dương thì $⟦q⟧ = D without Y$; không có nhóm âm thì $⟦q⟧ = X$.
 
-  _$q$ là AND của các $q_i$._ Chia các kế hoạch con thành nhóm dương ($c_i = 0$) và nhóm âm ($c_i = 1$). Đặt $X = inter.big_"dương" den(p_i)$ và $Y = union.big_"âm" den(p_i)$. Theo luật De Morgan,
-  $ den(q) = inter.big_"dương" den(p_i) inter inter.big_"âm" (D without den(p_i)) = X inter (D without Y) = X without Y. $
-  Không có nhóm dương thì kết quả là $D without Y$, tức kế hoạch gồm hợp của nhóm âm với $c = 1$. Không có nhóm âm thì là $X$. Còn lại là hiệu $X without Y$, không cần phần bù.
+  _$q$ là OR._ Gọi $Z$ là hợp các $⟦p_i⟧$ của nhóm dương, $W$ là giao các $⟦p_i⟧$ của nhóm âm. Theo luật De Morgan, hợp của các tập $D without ⟦p_i⟧$ trong nhóm âm là $D without W$. Vậy $⟦q⟧$ là $Z union (D without W)$. Tập này bằng $D without (W without Z)$, vì một phần tử của $D$ nằm ngoài $W without Z$ khi và chỉ khi nó không thuộc $W$ hoặc thuộc $Z$. Hai trường hợp thiếu một nhóm là $D without W$ và $Z$.
 
-  _$q$ là OR của các $q_i$._ Đặt $U = union.big_"dương" den(p_i)$ và $W = inter.big_"âm" den(p_i)$. Khi đó
-  $ den(q) = U union union.big_"âm" (D without den(p_i)) = U union (D without W) = D without (W without U), $
-  vì một phần tử của $D$ nằm ngoài $W without U$ khi và chỉ khi nó không thuộc $W$ hoặc thuộc $U$. Hai trường hợp thiếu một nhóm là $(U, 0)$ và $(W, 1)$.
-
-  _Khử lồng, khử trùng và đổi thứ tự_ chỉ dùng tính kết hợp, lũy đẳng và giao hoán của $inter$ và $union$, nên không đổi giá trị của $p$.
+  Chương trình còn gỡ lồng, bỏ vế trùng và đổi thứ tự các vế; những việc này chỉ dùng tính kết hợp, lũy đẳng và giao hoán của $inter$ và $union$.
 ]
-
-Phần đại số của định lý (với AND, OR hai ngôi) và tính bất biến của phép giao khi đổi thứ tự đã được chứng minh lại trong Lean.
 
 #menh-de("3.2", ten: [nhiều nhất một phần bù])[Khi tính một kế hoạch, phép lấy phần bù được thực hiện nhiều nhất một lần, ở gốc. Mọi tập trung gian khác đều nằm trong hợp các danh sách của những từ có trong truy vấn.]
 
-#chung-minh[Theo Định lý 3.1, $p$ không chứa NOT, nên phần bù chỉ xuất hiện ở gốc khi $c = 1$. Gọi $R$ là hợp các danh sách của mọi lá. Mỗi lá là tập con của $R$, và giao, hợp, hiệu của các tập con của $R$ vẫn là tập con của $R$.]
+#chung-minh[$p$ không chứa NOT nên phần bù chỉ xuất hiện ở gốc, khi $c = 1$. Mỗi lá là tập con của hợp các danh sách ấy, và giao, hợp, hiệu của các tập con của một tập vẫn là tập con của tập đó.]
 
-Ví dụ, `NOT a AND NOT b` nếu tính thẳng theo cây cần hai phần bù và một phép giao của hai tập gần bằng $D$. Kế hoạch là $D without (I(a) union I(b))$: một phép hợp của hai danh sách ngắn và một phần bù.
+_Thứ tự giao._ Khi giao nhiều danh sách, chương trình xếp chúng theo cỡ tăng dần; với cụm từ và cây con chưa tính, cỡ được thay bằng cận trên suy ra từ $"df"$. Gọi _chi phí_ của một thứ tự là tổng độ dài hai danh sách vào của cả $m - 1$ phép giao trộn.
 
-=== Giao theo thứ tự nào
-
-Khi giao nhiều danh sách, chương trình xếp chúng theo cỡ tăng dần; với cụm từ và cây con chưa tính, cỡ được thay bằng cận trên suy ra từ $"df"$.
-
-#menh-de("3.3", ten: [thứ tự tăng dần tốt nhất trong trường hợp xấu nhất])[Cho $m >= 2$ danh sách có độ dài $s_1 <= s_2 <= ... <= s_m$. Với thứ tự giao $pi$, gọi $C(pi)$ là tổng độ dài hai danh sách vào của cả $m - 1$ phép giao trộn, lấy lớn nhất trên mọi bộ tập có đúng các độ dài ấy. Khi đó thứ tự tăng dần có $C$ nhỏ nhất.]
+#menh-de("3.3", ten: [tốt nhất trong trường hợp xấu nhất])[Cho các độ dài $s_1 <= s_2 <= ... <= s_m$, $m >= 2$. Gọi $C(pi)$ là chi phí lớn nhất của thứ tự $pi$ trên mọi bộ tập có đúng các độ dài ấy. Thứ tự tăng dần có $C$ nhỏ nhất.]
 
 #chung-minh[
   Sau khi giao $i - 1$ danh sách đầu, kết quả có nhiều nhất $min_(j < i) s_(pi_j)$ phần tử, và khi các tập lồng nhau thì mọi cận này cùng đạt được. Do đó
   $ C(pi) = sum_(i=2)^m (min_(j<i) s_(pi_j) + s_(pi_i)). $
-  Đặt $s = sum s_i$. Tổng các số hạng thứ hai là $s - s_(pi_1)$. Trong các số hạng thứ nhất, số hạng $i = 2$ bằng $s_(pi_1)$, còn $m - 2$ số hạng sau đều không nhỏ hơn $s_1$. Vậy $C(pi) >= s + (m - 2) s_1$. Thứ tự tăng dần có mọi $min$ bằng $s_1$ nên $C = (m - 1) s_1 + s - s_1 = s + (m - 2) s_1$, đúng bằng cận dưới.
+  Đặt $s = s_1 + ... + s_m$. Tổng các số hạng thứ hai là $s - s_(pi_1)$. Trong các số hạng thứ nhất, số hạng $i = 2$ bằng $s_(pi_1)$, còn $m - 2$ số hạng sau đều không nhỏ hơn $s_1$. Vậy $C(pi) >= s + (m - 2) s_1$, và thứ tự tăng dần đạt đúng dấu bằng.
 ]
-
-=== Vì sao không tối ưu đến cùng
 
 #menh-de("3.4", ten: [giới hạn của việc tối ưu])[Bài toán "truy vấn $q$ có rỗng trên mọi kho hay không" là co-NP-đầy đủ. Do đó, nếu $"P" != "NP"$, không có thuật toán thời gian đa thức nào luôn tìm được kế hoạch rẻ nhất.]
 
 #chung-minh[
-  Coi mỗi từ của $q$ là một biến mệnh đề. Nếu công thức $q$ không thỏa được thì không tài liệu nào, với tư cách một phép gán chân trị, làm $q$ đúng, nên #den[$q$] rỗng trên mọi kho. Nếu $q$ thỏa được bởi phép gán $phi$, lấy kho chỉ gồm một tài liệu chứa đúng các từ được $phi$ gán đúng; khi đó #den[$q$] khác rỗng. Vậy bài toán đang xét chính là bài toán "công thức không thỏa được", co-NP-đầy đủ theo định lý Cook–Levin. Kế hoạch rẻ nhất của một truy vấn luôn rỗng là kế hoạch rỗng, không phải đọc danh sách nào, và truy vấn thỏa được thì không thể có kế hoạch rỗng. Vậy thuật toán luôn tìm được kế hoạch rẻ nhất sẽ giải được bài toán co-NP-đầy đủ này.
+  Coi mỗi từ của $q$ là một biến mệnh đề. Nếu công thức $q$ không thỏa được thì không tài liệu nào làm $q$ đúng, nên $⟦q⟧$ rỗng trên mọi kho. Nếu $q$ thỏa được bởi một phép gán, lấy kho chỉ gồm một tài liệu chứa đúng các từ được gán đúng; khi đó $⟦q⟧$ khác rỗng. Vậy bài toán đang xét chính là "công thức không thỏa được", co-NP-đầy đủ theo định lý Cook–Levin. Kế hoạch rẻ nhất của một truy vấn luôn rỗng là kế hoạch rỗng, không phải đọc danh sách nào, và truy vấn thỏa được thì không thể có kế hoạch rỗng. Vậy thuật toán luôn tìm được kế hoạch rẻ nhất sẽ giải được bài toán co-NP-đầy đủ này.
 ]
 
-Vì vậy `optimize` chỉ dùng các phép biến đổi cục bộ luôn có lợi. Mỗi nút được viết lại một lần, và việc tính cỡ để sắp xếp tốn thêm $O(|q| dot h)$ với $h$ là chiều cao cây (bộ phân tích cú pháp chặn ở 40 tầng).
+Vì vậy chương trình chỉ dùng các phép biến đổi cục bộ luôn có lợi. Riêng với thứ tự giao, có thể bảo đảm nhiều hơn: quy tắc tham lam không bao giờ tệ hơn hai lần thứ tự tốt nhất, dù các tập giao nhau thế nào.
+
+#menh-de("3.5", ten: [tỷ số xấp xỉ của thứ tự tăng dần])[Trên mọi bộ $m >= 2$ danh sách, chi phí của thứ tự tăng dần không quá $2 - 2\/m$ lần chi phí nhỏ nhất. Hằng số này không thay được bằng số nhỏ hơn.]
+
+#chung-minh[
+  Gọi $s_1 <= ... <= s_m$ là các độ dài và $s$ là tổng của chúng. Với thứ tự bất kỳ, phép giao đầu tiên đọc trọn hai danh sách đầu, và mỗi phép sau đọc trọn một danh sách mới, nên chi phí ít nhất là $s$. Với thứ tự tăng dần, mọi kết quả trung gian nằm trong danh sách ngắn nhất nên có không quá $s_1$ phần tử, và chi phí không quá $s + (m - 2) s_1$. Vì $s >= m s_1$, tỷ số không quá $1 + (m - 2)\/m = 2 - 2\/m$.
+
+  _Chặt._ Lấy $m - 1$ danh sách giống hệt nhau cỡ $a$ và một danh sách cỡ $a$ rời với chúng. Giao danh sách rời ngay từ đầu tốn $2a + (m - 2) a = m a$. Vì mọi cỡ bằng nhau, để nó cuối cùng cũng là một thứ tự tăng dần, và tốn $2(m - 1) a$.
+]
 
 == T4. Nén danh sách
 
 === Mã Elias–Fano
 
-Mã này do Fano @fano và Elias @elias đưa ra. Cho dãy $0 <= x_0 < x_1 < ... < x_(n-1) < u$, $n >= 1$ (nên $u >= n$). Đặt $l = floor(log_2 (u\/n))$ và cắt mỗi số thành hai phần:
+Mã này do Fano @fano và Elias @elias đưa ra. Cho dãy $0 <= x_0 < x_1 < ... < x_(n-1) < u$ với $n >= 1$. Đặt $l = floor(log_2 (u\/n))$ và cắt mỗi số thành hai phần. _Phần thấp_ là $l$ bit cuối của từng số, xếp liền nhau. _Phần cao_ $h_i = floor(x_i \/ 2^l)$ được ghi vào một xâu bit $H$ bằng cách đặt bit thứ $p_i = h_i + i$ bằng 1 (@hinh-ef).
 
-- *phần thấp*: $l$ bit cuối của từng số, xếp liền nhau, tổng cộng $n l$ bit;
-- *phần cao*: $h_i = floor(x_i \/ 2^l)$, ghi vào một xâu bit $H$ bằng cách đặt bit thứ $p_i = h_i + i$ bằng 1 (@hinh-ef).
+#hinh("elias-fano", [Mã Elias–Fano của tám số nhỏ hơn $u = 44$: $l = floor(log_2 (44\/8)) = 2$. Phần thấp tốn 16 bit, phần cao 18 bit, tổng cộng 34 bit so với 256 bit của tám số 32 bit.]) <hinh-ef>
 
-#hinh("elias-fano", [Mã Elias–Fano của dãy tám số trong $[0; 44)$: $l = floor(log_2 (44\/8)) = 2$. Phần thấp tốn 16 bit, phần cao 18 bit, tổng cộng 34 bit so với 256 bit của tám số 32 bit.]) <hinh-ef>
-
-#dinh-ly("4.1", ten: [kích thước Elias–Fano])[Biểu diễn trên dùng đúng $n l + n + floor((u - 1) \/ 2^l)$ bit, và số này không vượt quá $2n + n ceil(log_2 (u\/n)) - 1$.]
+#dinh-ly("4.1", ten: [kích thước Elias–Fano])[Mã trên dùng đúng $n l + n + floor((u - 1) \/ 2^l)$ bit, và số này không vượt quá $2n + n ceil(log_2 (u\/n)) - 1$.]
 
 #chung-minh[
-  Vì $h_i <= h_(i+1)$ nên $p_(i+1) - p_i >= 1$: các bit 1 nằm ở những chỗ khác nhau. Bit 1 cuối cùng ở vị trí $p_(n-1) <= floor((u-1)\/2^l) + n - 1$, nên $H$ dài $n + floor((u - 1)\/2^l)$ bit là đủ. Cộng $n l$ bit phần thấp được công thức. Đặt $lambda = log_2(u\/n) >= 0$.
-
-  - Nếu $lambda$ nguyên thì $l = lambda$, $u = n 2^l$ và $floor((u - 1)\/2^l) = n - 1$. Tổng bằng $n l + 2n - 1$, tức $2n + n ceil(lambda) - 1$.
-  - Nếu $lambda$ không nguyên thì $ceil(lambda) = l + 1$ và $u\/2^l < 2n$, nên $floor((u - 1)\/2^l) <= 2n - 1$. Tổng không quá $n l + 3n - 1 = 2n + n(l + 1) - 1$, và số này bằng $2n + n ceil(lambda) - 1$.
+  Vì $h_i <= h_(i+1)$ nên $p_i < p_(i+1)$: các bit 1 nằm ở những chỗ khác nhau. Bit 1 cuối cùng ở vị trí không quá $floor((u-1)\/2^l) + n - 1$, nên $H$ dài $n + floor((u - 1)\/2^l)$ bit là đủ; cộng $n l$ bit phần thấp được công thức. Đặt $lambda = log_2 (u\/n) >= 0$. Nếu $lambda$ nguyên thì $l = lambda$, $u = n 2^l$ và $floor((u - 1)\/2^l) = n - 1$, nên tổng bằng $n l + 2n - 1 = 2n + n ceil(lambda) - 1$. Nếu $lambda$ không nguyên thì $ceil(lambda) = l + 1$ và $u\/2^l < 2n$, nên $floor((u - 1)\/2^l) <= 2n - 1$, và tổng không quá $n l + 3n - 1 = 2n + n(l + 1) - 1 = 2n + n ceil(lambda) - 1$.
 ]
 
-#menh-de("4.2", ten: [đọc và tìm trên dữ liệu nén])[Với một thư mục phụ dùng 32 bit cho mỗi 512 bit của $H$, đọc được phần tử thứ $i$ và tìm được phần tử nhỏ nhất không nhỏ hơn $x$ trong thời gian $O(log n)$ trường hợp xấu nhất, không phải giải nén danh sách.]
+Tìm trên mã này không cần giải nén. Trước vị trí $p_i$ của $H$ có đúng $i$ bit 1, do đó có $h_i$ bit 0. Suy ra: (a) $x_i$ bằng $(p_i - i) 2^l$ cộng phần thấp thứ $i$; (b) nếu bit 0 thứ $h$ của $H$ nằm ngay trước vị trí $z$ thì $z - h$ là số phần tử có phần cao nhỏ hơn $h$. Gọi số ấy là $"đếm"(h)$, với $"đếm"(h) = n$ nếu $H$ không đủ $h$ bit 0.
+
+#thuat-toan([Tìm phần tử nhỏ nhất không nhỏ hơn $x$ trên dãy đã nén.], [dãy nén với $l$, $H$ và các phần thấp $L[0], ..., L[n-1]$; số $x < u$], [chỉ số của phần tử nhỏ nhất $>= x$, hoặc $n$ nếu không có])[
++ $h <- floor(x \/ 2^l)$; $r <- x mod 2^l$
++ $"first" <- "đếm"(h)$; $"after" <- "đếm"(h + 1)$
++ *trong khi* $"first" < "after"$ *làm*
+  + $"mid" <- floor(("first" + "after") \/ 2)$
+  + *nếu* $L["mid"] < r$ *thì* $"first" <- "mid" + 1$ *ngược lại* $"after" <- "mid"$
++ *trả về* $"first"$
+] <tt-ef>
+
+#menh-de("4.2", ten: [đọc và tìm trên dữ liệu nén])[Với một thư mục phụ dùng 32 bit cho mỗi 512 bit của $H$, đọc được $x_i$ và chạy được @tt-ef trong $O(log n)$ ở trường hợp xấu nhất.]
 
 #chung-minh[
-  Trước vị trí $p_i$ của $H$ có đúng $i$ bit 1, do đó có $p_i - i = h_i$ bit 0. Hệ quả:
+  _Tính đúng._ Theo (b), ban đầu first và after là hai đầu của nhóm phần tử có phần cao đúng bằng $h$. Phần tử trước nhóm có phần cao nhỏ hơn $h$ nên nhỏ hơn $x$; phần tử sau nhóm lớn hơn $x$. Trong nhóm, thứ tự của các số là thứ tự của phần thấp, nên tìm nhị phân cho phần tử đầu tiên có phần thấp không nhỏ hơn $r$; nếu cả nhóm nhỏ hơn $x$ thì vòng lặp dừng ở phần tử ngay sau nhóm.
 
-  (a) $x_i$ bằng $(p_i - i) 2^l$ cộng phần thấp thứ $i$, nên đọc $x_i$ quy về tìm vị trí bit 1 thứ $i + 1$.
-
-  (b) $h_i < h$ khi và chỉ khi $p_i$ đứng trước bit 0 thứ $h$. Vậy nếu $q$ là vị trí ngay sau bit 0 thứ $h$ thì $q - h$ là số phần tử có phần cao nhỏ hơn $h$.
-
-  Để tìm phần tử nhỏ nhất không nhỏ hơn $x < u$, đặt $h = floor(x \/ 2^l)$. Theo (b), hai lần tìm bit 0 (thứ $h$ và thứ $h + 1$) cho hai đầu của nhóm phần tử có phần cao đúng bằng $h$; không có bit 0 thứ $h + 1$ thì nhóm kéo tới hết dãy. Phần tử trước nhóm có phần cao nhỏ hơn $h$ nên nhỏ hơn $x$; phần tử sau nhóm lớn hơn $x$. Trong nhóm, thứ tự của các số là thứ tự của phần thấp, nên tìm nhị phân ra phần tử đầu tiên có phần thấp không nhỏ hơn $x mod 2^l$; nếu cả nhóm đều nhỏ hơn $x$ thì đáp án là phần tử ngay sau nhóm.
-
-  _Thời gian._ Theo Định lý 4.1, $H$ dài dưới $3n$ bit. Thư mục ghi số bit 1 trước mỗi mốc 512 bit; tìm nhị phân trên thư mục tốn $O(log n)$ và chỉ còn phải đếm trong 8 từ máy bằng phép đếm bit. Tìm nhị phân trong nhóm tốn $O(log n)$.
+  _Thời gian._ Theo Định lý 4.1, $H$ dài dưới $3n$ bit. Thư mục ghi số bit 1 trước mỗi mốc 512 bit; tìm bit thứ $k$ là tìm nhị phân trên thư mục, tốn $O(log n)$, rồi đếm bit trong 8 từ máy. Tìm nhị phân trong nhóm tốn $O(log n)$.
 ]
 
-Bên trong chỉ mục, các danh sách chỉ được duyệt tiến nên không cần thư mục: `ef_next_geq` giữ một con trỏ và nhảy qua phần cao bằng cách đếm bit theo từng từ máy. Cả một lượt gồm $m$ lần gọi với $x$ tăng dần tốn $O(m + n)$ trong trường hợp xấu nhất, vì mỗi bit của $H$ chỉ đi qua một lần.
+Khi giao với một danh sách ngắn, các giá trị cần tìm tăng dần, nên chương trình giữ một con trỏ và nhảy qua phần cao bằng cách đếm bit theo từng từ máy. Cả lượt gồm $m$ lần tìm tốn $O(m + n)$, vì mỗi bit của $H$ chỉ đi qua một lần.
 
-=== VByte làm đối chứng
+=== VByte và cận dưới
 
-VByte thay dãy bằng các khoảng cách $g_i = x_i - x_(i-1) - 1 >= 0$ (với $x_(-1) = -1$) rồi ghi mỗi $g_i$ theo cơ số 128, chữ số thấp trước. Bit cao nhất của mỗi byte cho biết còn byte tiếp theo hay không.
+VByte, dùng làm đối chứng, thay dãy bằng các khoảng cách $g_i = x_i - x_(i-1) - 1$ (với $x_(-1) = -1$) rồi ghi mỗi $g_i$ theo cơ số 128, chữ số thấp trước. Bit cao nhất của mỗi byte cho biết còn byte tiếp theo hay không.
 
-#menh-de("4.3")[Mã VByte giải mã được duy nhất và dùng $sum_i max(1, ceil(log_128 (g_i + 1)))$ byte. Với một mốc nhảy cho mỗi 128 phần tử, tìm phần tử nhỏ nhất không nhỏ hơn $x$ tốn $O(log n + 128)$ bước.]
+#menh-de("4.3")[Mã VByte giải mã được duy nhất và dùng $max(1, ceil(log_128 (g_i + 1)))$ byte cho phần tử thứ $i$. Với một mốc nhảy cho mỗi 128 phần tử, tìm phần tử nhỏ nhất không nhỏ hơn $x$ tốn $O(log n + 128)$ bước.]
 
 #chung-minh[
-  Chỉ byte cuối của mỗi số có bit cao bằng 0, nên ranh giới giữa các số được xác định. Số $g$ có $max(1, ceil(log_128 (g + 1)))$ chữ số trong cơ số 128. Mốc nhảy của một khối ghi phần tử đứng ngay trước khối và chỗ bắt đầu của khối. Lấy khối cuối cùng có mốc nhỏ hơn $x$, bằng tìm kiếm nhị phân: mọi phần tử trước khối này nhỏ hơn $x$, còn mốc của khối kế tiếp, tức phần tử cuối của khối này, không nhỏ hơn $x$. Vậy đáp án nằm trong khối, hoặc không tồn tại nếu đây là khối cuối; chỉ phải giải nén nhiều nhất 128 phần tử.
+  Chỉ byte cuối của mỗi số có bit cao bằng 0, nên ranh giới giữa các số được xác định; số $g$ có $max(1, ceil(log_128 (g + 1)))$ chữ số trong cơ số 128. Mốc nhảy của một khối ghi phần tử đứng ngay trước khối. Lấy khối cuối cùng có mốc nhỏ hơn $x$ bằng tìm nhị phân: mọi phần tử trước khối nhỏ hơn $x$, còn mốc của khối kế tiếp, tức phần tử cuối của khối này, không nhỏ hơn $x$. Vậy chỉ phải giải nén một khối.
 ]
 
-VByte luôn tốn ít nhất 8 bit mỗi phần tử, còn Elias–Fano tốn khoảng $2 + log_2(u\/n)$ bit. Vì vậy Elias–Fano gọn hơn với danh sách dày ($u\/n < 64$), nơi tập trung phần lớn các phần tử của chỉ mục.
-
-=== Cận dưới của lý thuyết thông tin
-
-#menh-de("4.4")[Với $n$, $u$ cho trước, mọi mã tiền tố cho các tập con $n$ phần tử của $[0, u)$ đều dùng ít nhất $log_2 binom(u, n) >= n log_2 (u\/n)$ bit cho một tập nào đó. Elias–Fano không vượt quá cận này 3 bit mỗi phần tử.]
+#menh-de("4.4", ten: [cận dưới của lý thuyết thông tin])[Mọi mã tiền tố cho các tập con $n$ phần tử của ${0, ..., u-1}$ đều dùng ít nhất $log_2 binom(u, n) >= n log_2 (u\/n)$ bit cho một tập nào đó. Elias–Fano vượt $n log_2 (u\/n)$ chưa tới 3 bit cho mỗi phần tử.]
 
 #chung-minh[
-  Nếu mọi từ mã dài không quá $b$ bit thì theo bất đẳng thức Kraft $binom(u, n) 2^(-b) <= 1$, tức $b >= log_2 binom(u, n)$. Tiếp theo, $binom(u, n) = product_(i=0)^(n-1) (u - i)/(n - i) >= (u\/n)^n$ vì $(u - i)\/(n - i) >= u\/n$. Theo Định lý 4.1, phần vượt trội không quá $2n + n(ceil(log_2 (u\/n)) - log_2(u\/n)) < 3n$.
+  Nếu mọi từ mã dài không quá $b$ bit thì theo bất đẳng thức Kraft $binom(u, n) 2^(-b) <= 1$, tức $b >= log_2 binom(u, n)$. Số $binom(u, n)$ là tích của $(u - i)\/(n - i)$ với $i = 0, ..., n - 1$, mỗi thừa số không nhỏ hơn $u\/n$. Theo Định lý 4.1, phần vượt trội không quá $2n + n(ceil(log_2 (u\/n)) - log_2 (u\/n)) < 3n$.
 ]
 
-=== Cả chỉ mục là các dãy tăng ngặt
-
-Theo Vigna @vigna, tần suất và vị trí cũng được đưa về dãy tăng ngặt để dùng chung một mã. Với một từ có mặt trong $d_0 < d_1 < ...$, đoạn chỉ mục lưu ba dãy Elias–Fano nối tiếp nhau: (1) số hiệu tài liệu; (2) $S_i - 1$ với $S_i = "tf"(t, d_0) + ... + "tf"(t, d_i)$; (3) các vị trí, trong đó vị trí ở tài liệu sau được cộng thêm tổng (vị trí cuối $+ 1$) của các tài liệu trước. Từ dãy (2), $"tf"(t, d_i) = S_i - S_(i-1)$, và các vị trí của $t$ trong $d_i$ là đoạn $[S_(i-1), S_i)$ của dãy (3). Kích thước của cả ba dãy tính được từ ba số (số tài liệu, số lần xuất hiện, tổng vị trí) nên không cần lưu con trỏ tới từng danh sách.
+_Cả chỉ mục là các dãy tăng ngặt._ Theo Vigna @vigna, tần suất và vị trí cũng được đưa về dãy tăng ngặt để dùng chung một mã. Với một từ có mặt trong $d_0 < d_1 < ...$, chỉ mục lưu ba dãy: (1) số hiệu tài liệu; (2) $S_i - 1$ với $S_i = "tf"(t, d_0) + ... + "tf"(t, d_i)$; (3) các vị trí, trong đó vị trí ở tài liệu sau được cộng thêm tổng (vị trí cuối $+ 1$) của các tài liệu trước. Khi đó $"tf"(t, d_i) = S_i - S_(i-1)$, và các vị trí của $t$ trong $d_i$ là những phần tử của dãy (3) có chỉ số từ $S_(i-1)$ tới $S_i - 1$. Kích thước của cả ba dãy tính được từ ba số nên không cần lưu con trỏ tới từng danh sách.
 
 == T5. Tìm $k$ kết quả tốt nhất
 
-=== Ý tưởng
+Trên 1.000 truy vấn thử, một truy vấn khớp trung bình #so(dung.ranked.bm25.mean_documents_matching, le: 0) trong 100.000 tài liệu, nhưng người dùng chỉ xem 10. WAND @broder dùng cận trên của phần điểm mà mỗi từ có thể đóng góp để bỏ qua những tài liệu chắc chắn không lọt vào top-$k$. ViSearch thêm ý tưởng cận theo khối của Ding và Suel @ding-suel: số hiệu tài liệu được chia thành các _cửa sổ_ $W$ gồm 16 số liền nhau, và mỗi đơn vị có một cận riêng cho từng cửa sổ.
 
-Trên 1.000 truy vấn thử, một truy vấn trung bình khớp #so(dung.ranked.bm25.mean_documents_matching, le: 0) trong 100.000 tài liệu, nhưng người dùng chỉ xem 10. WAND (Broder và cộng sự @broder) dùng cận trên của phần điểm mà mỗi từ có thể đóng góp để bỏ qua những tài liệu chắc chắn không lọt vào 10 vị trí đầu. ViSearch thêm ý tưởng cận theo khối của Ding và Suel @ding-suel: mỗi đoạn chỉ mục được chia thành các *cửa sổ* gồm $2^s$ số hiệu liền nhau ($s = 4$), và mỗi từ có một cận riêng cho từng cửa sổ (@hinh-wand).
+Gọi $b(r, W)$ là một số không nhỏ hơn $w(r, d)$ với mọi $d in W$ chứa đơn vị $r$, và $b(W)$ là tổng các $b(r, W)$ trên những đơn vị có mặt trong $W$. Gọi $R$ là tập $k$ kết quả tốt nhất tìm được tới lúc này. _Ngưỡng_ $theta$ là điểm của phần tử kém nhất của $R$ nếu $abs(R) = k$, và là $-infinity$ nếu $abs(R) < k$. Mỗi đơn vị $r$ có một con trỏ trên danh sách nén, chỉ tới tài liệu $c_r$.
 
-Gọi $b(t, W)$ là một số thỏa $w(t, d) <= b(t, W)$ với mọi $d in W$ chứa $t$; gọi $b(W)$ là tổng các $b(t, W)$ trên những đơn vị $t$ có mặt trong $W$. Gọi $H$ là tập $k$ kết quả tốt nhất tìm được tới lúc này. *Ngưỡng* $theta$ là điểm của phần tử kém nhất của $H$ nếu $|H| = k$, là $-infinity$ nếu $|H| < k$.
+#thuat-toan([WAND trong một cửa sổ $W$.], [các cận $b(r, W)$, con trỏ $c_r$, tập $R$ và ngưỡng $theta$], [$R$ sau khi đã xét hết $W$])[
++ *nếu* $b(W) < theta$ *thì dừng*: không phải đọc danh sách nào
++ đưa mỗi con trỏ tới tài liệu đầu tiên không nhỏ hơn đầu cửa sổ
++ *lặp*
+  + đánh số lại các đơn vị sao cho $c_1 <= c_2 <= ... <= c_m$
+  + tìm _trục_: vị trí nhỏ nhất $p$ có $c_p in W$ và $b(1, W) + ... + b(p, W) >= theta$; không có thì *dừng*
+  + *nếu* $c_1 < c_p$ *thì* đưa mọi con trỏ nhỏ hơn $c_p$ tới tài liệu đầu tiên không nhỏ hơn $c_p$
+  + *ngược lại* $d <- c_p$; tính $S(d)$; đưa các con trỏ đang ở $d$ qua khỏi $d$; nếu $d$ còn dùng thì $R <- "top"_k (R union {d})$
+] <tt-wand>
 
 #figure(
-  caption: [Một bước của WAND trong cửa sổ $[32; 48)$ với ngưỡng $theta = 6$. Các đơn vị được xếp theo tài liệu mà con trỏ đang chỉ. Tổng dồn của các cận vượt ngưỡng lần đầu ở "phong", nên trục là tài liệu 40. Tài liệu từ 33 tới 39 chứa nhiều nhất "kẻ" và "bàng", điểm không quá 4,0, nên hai con trỏ đầu nhảy thẳng tới 40.],
+  caption: [Một bước của WAND trong cửa sổ gồm các tài liệu từ 32 tới 47, với $theta = 6$. Tổng dồn của các cận vượt ngưỡng lần đầu ở "phong", nên trục là tài liệu 40. Tài liệu từ 33 tới 39 chứa nhiều nhất "kẻ" và "bàng", điểm không quá 4,0, nên hai con trỏ đầu nhảy thẳng tới 40.],
   bang(
-    columns: 5, align: (left, center, center, center, left),
+    columns: (0.9fr, 1.2fr, 1.2fr, 0.9fr, 2.6fr), align: (left, center, center, center, left),
     dau: ([Đơn vị $r$], [Tài liệu $c_r$], [Cận $b(r, W)$], [Tổng dồn], []),
     [kẻ], [33], [2,1], [2,1], [nhảy tới tài liệu đầu tiên $>= 40$],
     [bàng], [36], [1,9], [4,0], [nhảy tới tài liệu đầu tiên $>= 40$],
@@ -256,171 +265,190 @@ Gọi $b(t, W)$ là một số thỏa $w(t, d) <= b(t, W)$ với mọi $d in W$ 
 
 === Cận vẫn đúng khi kho thay đổi
 
-Tính sẵn $b(t, W)$ thì tìm nhanh, nhưng với BM25 cận phụ thuộc độ dài trung bình $A$ của cả kho, mà số này đổi mỗi khi thêm hoặc xóa tài liệu. Tính lại mọi cận sau mỗi lần cập nhật thì mất hết ý nghĩa của cập nhật tăng dần. Cách giải quyết: lưu *đỉnh* của độ bão hòa $f_A (d) = "tf"\/("tf" + K_d (A))$ tính theo độ dài trung bình $A_0$ của riêng đoạn chỉ mục (không bao giờ đổi), rồi hiệu chỉnh khi truy vấn.
+Với BM25, cận phụ thuộc độ dài trung bình $A$ của cả kho, mà số này đổi mỗi khi thêm hoặc xóa tài liệu. Tính lại mọi cận sau mỗi lần cập nhật thì mất hết ý nghĩa của cập nhật tăng dần. Chương trình lưu giá trị lớn nhất của độ bão hòa $f_A (d) = "tf" \/ ("tf" + K_d (A))$ trong từng cửa sổ, tính theo độ dài trung bình $A_0$ của riêng đoạn chỉ mục (không bao giờ đổi), rồi hiệu chỉnh khi truy vấn.
 
-#bo-de("5.1")[Nếu $A <= A_0$ thì $f_A (d) <= f_(A_0) (d)$. Nếu $A > A_0$ thì $f_A (d) <= min(1, space A\/A_0 dot f_(A_0) (d))$.]
+#bo-de("5.1")[Nếu $A <= A_0$ thì $f_A (d) <= f_(A_0) (d)$. Nếu $A > A_0$ thì $f_A (d)$ không quá 1 và không quá $(A\/A_0) dot f_(A_0) (d)$.]
 
 #chung-minh[
-  Viết $K_d (A) = c_0 + c_1 abs(d) \/ A$ với $c_0 = k_1 (1 - b)$, $c_1 = k_1 b$. $K_d (A)$ giảm theo $A$ nên $f_A (d)$ tăng theo $A$, được trường hợp đầu. Với $A > A_0$, đặt $rho = A \/ A_0 > 1$. Ta có $K_d (A) = c_0 + c_1 abs(d) \/ (rho A_0) >= K_d (A_0) \/ rho$, nên
-  $ f_A (d) <= "tf" / ("tf" + K_d (A_0)\/rho) = (rho "tf") / (rho "tf" + K_d (A_0)) <= rho dot "tf" / ("tf" + K_d (A_0)) = rho f_(A_0) (d). $
+  Viết $K_d (A) = c_0 + c_1 abs(d) \/ A$ với $c_0 = k_1 (1 - b)$, $c_1 = k_1 b$. $K_d (A)$ giảm theo $A$ nên $f_A (d)$ tăng theo $A$, được trường hợp đầu. Với $A > A_0$, đặt $rho = A \/ A_0$. Vì $rho > 1$ nên $c_0 >= c_0 \/ rho$, suy ra $K_d (A) >= K_d (A_0) \/ rho$. Do đó
+  $ f_A (d) <= "tf" / ("tf" + K_d (A_0) \/ rho) = (rho "tf") / (rho "tf" + K_d (A_0)) <= rho dot "tf" / ("tf" + K_d (A_0)) = rho f_(A_0) (d). $
   Hiển nhiên $f_A (d) < 1$.
 ]
 
-Gọi đỉnh của $t$ trong $W$ là $m(t, W) = max_(d in W) f_(A_0) (d)$. Khi đó
-$ b(t, W) = "idf"(t) dot (k_1 + 1) dot min(1, space max(1, A\/A_0) dot m(t, W)) $
-là cận đúng ở mọi thời điểm. Với TF-IDF, đỉnh là tần suất lớn nhất, không phụ thuộc độ dài.
+Gọi $m(r, W)$ là giá trị lớn nhất của $f_(A_0) (d)$ với $d in W$. Cận sau đây đúng ở mọi thời điểm:
+$ b(r, W) = "idf"(r) dot (k_1 + 1) dot min(1, max(1, A\/A_0) dot m(r, W)). $
+Với TF-IDF, giá trị được lưu là tần suất lớn nhất, không phụ thuộc độ dài.
 
-=== Thuật toán và chứng minh
+=== Tính đúng và chi phí
 
-@ma-wand là vòng lặp chính. Mảng `wanted` chứa các cửa sổ cần xét theo thứ tự tăng, `limits[r, w]` là $b(r, W)$ (âm nếu đơn vị $r$ vắng mặt), `totals[w]` là $b(W)$. Mỗi đơn vị $r$ có một con trỏ trên danh sách nén; `cur[r, DOC]` là tài liệu mà con trỏ đang chỉ, ký hiệu $c_r$.
-
-#trich-ma(
-  "visearch/core/ranking.py", "_wand", [WAND trên từng cửa sổ], tu: "for w in wanted", den: "size = _offer",
-  luoc: (
-    ("# Xếp các đơn vị", "order[b + 1] = r", "Xếp chèn trực tiếp: order[0..m) theo cur[r, DOC] tăng dần."),
-    ("# Tài liệu nhỏ hơn d", "# Tài liệu nhỏ hơn d", "Tài liệu nhỏ hơn d không thể đạt ngưỡng: cho các con trỏ nhảy tới d."),
-  ),
-) <ma-wand>
-
-#dinh-ly("5.2", ten: [WAND cho đúng kết quả của vét cạn])[Gọi $M$ là tập tài liệu của $D$ chứa ít nhất một đơn vị của $Q$. Với mọi $k >= 1$, mọi thứ tự xét cửa sổ và mọi cách chia đoạn, `top_k` trả về đúng $"top"_k (M)$ theo thứ tự $prec$ của @xep-hang.]
+#dinh-ly("5.2", ten: [WAND cho đúng kết quả của vét cạn])[Gọi $M$ là tập tài liệu của $D$ chứa ít nhất một đơn vị của $Q$. Với mọi $k >= 1$ và mọi thứ tự xét cửa sổ, sau khi @tt-wand chạy trên mọi cửa sổ thì $R = "top"_k (M)$ theo thứ tự $prec$ của @xep-hang.]
 
 #chung-minh[
-  Gọi $X subset.eq M$ là tập tài liệu đã _xét xong_: đã được chấm, hoặc đã bị bỏ qua. Ta chứng minh bất biến $H = "top"_k (X)$; khi thuật toán dừng thì $X = M$.
+  Gọi $X subset.eq M$ là tập tài liệu đã _xét xong_: đã được chấm, hoặc đã bị bỏ qua. Ta chứng minh bất biến $R = "top"_k (X)$; khi thuật toán dừng thì $X = M$.
 
-  *Nhận xét 1.* Nếu $|H| = k$, $H = "top"_k (X)$ và $S(d) < theta$ thì $"top"_k (X union {d}) = H$, vì cả $k$ phần tử của $H$ đều đứng trước $d$. Điều kiện phải là "$<$", không phải "$<=$": tài liệu có điểm bằng $theta$ nhưng số hiệu nhỏ hơn vẫn có thể chen vào.
+  _Nhận xét 1._ Nếu $abs(R) = k$, $R = "top"_k (X)$ và $S(d) < theta$ thì $"top"_k (X union {d}) = R$, vì cả $k$ phần tử của $R$ đều đứng trước $d$. Điều kiện phải là nhỏ hơn hẳn: tài liệu có điểm bằng $theta$ nhưng số hiệu nhỏ hơn vẫn có thể chen vào.
 
-  *Nhận xét 2.* Hàm `_offer` thay $H$ bằng $"top"_k (H union {d})$, và $"top"_k ("top"_k (X) union {d}) = "top"_k (X union {d})$. Vì $X$ chỉ lớn lên nên $theta$ không bao giờ giảm.
+  _Nhận xét 2._ $"top"_k ("top"_k (X) union {d}) = "top"_k (X union {d})$. Vì $X$ chỉ lớn lên nên $theta$ không bao giờ giảm.
 
-  *Bỏ cả cửa sổ.* Chương trình bỏ $W$ khi $|H| = k$ và $b(W) < theta$. Mỗi $d in W inter M$ có $S(d) = sum_(t in d) w(t, d) <= sum_(t in d) b(t, W) <= b(W) < theta$. Theo nhận xét 1, thêm cả $W inter M$ vào $X$ không đổi $H$.
+  _Bỏ cả cửa sổ._ Nếu $b(W) < theta$ thì mỗi $d in W inter M$ có $S(d) <= b(W) < theta$. Theo nhận xét 1, thêm cả $W inter M$ vào $X$ không đổi $R$.
 
-  *Bên trong cửa sổ.* Ta giữ thêm bất biến: mọi $d in W inter M$ chưa xét xong đều thỏa $c_r <= d$ với mọi đơn vị $r$ có trong $d$; nói cách khác, chưa con trỏ nào đi quá tài liệu chưa xét. Lúc vào cửa sổ, mọi con trỏ được đưa tới tài liệu đầu tiên không nhỏ hơn đầu cửa sổ, nên bất biến đúng. Xếp các đơn vị sao cho $c_1 <= c_2 <= ... <= c_m$. *Trục* là vị trí nhỏ nhất $p$ có $c_p$ còn trong cửa sổ và $b(1, W) + ... + b(p, W) >= theta$.
+  _Bên trong cửa sổ._ Ta giữ thêm bất biến: mọi $d in W inter M$ chưa xét xong đều có $c_r <= d$ với mọi đơn vị $r$ có trong $d$. Sau dòng 2 điều này đúng.
 
-  - _Không có trục._ Lấy $d in W inter M$ chưa xét xong. Các đơn vị có trong $d$ đều có con trỏ $<= d$, nên chúng thuộc nhóm đơn vị có con trỏ còn trong cửa sổ, mà tổng cận của cả nhóm nhỏ hơn $theta$. Vậy $S(d) < theta$, và $|H| = k$ vì $theta > -infinity$. Bỏ qua mọi tài liệu còn lại của cửa sổ là đúng.
-  - _Có trục, $d^* = c_p$._ Lấy $d < d^*$ chưa xét xong. Các đơn vị có trong $d$ có con trỏ $<= d < d^*$ nên đứng trước trục, và tổng cận của mọi đơn vị đứng trước trục nhỏ hơn $theta$. Vậy bỏ qua mọi $d < d^*$ là đúng.
-    - Nếu $c_1 < d^*$, chương trình đưa các con trỏ đứng trước $d^*$ tới tài liệu đầu tiên không nhỏ hơn $d^*$. Chúng chỉ vượt qua những tài liệu vừa được bỏ.
-    - Nếu $c_1 = d^*$ thì mọi con trỏ $>= d^*$; đơn vị nào có trong $d^*$ thì con trỏ của nó cũng $<= d^*$, nên đúng bằng $d^*$. Vậy `_score` cộng đủ mọi phần điểm của $d^*$. Tài liệu còn sống được đưa vào `_offer`, và các con trỏ ở $d^*$ bước qua $d^*$. Theo nhận xét 2, bất biến được giữ.
+  - Không có trục: lấy $d in W inter M$ chưa xét xong. Các đơn vị có trong $d$ đều có con trỏ $<= d$, nên chúng thuộc nhóm đơn vị có con trỏ còn trong cửa sổ, mà tổng cận của cả nhóm nhỏ hơn $theta$. Vậy $S(d) < theta$, và bỏ qua mọi tài liệu còn lại của cửa sổ là đúng.
+  - Có trục, $d_0 = c_p$: lấy $d < d_0$ chưa xét xong. Các đơn vị có trong $d$ có con trỏ $<= d < d_0$ nên đứng trước trục, và tổng cận của mọi đơn vị đứng trước trục nhỏ hơn $theta$. Vậy bỏ qua mọi $d < d_0$ là đúng. Nếu $c_1 < d_0$, các con trỏ được đưa lên chỉ vượt qua những tài liệu vừa được bỏ. Nếu $c_1 = d_0$ thì mọi con trỏ $>= d_0$; đơn vị nào có trong $d_0$ thì con trỏ của nó cũng $<= d_0$, nên đúng bằng $d_0$. Vậy $S(d_0)$ được cộng đủ, và theo nhận xét 2 bất biến được giữ.
 
-  Mỗi vòng hoặc kết thúc cửa sổ, hoặc đưa ít nhất một con trỏ tiến lên, nên thuật toán dừng.
+  Mỗi vòng hoặc kết thúc cửa sổ, hoặc đưa ít nhất một con trỏ tiến lên, nên thuật toán dừng. Lập luận không dùng gì về thứ tự của các cửa sổ.
 
-  *Hai lượt.* Lượt đầu xét $max(32, k)$ cửa sổ có $b(W)$ lớn nhất để $theta$ lên cao sớm. Lượt sau, với các con trỏ đặt lại về đầu, xét mọi cửa sổ chưa xét còn $b(W) >= theta$; các cửa sổ khác bị bỏ theo phần "bỏ cả cửa sổ". Mỗi tài liệu thuộc đúng một cửa sổ của một đoạn, nên cuối cùng $X = M$. Lập luận không dùng gì về thứ tự của các cửa sổ hay các đoạn.
-
-  *Số thực dấu phẩy động.* Điểm của $d$ do cùng một hàm `_score` tính, cộng theo cùng thứ tự, dù chạy WAND hay vét cạn, nên hai bên bằng nhau tới từng bit. Truy vấn có nhiều nhất 32 đơn vị, và tổng của chừng ấy số không âm có sai số tương đối dưới $10^(-14)$, còn mỗi cận được nới thêm $10^(-9)$ lần, nên bất đẳng thức $S(d) <= sum b(t, W)$ vẫn đúng giữa các số đã làm tròn.
+  _Số thực dấu phẩy động._ Điểm của $d$ do cùng một hàm tính, cộng theo cùng thứ tự, dù cắt tỉa hay vét cạn, nên hai bên bằng nhau tới từng bit. Tổng của nhiều nhất 32 số không âm có sai số tương đối dưới $10^(-14)$, còn mỗi cận được nới thêm $10^(-9)$ lần, nên các bất đẳng thức trên vẫn đúng giữa các số đã làm tròn.
 ]
 
-#menh-de("5.3", ten: [những tài liệu bắt buộc phải chấm])[Trong một cửa sổ được xét, tài liệu $d$ được chấm khi và chỉ khi $sum_(t in d) b(t, W) >= theta$ tại thời điểm thuật toán đi tới $d$.]
+#menh-de("5.3", ten: [những tài liệu bắt buộc phải chấm])[Trong một cửa sổ được xét, tài liệu $d$ được chấm khi và chỉ khi tổng các $b(r, W)$ trên những đơn vị $r$ có trong $d$ không nhỏ hơn $theta$ tại thời điểm thuật toán đi tới $d$.]
 
 #chung-minh[
-  Nếu $d$ được chấm thì $c_1 = ... = c_p = d$ và $b(1, W) + ... + b(p, W) >= theta$, mà các đơn vị $1, ..., p$ đều có trong $d$. Ngược lại, theo chứng minh trên, $d$ chỉ bị bỏ qua khi tổng cận của các đơn vị có trong nó nhỏ hơn $theta$.
+  Nếu $d$ được chấm thì $c_1 = ... = c_p = d$ và $b(1, W) + ... + b(p, W) >= theta$, mà các đơn vị $1, ..., p$ đều có trong $d$. Ngược lại, theo chứng minh trên, $d$ chỉ bị bỏ qua khi tổng ấy nhỏ hơn $theta$.
 ]
 
-Mệnh đề 5.3 cho biết muốn chấm ít hơn thì chỉ có hai đường: cận chặt hơn (cửa sổ nhỏ hơn) hoặc ngưỡng lên cao sớm hơn (xét cửa sổ hứa hẹn trước). ViSearch làm cả hai; E7 đo từng bước. Trong trường hợp xấu nhất, khi mọi tài liệu có cùng điểm, WAND phải chấm tất cả như vét cạn. Mỗi lần một con trỏ tiến, xếp chèn đưa nó qua nhiều nhất $m$ đơn vị khác, và tổng số lần tiến không quá $sum_t "df"(t)$, nên phần duyệt tốn $O(m sum_t "df"(t))$; mỗi tài liệu được chấm tốn thêm $O(log k)$ cho đống nhị phân.
+Muốn chấm ít hơn thì chỉ có hai đường: cận chặt hơn (cửa sổ nhỏ hơn) hoặc ngưỡng lên cao sớm hơn. ViSearch làm cả hai: trước hết xét 32 cửa sổ có $b(W)$ lớn nhất để $theta$ lên cao, rồi mới xét các cửa sổ còn lại theo thứ tự. Trong trường hợp xấu nhất, khi mọi tài liệu có cùng điểm, WAND phải chấm tất cả như vét cạn. Mỗi lần một con trỏ tiến, việc xếp lại đưa nó qua nhiều nhất $m$ đơn vị khác, nên phần duyệt tốn $O(m sum_t "df"(t))$; mỗi tài liệu được chấm tốn thêm $O(log k)$ cho đống nhị phân.
 
-=== Điểm thưởng tên bài
-
-#menh-de("5.4")[Gọi $C$ là tập tài liệu có tên thỏa truy vấn. Khi đó $"top"_k (M)$ theo $F$ nằm trong $"top"_k (M)$ theo $S$ hợp với $C$.]
+#menh-de("5.4", ten: [điểm thưởng tên bài])[Gọi $C$ là tập tài liệu có tên thỏa truy vấn. Khi đó $"top"_k (M)$ theo $F$ nằm trong $"top"_k (M)$ theo $S$ hợp với $C$.]
 
 #chung-minh[
-  Đặt $H = "top"_k (M)$ theo $S$ và lấy $d in M$ ngoài $H union C$. Vì $d in.not H$ nên $|H| = k$, và mỗi $d' in H$ đứng trước $d$ theo $S$. Vì $d in.not C$ nên $F(d) = S(d) <= S(d') <= F(d')$. Nếu $F(d') = F(d)$ thì cả hai dấu bằng xảy ra, khi đó $S(d') = S(d)$ và $d' < d$. Vậy cả $k$ phần tử của $H$ đứng trước $d$ theo $F$, và $d$ không thuộc top-$k$.
+  Đặt $R = "top"_k (M)$ theo $S$ và lấy $d in M$ ngoài $R union C$. Vì $d in.not R$ nên $abs(R) = k$, và mỗi $d' in R$ đứng trước $d$ theo $S$. Vì $d in.not C$ nên $F(d) = S(d) <= S(d') <= F(d')$. Nếu $F(d') = F(d)$ thì cả hai dấu bằng xảy ra, khi đó $S(d') = S(d)$ và $d' < d$. Vậy cả $k$ phần tử của $R$ đứng trước $d$ theo $F$.
 ]
 
-Chỉ cần chạy WAND một lần rồi chấm lại điểm $F$ trên tập nhỏ $H union C$.
+Nhờ đó chỉ cần chạy WAND một lần theo $S$, rồi chấm lại $F$ trên tập nhỏ $R union C$.
 
-== T6. Tìm chịu lỗi chính tả
+== T6. Tìm chịu lỗi chính tả <t6>
 
 === Khoảng cách có trọng số
 
-Gõ sai dấu thanh ("trưởng" thay cho "trường") là lỗi thường gặp trong tiếng Việt và nhẹ hơn gõ sai chữ. Gọi $Gamma$ là tập chữ cái đã kèm dấu thanh, $epsilon$ là ký hiệu rỗng. Chi phí tính theo nửa đơn vị để luôn là số nguyên:
-$ c(x, y) = cases(
-  0 & "nếu" x = y,
-  1 quad & "nếu" x != y "và chỉ khác nhau ở dấu thanh (kể cả có và không có dấu)",
-  2 & "nếu không, kể cả khi một bên là" epsilon.
-) $
-Một *phép gióng* của hai xâu $x$, $y$ là dãy cột $(a_i, b_i)$, mỗi cột khác $(epsilon, epsilon)$, sao cho nối các $a_i$ được $x$ và nối các $b_i$ được $y$. Khoảng cách $"ed"(x, y)$ là một nửa tổng chi phí nhỏ nhất của các phép gióng.
+Khoảng cách Levenshtein @levenshtein đếm số phép chèn, xóa, thay chữ. Với tiếng Việt, gõ sai dấu thanh ("trưởng" thay cho "trường") thường gặp và nhẹ hơn gõ sai chữ. Gọi $Gamma$ là tập chữ cái đã kèm dấu thanh, $epsilon$ là ký hiệu rỗng. Chi phí $c(x, y)$ của việc đổi $x$ thành $y$ được tính theo nửa đơn vị: bằng 0 nếu $x = y$; bằng 1 nếu $x$, $y$ là hai chữ chỉ khác nhau ở dấu thanh, kể cả có và không có dấu; bằng 2 trong mọi trường hợp khác, kể cả khi một bên là $epsilon$.
 
-#dinh-ly("6.1")[$"ed"$ là một metric trên $Gamma^*$.]
+Một _phép gióng_ của hai xâu $x$, $y$ là dãy cột $(a_i, b_i)$, mỗi cột khác $(epsilon, epsilon)$, sao cho nối các $a_i$ được $x$ và nối các $b_i$ được $y$. Khoảng cách $"ed"(x, y)$ là một nửa tổng chi phí nhỏ nhất của các phép gióng.
+
+#dinh-ly("6.1")[$"ed"$ là một metric trên tập mọi xâu chữ cái của $Gamma$.]
 
 #chung-minh[
-  _Trước hết, $c$ là một metric trên $Gamma union {epsilon}$._ Không âm, đối xứng, và $c(x, y) = 0$ khi và chỉ khi $x = y$ đều hiển nhiên. Giả sử $c(x, z) > c(x, y) + c(y, z)$. Vì $c <= 2$ nên vế phải không quá 1, tức một trong hai số hạng bằng 0; khi đó $y = x$ hoặc $y = z$ và hai vế bằng nhau, mâu thuẫn.
+  _$c$ là một metric trên $Gamma union {epsilon}$._ Không âm, đối xứng, và $c(x, y) = 0$ khi và chỉ khi $x = y$ đều hiển nhiên. Giả sử $c(x, z) > c(x, y) + c(y, z)$. Vì $c <= 2$ nên vế phải không quá 1, tức một trong hai số hạng bằng 0; khi đó $y = x$ hoặc $y = z$ và hai vế bằng nhau, mâu thuẫn.
 
   _Đồng nhất và đối xứng._ Tổng các số không âm bằng 0 thì mọi cột có $a_i = b_i$, nên $"ed"(x, y) = 0$ khi và chỉ khi $x = y$. Đổi chỗ hai hàng của phép gióng cho tính đối xứng.
 
-  _Bất đẳng thức tam giác._ Lấy phép gióng tối ưu $alpha$ của $(x, y)$ và $beta$ của $(y, z)$. Hàng dưới của $alpha$ và hàng trên của $beta$, sau khi bỏ $epsilon$, cùng là $y$. Trộn hai phép gióng từ trái sang phải: cột $(a, epsilon)$ của $alpha$ cho bộ ba $(a, epsilon, epsilon)$; cột $(epsilon, e)$ của $beta$ cho $(epsilon, epsilon, e)$; hai cột $(a, y_k)$ và $(y_k, e)$ cùng ứng với chữ thứ $k$ của $y$ cho $(a, y_k, e)$. Bỏ thành phần giữa và bỏ các cột $(epsilon, epsilon)$ thì được một phép gióng của $(x, z)$. Theo bất đẳng thức tam giác của $c$ trên từng bộ ba, chi phí của nó không quá chi phí của $alpha$ cộng chi phí của $beta$.
+  _Bất đẳng thức tam giác._ Lấy phép gióng tối ưu $alpha$ của $(x, y)$ và $beta$ của $(y, z)$. Hàng dưới của $alpha$ và hàng trên của $beta$, sau khi bỏ $epsilon$, cùng là $y$. Trộn hai phép gióng từ trái sang phải: cột $(a, epsilon)$ của $alpha$ cho bộ ba $(a, epsilon, epsilon)$; cột $(epsilon, e)$ của $beta$ cho $(epsilon, epsilon, e)$; hai cột cùng ứng với chữ thứ $k$ của $y$ cho $(a, y_k, e)$. Bỏ thành phần giữa và bỏ các cột $(epsilon, epsilon)$ thì được một phép gióng của $(x, z)$. Áp dụng bất đẳng thức tam giác của $c$ cho từng bộ ba, chi phí của nó không quá chi phí của $alpha$ cộng chi phí của $beta$.
 ]
 
-Hàm `_distance` tính $"ed"$ bằng quy hoạch động của Wagner và Fischer @wagner-fischer: cột cuối của phép gióng tối ưu chỉ có ba dạng (thay, xóa, chèn), nên
-$ E[i, j] = min(E[i-1, j-1] + c(x_i, y_j), space E[i-1, j] + 2, space E[i, j-1] + 2). $
-Thời gian là $O(abs(x) abs(y))$; chỉ nhớ một hàng nên bộ nhớ là $O(abs(y))$. Dưới giả thuyết thời gian mũ mạnh (SETH), không có thuật toán nào chạy trong $O((abs(x) abs(y))^(1 - eta))$ với $eta > 0$ @backurs-indyk, nên việc giảm số lần tính khoảng cách mới là hướng đáng làm.
+$"ed"$ được tính bằng quy hoạch động của Wagner và Fischer @wagner-fischer: cột cuối của phép gióng tối ưu chỉ có ba dạng (thay, xóa, chèn), nên $E[i, j]$ là số nhỏ nhất trong $E[i-1, j-1] + c(x_i, y_j)$, $E[i-1, j] + 2$ và $E[i, j-1] + 2$. Thời gian là $O(abs(x) dot abs(y))$, bộ nhớ là $O(abs(y))$ vì chỉ nhớ một hàng. Nếu giả thuyết SETH đúng thì không có thuật toán nào nhanh hơn hẳn về bậc @backurs-indyk, nên hướng đáng làm là giảm số lần tính khoảng cách.
 
 === Cây BK
 
-Cây Burkhard–Keller @burkhard-keller lưu từ điển sao cho mọi từ trong cây con theo cạnh nhãn $k$ của nút $v$ đều cách $v$ đúng $k$. Để tìm các từ cách $q$ không quá $delta$, tại nút $v$ tính $n = "ed"(q, v)$ rồi chỉ đi vào những con có nhãn $k$ thỏa $|n - k| <= delta$ (@hinh-bk).
+Cây Burkhard–Keller @burkhard-keller lưu từ điển sao cho mọi từ trong cây con theo cạnh nhãn $k$ của nút $v$ đều cách $v$ đúng $k$. Chèn một từ $w$ là đi từ gốc xuống, tại nút $v$ theo cạnh nhãn $"ed"(v, w)$, tới khi chưa có cạnh đó thì tạo nút mới.
+
+#thuat-toan([Tìm trên cây BK.], [từ $q$, bán kính $delta$], [mọi từ $w$ trong cây có $"ed"(q, w) <= delta$])[
++ đưa gốc của cây vào ngăn xếp
++ *trong khi* ngăn xếp còn nút *làm*
+  + lấy một nút $v$ ra khỏi ngăn xếp; $n <- "ed"(q, v)$
+  + *nếu* $n <= delta$ *thì* ghi $v$
+  + đưa vào ngăn xếp mọi con của $v$ có nhãn $k$ thỏa $abs(n - k) <= delta$
+] <tt-bk>
 
 #hinh("cay-bk", [Tìm "tưởng" với $delta = 1\/2$ trên cây BK. Khoảng cách tới gốc là $"1,5"$ (thừa "r" và sai dấu), nên chỉ đi vào các cạnh có nhãn từ 1 tới 2. Hai từ ở nhánh $1\/2$ bị bỏ mà không phải tính khoảng cách.]) <hinh-bk>
 
-#dinh-ly("6.2", ten: [cắt tỉa không bỏ sót])[Phép tìm trên trả về đúng ${w in T : "ed"(q, w) <= delta}$.]
+#dinh-ly("6.2", ten: [cắt tỉa không bỏ sót])[@tt-bk trả về đúng ${w in T : "ed"(q, w) <= delta}$.]
 
 #chung-minh[
-  Từ nào được trả về cũng đã được tính khoảng cách nên không có kết quả thừa. Ngược lại, lấy $w in T$ với $"ed"(q, w) <= delta$ và xét đường đi từ gốc tới $w$. Tại một nút $v != w$ trên đường đi, $w$ nằm trong cây con theo cạnh nhãn $k = "ed"(v, w)$. Theo bất đẳng thức tam giác và tính đối xứng,
-  $ |n - k| = |"ed"(q, v) - "ed"(v, w)| <= "ed"(q, w) <= delta, $
-  nên phép tìm đi vào đúng cạnh đó. Theo quy nạp, phép tìm tới được $w$.
+  Từ nào được ghi cũng đã được tính khoảng cách nên không có kết quả thừa. Ngược lại, lấy $w in T$ với $"ed"(q, w) <= delta$ và xét đường đi từ gốc tới $w$. Tại một nút $v != w$ trên đường đi, $w$ nằm trong cây con theo cạnh nhãn $k = "ed"(v, w)$. Theo bất đẳng thức tam giác và tính đối xứng, $n = "ed"(q, v)$ và $k = "ed"(v, w)$ chênh nhau không quá $"ed"(q, w) <= delta$, nên phép tìm đi vào đúng cạnh đó. Theo quy nạp, phép tìm tới được $w$.
 ]
 
 #vi-du("6.3", ten: [không phải metric thì cây BK sai])[Một phương án tự nhiên là cho "thêm hoặc bỏ dấu" giá 0,5 nhưng "đổi dấu này thành dấu khác" giá 1,5. Khi đó từ "á" tới "à" tốn 1,5, trong khi đi vòng qua "a" chỉ tốn 1: bất đẳng thức tam giác hỏng. Xét cây có gốc "á" và con "à" (nhãn 1,5). Hỏi "a" với bán kính 0,5 thì khoảng cách tới gốc là 0,5 nên chỉ xét các nhãn từ 0 tới 1, và bỏ sót "à" dù "à" cách "a" đúng 0,5. Vì vậy mọi thay đổi về dấu thanh trong ViSearch đều có cùng giá.]
 
-Trong trường hợp xấu nhất phép tìm xét cả cây, tốn $O(|T| dot L^2)$ với $L$ là độ dài từ. Hiệu quả của phép cắt tỉa là một nhận định thực nghiệm, đo ở E4.
+Trong trường hợp xấu nhất phép tìm xét cả cây, tốn $O(abs(T) dot L^2)$ với $L$ là độ dài từ. Phép cắt tỉa bỏ được bao nhiêu là một kết quả thực nghiệm, đo ở E4.
 
-== Cập nhật tăng dần <cap-nhat>
+== F5. Cập nhật tăng dần <cap-nhat>
 
-Chỉ mục là một dãy *đoạn* bất biến phủ các khoảng số hiệu rời nhau, kèm xâu bit các tài liệu còn sống. Thêm tài liệu thì tạo một đoạn mới ở cuối; rồi chừng nào đoạn áp chót không lớn hơn hai lần đoạn chót (tính theo số âm tiết) thì gộp hai đoạn đó, cùng ý với cách chia theo cấp số nhân của Lester và cộng sự @lester. Xóa tài liệu thì tắt bit của nó và ghi lại số tài liệu đã xóa của từng từ.
+Chỉ mục là một dãy _đoạn_ bất biến phủ các khoảng số hiệu rời nhau, kèm xâu bit các tài liệu còn dùng. Thêm tài liệu thì tạo một đoạn mới ở cuối; rồi chừng nào đoạn áp chót không lớn hơn hai lần đoạn chót (tính theo số từ) thì gộp hai đoạn đó, cùng ý với cách chia theo cấp số nhân của Lester và cộng sự @lester. Xóa tài liệu thì tắt bit của nó và ghi lại số tài liệu đã xóa của từng từ.
 
-#menh-de("7.1", ten: [gộp logarit])[Sau mỗi lần thêm, chỉ mục có $n >= 1$ âm tiết gồm không quá $2 + log_2 n$ đoạn. Nếu chỉ thêm, tổng chi phí gộp là $O(log n)$ cho mỗi âm tiết, tính trung bình.]
+#menh-de("7.1", ten: [gộp logarit])[Sau mỗi lần thêm, chỉ mục có $n >= 1$ từ (đếm cả lặp) gồm không quá $2 + log_2 n$ đoạn. Nếu chỉ thêm, tổng chi phí gộp là $O(log n)$ cho mỗi từ, tính trung bình.]
 
 #chung-minh[
-  _Số đoạn._ Vòng gộp chỉ dừng khi đoạn áp chót lớn hơn hai lần đoạn chót; các cặp phía trước đã thỏa điều kiện này từ trước. Gọi $e$ là số đoạn. Đoạn áp chót có ít nhất 1 âm tiết, và mỗi bước ngược lên đầu cỡ đoạn tăng hơn gấp đôi, nên đoạn đầu có ít nhất $2^(e-2)$ âm tiết. Vậy $2^(e-2) <= n$.
+  _Số đoạn._ Việc gộp chỉ dừng khi đoạn áp chót lớn hơn hai lần đoạn chót; các cặp phía trước đã thỏa điều kiện này từ trước. Gọi $e$ là số đoạn. Đoạn áp chót có ít nhất 1 từ, và mỗi bước ngược lên đầu cỡ đoạn tăng hơn gấp đôi, nên đoạn đầu có ít nhất $2^(e-2)$ từ. Vậy $2^(e-2) <= n$.
 
-  _Chi phí._ Giả sử lô mới có $s$ âm tiết và kéo theo việc gộp các đoạn cũ cỡ $b_1 < b_2 < ... < b_m$, với $b_(i+1) > 2 b_i$. Tổng số âm tiết phải chép là
+  _Chi phí._ Giả sử lô mới có $s$ từ và kéo theo việc gộp các đoạn cũ cỡ $b_1 < b_2 < ... < b_m$, với $b_(i+1) > 2 b_i$. Số từ phải chép là
   $ sum_(i=1)^m (s + b_1 + ... + b_i) <= m s + sum_(i=1)^m 2 b_i <= m s + 4 b_m. $
-  Phần $m s$ chia cho $s$ âm tiết mới, mỗi âm tiết chịu $m = O(log n)$, một lần duy nhất. Phần $4 b_m$ chia cho các âm tiết của đoạn $b_m$, mỗi âm tiết chịu 4. Lần gộp cuối xảy ra vì $b_m <= 2y$ với $y$ là cỡ của phần gộp vào, nên đoạn chứa các âm tiết ấy lớn lên ít nhất $1 + 1\/2$ lần; mỗi âm tiết chịu phí này không quá $log_("1,5") n$ lần.
+  Phần $m s$ chia cho $s$ từ mới, mỗi từ chịu $m = O(log n)$, một lần duy nhất. Phần $4 b_m$ chia cho các từ của đoạn $b_m$, mỗi từ chịu 4. Lần gộp cuối xảy ra vì $b_m$ không quá hai lần cỡ của phần gộp vào, nên đoạn chứa các từ ấy lớn lên ít nhất 1,5 lần; mỗi từ chịu phí này không quá $log_"1,5" n$ lần.
 ]
 
-#menh-de("7.2", ten: [tương đương với dựng lại])[Sau mọi chuỗi thêm, xóa và gộp, mọi truy vấn cho cùng kết quả và cùng điểm với chỉ mục dựng lại từ đầu trên các tài liệu còn sống, giữ nguyên số hiệu.]
+#menh-de("7.2", ten: [tương đương với dựng lại])[Sau mọi chuỗi thêm, xóa và gộp, mọi truy vấn cho cùng kết quả và cùng điểm với chỉ mục dựng lại từ đầu trên các tài liệu còn dùng, giữ nguyên số hiệu.]
 
 #chung-minh[
-  Kết quả và điểm chỉ phụ thuộc $D$, $I$, $P$, $N$ và $A$. Các đại lượng này được giữ đúng sau từng thao tác: xâu bit còn sống là $D$; danh sách của từ $t$ trong các đoạn, lọc qua xâu bit, là $I(t)$, vì các đoạn phủ những khoảng số hiệu rời nhau và đoạn không bao giờ bị sửa; tổng $"df"$ của các đoạn trừ số tài liệu đã xóa chứa $t$ là $|I(t)|$; $N$ và tổng độ dài được cộng trừ khi thêm, xóa. Phép gộp chỉ chép lại các lần xuất hiện của tài liệu còn sống theo đúng thứ tự, đồng thời trừ số tài liệu bị loại khỏi bộ đếm đã xóa, nên không đổi đại lượng nào.
+  Kết quả và điểm chỉ phụ thuộc $D$, $I$, $P$, $N$ và $A$. Các đại lượng này được giữ đúng sau từng thao tác: xâu bit còn dùng là $D$; danh sách của từ $t$ trong các đoạn, lọc qua xâu bit, là $I(t)$, vì các đoạn phủ những khoảng số hiệu rời nhau và không bao giờ bị sửa; tổng $"df"$ của các đoạn trừ số tài liệu đã xóa chứa $t$ là $abs(I(t))$; $N$ và tổng độ dài được cộng trừ khi thêm, xóa. Phép gộp chỉ chép lại các lần xuất hiện của tài liệu còn dùng theo đúng thứ tự, đồng thời trừ số tài liệu bị loại khỏi bộ đếm đã xóa, nên không đổi đại lượng nào.
 ]
 
-== Tổng hợp độ phức tạp <do-phuc-tap>
+== Độ phức tạp và so sánh các phương án <so-sanh>
 
 #figure(
-  caption: [Độ phức tạp trong trường hợp xấu nhất. $n$, $m$: độ dài hai danh sách; $N$: số tài liệu; $h$: số chỗ khớp; $L$: độ dài từ; $r$: số đơn vị của truy vấn.],
+  caption: [Độ phức tạp trong trường hợp xấu nhất. $n$, $m$: độ dài hai danh sách; $N$: số tài liệu; $L$: độ dài từ; $r$: số đơn vị của truy vấn; $h$: số chỗ khớp trong tài liệu.],
   bang(
-    columns: (1.1fr, 1.55fr, 1.05fr, 1.15fr), align: (left, left, left, left),
-    dau: ([Thao tác], [Thời gian], [Bộ nhớ thêm], [Cận dưới]),
+    columns: (1.1fr, 1.6fr, 1.2fr, 1.35fr), align: (left, left, left, left),
+    dau: ([Thao tác], [Thời gian], [Bộ nhớ thêm], [Cận dưới hoặc độ khó]),
     [Giao, hợp, hiệu trộn], [$Theta(n + m)$], [kết quả], [$Omega(n)$ khi $m = Theta(n)$],
     [Giao nhảy], [$O(n log(1 + m\/n))$], [kết quả], [$Omega(n log(1 + m\/n))$],
     [Phép toán xâu bit], [$Theta(N\/64)$], [$N$ bit], [],
-    [Tối ưu truy vấn], [$O(|q|)$ nhân chiều cao cây], [$O(|q|)$], [tối ưu tuyệt đối: co-NP-khó],
-    [Elias–Fano: đọc, tìm], [$O(log n)$], [32 bit mỗi 512 bit phần cao], [lưu trữ: $n log_2(u\/n)$ bit],
-    [VByte: tìm], [$O(log n + 128)$], [64 bit mỗi 128 phần tử], [],
-    [WAND], [$O(r sum_t "df"(t))$, cộng $O(log k)$ mỗi tài liệu chấm], [$O(k + r N\/2^s)$], [Mệnh đề 5.3],
-    [Khoảng cách có trọng số], [$O(L^2)$], [$O(L)$], [không $O(L^(2 - eta))$ theo SETH],
-    [Tìm trên cây BK], [$O(|T| L^2)$], [$O(|T|)$], [],
-    [Thêm tài liệu], [$O(log n)$ mỗi âm tiết, khấu hao], [đoạn đang gộp], [],
+    [Tối ưu truy vấn], [$O(abs(q))$ nhân chiều cao cây], [$O(abs(q))$], [tối ưu tuyệt đối: co-NP-khó],
+    [Elias–Fano: đọc, tìm], [$O(log n)$], [32 bit mỗi 512 bit của $H$], [lưu trữ: $n log_2 (u\/n)$ bit],
+    [WAND], [$O(r sum_t "df"(t))$, cộng $O(log k)$ mỗi tài liệu chấm], [$O(k + r N\/16)$], [Mệnh đề 5.3],
+    [Khoảng cách có trọng số], [$O(L^2)$], [$O(L)$], [không $O(L^(2 - eta))$ nếu SETH đúng],
+    [Tìm trên cây BK], [$O(abs(T) dot L^2)$], [$O(abs(T))$], [],
+    [Thêm tài liệu], [$O(log n)$ mỗi từ, khấu hao], [đoạn đang gộp], [],
     [Đoạn trích], [$O(abs(d) + h log h)$], [$O(abs(d))$], [$Omega(abs(d))$ để đọc văn bản],
   ),
 ) <bang-do-phuc-tap>
 
-*Chất lượng nghiệm.* Hai bài toán tối ưu trong đề tài được xử lý khác nhau. Bài toán top-$k$ được giải chính xác (Định lý 5.2), không phải xấp xỉ. Bài toán chọn kế hoạch truy vấn thì khó về mặt lý thuyết (Mệnh đề 3.4), nên chương trình chọn thứ tự giao theo quy tắc tham lam và chỉ bảo đảm tối ưu theo nghĩa trường hợp xấu nhất (Mệnh đề 3.3).
+#let lech(k) = so(ds.intersection.real.find(h => h.ratio == k).speedup.median, le: 1)
+#let bit(ten) = so(ds.compression.all.bits_per_posting.at(ten))
+#let cham(ten) = so(tang.stages.at(ten).scored.mean, le: 0)
+#figure(
+  caption: [Các phương án đã cân nhắc cho từng việc. Số đo lấy ở @thuc-nghiem, trên 100.000 văn bản.],
+  bang(
+    columns: (auto, 1.15fr, 1.75fr), align: (left, left, left),
+    dau: ([Việc], [Phương án], [Nhận xét và lựa chọn]),
+    [Giao hai danh sách], [Trộn], [Nhanh nhất khi hai cỡ gần nhau. *Dùng khi* $m < 16 n$],
+    [], [Nhảy], [Nhanh gấp #lech(16) lần trộn khi lệch 16 lần, #lech(4096) lần khi lệch 4.096 lần. *Dùng khi* $m >= 16 n$],
+    [], [Bảng băm], [Kỳ vọng $O(n + m)$ nhưng mất thứ tự và tốn thêm bảng; không dùng],
+    [], [Xâu bit], [Khoảng 1,4 µs bất kể mật độ, nhưng giữ sẵn mọi xâu bit cần gấp #so(ds.compression.all.lists * 100000 / 8 / ket-qua("lucene").bytes.ViSearch, le: 0) lần cả chỉ mục. *Dùng cho* phần bù và hợp nhiều tập],
+    vach[Lưu danh sách], [Elias–Fano], [#bit("elias_fano") bit mỗi phần tử, tìm được mà không giải nén. *Được chọn*],
+    [], [VByte; Roaring], [#bit("vbyte") và #bit("roaring") bit mỗi phần tử; cài hoặc gọi để đối chứng],
+    vach[Tìm top-10], [Chấm mọi tài liệu khớp], [Trung bình #so(dung.ranked.bm25.mean_documents_matching, le: 0) tài liệu một truy vấn; giữ lại để đối chứng],
+    [], [WAND, một cận cho cả kho], [Trung bình #cham("có biên dịch") tài liệu],
+    [], [WAND, cận theo cửa sổ], [Trung bình #cham("cận theo cửa sổ") tài liệu. *Được chọn*],
+    vach[Tìm từ gần giống], [Tính khoảng cách tới mọi từ], [#so(mo.lookup.at("delta 1").scan_ms.median, le: 0) ms một từ; giữ lại để đối chứng],
+    [], [Cây BK], [#so(mo.lookup.at("delta 1").tree_ms.median, le: 1) ms với $delta = 1$; #so(mo.lookup.at("delta 2").tree_ms.median, le: 1) ms với $delta = 2$. *Được chọn*],
+    vach[Thêm một tài liệu], [Dựng lại chỉ mục], [#so(cn.build.steps.last().seconds, le: 0) giây],
+    [], [Mỗi lần một đoạn, không gộp], [Số đoạn tăng tuyến tính, truy vấn chậm dần],
+    [], [Gộp logarit], [#so(cn.changes.add_ms.median, le: 1) ms, chỉ mục luôn có $O(log n)$ đoạn. *Được chọn*],
+  ),
+) <bang-phuong-an>
 
-== Đã chứng minh, đã đo, và mới chỉ là nhận định
+== Hình thức hóa bằng Lean 4 <lean>
+
+Ba phần then chốt được viết lại và chứng minh bằng Lean 4 @lean4 trong thư mục `lean/`: phép trộn, bộ tối ưu và cây BK. Tổng cộng khoảng 1.100 dòng, không dùng thư viện ngoài và không có chỗ nào bỏ trống bằng `sorry`.
 
 #figure(
-  caption: [Phân loại các khẳng định của báo cáo theo mức độ chắc chắn.],
+  caption: [Các định lý chính đã được Lean kiểm tra.],
   bang(
-    columns: (auto, 1fr), align: (left, left),
-    dau: ([Loại], [Khẳng định]),
-    [(a) Đã chứng minh], [Định lý 1.1–1.4, 3.1, 4.1, 5.2, 6.1, 6.2; Bổ đề 1.4a, 5.1; Mệnh đề 1.5, 2.1, 2.2, 3.2–3.4, 4.2–4.4, 5.3, 5.4, 7.1, 7.2. Trong đó phần cốt lõi của 1.1–1.3, 3.1 và 6.2 được Lean 4 kiểm lại.],
-    [(b) Kết quả tính toán], [Mọi con số thời gian, dung lượng, số tài liệu phải chấm, tỷ lệ trùng với vét cạn, độ phủ và tỷ lệ đột biến ở @kiem-thu và @thuc-nghiem. Chúng đúng với kho, bộ truy vấn và máy đã nêu.],
-    [(c) Nhận định cần kiểm chứng], [WAND bỏ được phần lớn tài liệu trên truy vấn của người dùng thật; cây BK chỉ xét một phần nhỏ từ điển; cộng điểm tên bài làm thứ hạng tốt hơn với người dùng thật; các ngưỡng 16, $2^4$, 32 chọn trên một máy vẫn hợp lý trên máy khác.],
+    columns: (auto, auto, 1fr), align: (left, left, left),
+    dau: ([Tên trong Lean], [Ứng với], [Nội dung]),
+    [`intersectMerge_correct`, \ `unionMerge_correct`, \ `differenceMerge_correct`], [Định lý 1.1–1.3], [Với hai dãy số nguyên tăng ngặt, kết quả tăng ngặt và có đúng các phần tử của $A inter B$, $A union B$, $A without B$],
+    [`intersectSteps_le`, \ và hai định lý tương tự], [Định lý 1.1–1.3], [Số vòng lặp không quá $abs(A) + abs(B)$],
+    [`optimize_correct`, \ `optimize_sign`], [Định lý 3.1], [Kế hoạch kèm dấu có đúng ngữ nghĩa của truy vấn],
+    [`search_correct`], [1.1–1.3 và 3.1], [Tối ưu rồi trộn các danh sách cho đúng tập $⟦q⟧$],
+    [`interAll_perm`, \ `intersectAll_perm`, \ `intersectAll_sort`], [Thứ tự giao, T3], [Đổi thứ tự giao không đổi kết quả],
+    [`BKTree.search_build`], [Định lý 6.2], [Tìm trên cây dựng bằng cách chèn dần trả về đúng các từ cách $q$ không quá $delta$, với mọi metric nhận giá trị tự nhiên],
   ),
-) <bang-m5>
+) <bang-lean>
+
+*Cấu trúc chứng minh.* Mỗi phép trộn được viết thành một _hàm bước_ trên trạng thái gồm phần chưa đọc của $A$, phần chưa đọc của $B$ và phần đã ghi. Nguyên lý bất biến được chứng minh một lần cho mọi vòng lặp: nếu tính chất đúng ở trạng thái đầu và được hàm bước giữ, thì nó đúng khi dừng, và số vòng không quá kích thước ban đầu của phần chưa đọc. Giao, hợp, hiệu chỉ còn phải nêu bất biến của mình, đúng là bất biến trong chứng minh trên giấy. Với bộ tối ưu, kiểu dữ liệu của kế hoạch không có phép bù, nên "không còn NOT" đúng ngay theo kiểu; phần còn lại là quy nạp theo cấu trúc cây, mỗi phép AND, OR xét bốn trường hợp dấu. Với cây BK, bất biến nói mọi từ trong cây con nhãn $k$ cách nút cha đúng $k$; chèn giữ bất biến, và bất biến cùng ba tiên đề metric cho tính đúng của phép tìm.
+
+*Khó khăn gặp phải.* Lean đòi chứng minh mọi hàm đều dừng, nên vòng lặp có chỉ số phải mô tả lại thành hàm bước trên danh sách ngắn dần. Đặc tả "tăng ngặt và có đúng các phần tử này" chỉ có ích khi biết nó xác định duy nhất một dãy, nên phải có thêm một bổ đề về tính duy nhất. Phép trừ trên số tự nhiên của Lean dừng ở 0, nên điều kiện $abs(n - k) <= delta$ phải viết thành hai bất đẳng thức cộng, kèm bổ đề nối lại với phép trừ trên số nguyên. Cây BK có nút chứa danh sách cây con, vì vậy mọi định nghĩa và chứng minh phải đệ quy đồng thời trên cây và trên danh sách.
+
+*Kiểm tra.* `lean/check.py` dựng lại mọi chứng minh rồi hỏi Lean xem từng định lý dựa trên tiên đề nào; chỉ ba tiên đề chuẩn được chấp nhận. Chứng minh đúng về một mô hình sai thì vô nghĩa, nên `lean/compare.py` đưa cùng dữ liệu ngẫu nhiên vào mô hình Lean và mã Python: 5.000 cặp dãy, 6.000 truy vấn trên chỉ mục thật có xóa tài liệu, 1.200 lượt tìm trên cây BK. Hai bên trả lời giống nhau ở mọi ca.
+
+*Giới hạn.* Lean chứng minh trên danh sách số nguyên của Lean, không phải trên mảng NumPy hay mã máy. AND và OR trong mô hình có hai vế, còn chương trình gộp nhiều vế. Giao nhảy, xâu bit, tìm trên dữ liệu nén và WAND chỉ có chứng minh trên giấy cùng kiểm thử. Định lý về cây BK nhận ba tiên đề metric làm giả thiết; việc $"ed"$ thỏa chúng là Định lý 6.1, chứng minh trên giấy.

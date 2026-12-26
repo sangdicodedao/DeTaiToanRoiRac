@@ -5,9 +5,12 @@
 
 = Tóm tắt
 
-ViSearch là ứng dụng web tìm kiếm trong kho tài liệu tiếng Việt của một nhóm người dùng: nhận tệp PDF, DOCX, TXT; tìm có dấu hoặc không dấu, tìm theo biểu thức AND, OR, NOT và cụm từ, chịu được lỗi gõ; xếp hạng bằng BM25 hoặc TF-IDF; và giải thích vì sao mỗi kết quả được chọn. Lõi tìm kiếm được tự cài hoàn toàn, dựa trên chỉ mục ngược nén bằng mã Elias–Fano.
+ViSearch là ứng dụng web tìm kiếm trong kho tài liệu tiếng Việt: nhận tệp PDF, DOCX, TXT; tìm có dấu hoặc không dấu, theo biểu thức AND, OR, NOT và cụm từ; chịu được lỗi gõ; xếp hạng bằng BM25 hoặc TF-IDF; và cho thấy vì sao mỗi kết quả được chọn. Ứng dụng cài và chạy bằng một lệnh; một bản trực tuyến chạy ngay trong trình duyệt, kèm sẵn 100.000 bài Wikipedia tiếng Việt.
 
-Mỗi thuật toán của lõi được phát biểu và chứng minh: giao, hợp, hiệu trên danh sách sắp xếp và xâu bit; khử phép NOT bằng luật De Morgan; cận dung lượng của mã nén; tính đúng của thuật toán WAND với cận theo cửa sổ; và cây BK trên khoảng cách Levenshtein có trọng số cho dấu thanh. Ba phần được hình thức hóa bằng Lean 4. Kho thử nghiệm là 100.000 bài Wikipedia tiếng Việt.
+- Bản trực tuyến: #link("https://sangdicodedao.github.io/DeTaiToanRoiRac/")
+- Mã nguồn: #link("https://github.com/sangdicodedao/DeTaiToanRoiRac")
+
+Lõi tìm kiếm được tự cài hoàn toàn trên một chỉ mục ngược nén bằng mã Elias–Fano. Mỗi thuật toán của lõi được phát biểu và chứng minh: giao, hợp, hiệu trên danh sách tăng ngặt và trên xâu bit; khử phép NOT bằng luật De Morgan; cận dung lượng của mã nén; tính đúng của phép tìm $k$ kết quả tốt nhất có cắt tỉa; cây BK trên khoảng cách Levenshtein có trọng số cho dấu thanh. Ba phần được hình thức hóa bằng Lean 4. Mọi kết quả sau đây đo trên 100.000 văn bản.
 
 #figure(
   caption: [Kết quả chính trên 100.000 văn bản.],
@@ -15,7 +18,7 @@ Mỗi thuật toán của lõi được phát biểu và chứng minh: giao, h�
     columns: (1.5fr, 1fr, 1fr), align: (left, left, left),
     dau: ([Tiêu chí], [Đề tài yêu cầu], [Kết quả]),
     [Truy vấn Boole trùng vét cạn], [2.000 truy vấn], [#so(dung.boolean.equal)/#so(dung.boolean.queries)],
-    [Top-10 của WAND trùng vét cạn], [1.000 truy vấn], [#so(dung.ranked.bm25.wand_equals_exhaustive)/#so(dung.ranked.bm25.queries), hai công thức],
+    [Top-10 có cắt tỉa trùng vét cạn], [1.000 truy vấn], [#so(dung.ranked.bm25.wand_equals_exhaustive)/#so(dung.ranked.bm25.queries), hai công thức],
     [Thời gian truy vấn Boole], [trung vị < 10 ms], [#so(tre.library.at("Boole, 10 kết quả đầu").median) ms],
     [Thời gian tìm top-10 theo BM25], [trung vị < 30 ms, \ p95 < 200 ms], [#so(tre.library.at("xếp hạng BM25").median) ms, \ #so(tre.library.at("xếp hạng BM25").p95) ms],
     [Như trên, gõ không dấu], [như trên], [#so(tre.library.at("xếp hạng BM25, gõ không dấu").median) ms, \ #so(tre.library.at("xếp hạng BM25, gõ không dấu").p95) ms],

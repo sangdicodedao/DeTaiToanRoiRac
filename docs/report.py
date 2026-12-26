@@ -1,8 +1,8 @@
 """Ghi báo cáo Word: python docs/report.py [tệp ra]
 
 Nguồn là các tệp trong docs/bao-cao, viết bằng cú pháp Typst. pandoc đọc nguồn và đổi công thức sang dạng Word sửa
-được. Phần còn lại làm ở đây: đánh số chương, bảng, hình, đoạn mã và tài liệu tham khảo, nối tham chiếu chéo bằng
-trường của Word, định dạng bảng, dựng bìa và mục lục.
+được. Phần còn lại làm ở đây: đánh số chương, bảng, hình, thuật toán và tài liệu tham khảo, nối tham chiếu chéo bằng
+trường của Word, định dạng bảng và mã giả, dựng bìa và mục lục.
 """
 
 from __future__ import annotations
@@ -18,6 +18,7 @@ from collections.abc import Callable, Iterator
 from copy import deepcopy
 from dataclasses import dataclass
 from dataclasses import field as attribute
+from itertools import cycle
 from pathlib import Path
 from typing import Any
 from xml.sax.saxutils import escape
@@ -27,7 +28,7 @@ from docx import Document
 from docx.document import Document as Doc
 from docx.enum.style import WD_STYLE_TYPE
 from docx.enum.table import WD_TABLE_ALIGNMENT
-from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_TAB_ALIGNMENT, WD_TAB_LEADER
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_LINE_SPACING, WD_TAB_ALIGNMENT, WD_TAB_LEADER
 from docx.oxml import parse_xml
 from docx.oxml.ns import nsdecls, qn
 from docx.shared import Cm, Pt, RGBColor
@@ -69,9 +70,14 @@ RULERS = {  # phông để đo bề ngang chữ: bản của Windows, rồi bả
 }
 FUNCTIONS = {"log", "ln", "min", "max", "mod", "tf", "df", "idf", "cf", "ed", "tok", "top"}
 
-SUMMARY, REFERENCES = "Tóm tắt", "Tài liệu tham khảo"
-STATEMENTS = re.compile(r"(Định lý|Mệnh đề|Bổ đề|Ví dụ) \d")
-NUMBERED = re.compile(r"(?<=lý|đề|dụ|ục) (?=T?\d)")  # dấu cách giữa "Định lý", "mục"… và số hiệu
+SUMMARY, REFERENCES, ALGORITHM = "Tóm tắt", "Tài liệu tham khảo", "Thuật\u00a0toán"
+STATEMENTS = re.compile(r"(Định nghĩa|Định lý|Mệnh đề|Bổ đề|Ví dụ) \d")
+NUMBERED = re.compile(r"(?<=ĩa|lý|đề|dụ|ục) (?=T?\d)")  # dấu cách giữa "Định lý", "mục"… và số hiệu
+
+SYMBOL = re.compile(r"(?:\\(?:left|right)(?![a-zA-Z]) ?)?(\\[a-zA-Z]+|\\.|.)", re.S)  # một ký hiệu của công thức TeX
+FENCES = {"(": "(", "[": r"\lbrack", "{": r"\{", "⟦": r"\llbracket", "⌊": r"\lfloor", "⌈": r"\lceil", "|": "|"}
+FENCES |= {")": ")", "]": r"\rbrack", "}": r"\}", "⟧": r"\rrbracket", "⌋": r"\rfloor", "⌉": r"\rceil"}
+TALL = {r"\frac", r"\binom", r"\sum"}
 Node = dict[str, Any]
 
 
@@ -174,15 +180,15 @@ class Report:
     def link(self, label: str) -> list[Node]:
         """Trường REF của Word: đổi số chương hay số bảng rồi nhấn F9 thì các chỗ nhắc tới cũng đổi theo."""
         before, shown = self.links[label]
-        how = r"\h \* MERGEFORMAT" if shown.startswith(("Bảng", "Hình", "Mã")) else r"\n \h"
+        how = r"\h \* MERGEFORMAT" if shown.startswith(("Bảng", "Hình", ALGORITHM)) else r"\n \h"
         code = f" REF {label.replace('-', '_')} {how} "
         return [text(before), raw(f'<w:fldSimple w:instr="{code}"><w:r><w:t>{shown}</w:t></w:r></w:fldSimple>')]
 
     def caption(self, label: str, inlines: list[Node]) -> Node:
-        kind, number = self.links[label][1].split()
-        bold = "<w:rPr><w:b/></w:rPr>"
+        kind, number = self.links[label][1].rsplit("\u00a0", 1)
+        bold, series = "<w:rPr><w:b/></w:rPr>", kind.replace("\u00a0", "_")
         name = (
-            f'<w:r>{bold}<w:t>{kind}\u00a0</w:t></w:r><w:fldSimple w:instr=" SEQ {kind} \\* ARABIC ">'
+            f'<w:r>{bold}<w:t>{kind}\u00a0</w:t></w:r><w:fldSimple w:instr=" SEQ {series} \\* ARABIC ">'
             f"<w:r>{bold}<w:t>{number}</w:t></w:r></w:fldSimple>"
         )
         return styled("Caption", paragraph([*self.bookmark(label, raw(name)), text("."), {"t": "Space"}, *inlines]))
@@ -206,15 +212,14 @@ def pair_labels(blocks: list[Node]) -> list[tuple[Node, str]]:
 
 
 def float_kind(block: Node) -> str:
-    if block["t"] == "Table":
-        return "Bảng" if block["c"][1][1] else ""
-    if block["t"] == "Figure":
-        return "Mã" if any(nodes(block, "CodeBlock")) else "Hình"
-    return ""
+    if block["t"] == "Table" and block["c"][1][1]:
+        mark = next(nodes(block, "Code"), None)  # hàm thuat-toan trong mau.typ ghi dấu này ở ô đầu
+        return ALGORITHM if mark and mark["c"][1] == "thuật toán" else "Bảng"
+    return "Hình" if block["t"] == "Figure" else ""
 
 
 def number(report: Report, pairs: list[tuple[Node, str]]) -> list[tuple[Node, str]]:
-    """Cho mỗi chương, mục, bảng, hình, đoạn mã một số, đúng như Word sẽ tính. Dấu cách trước số không cho ngắt dòng."""
+    """Cho mỗi chương, mục, bảng, hình, thuật toán một số, đúng như Word sẽ tính. Dấu cách trước số không cho ngắt."""
     counts, floats, appendix, made = [0, 0, 0], Counter[str](), False, []
     for block, label in pairs:
         if block["t"] == "Header":
@@ -225,23 +230,52 @@ def number(report: Report, pairs: list[tuple[Node, str]]) -> list[tuple[Node, st
                 counts[level - 1] += 1
                 counts[level:] = [0] * (3 - level)
             if label:
-                place = ("chương\u00a0" if level == 1 else "mục\u00a0", ".".join(str(n) for n in counts[:level]))
-                report.links[label] = ("", f"Phụ\u00a0lục\u00a0{chr(64 + counts[0])}") if appendix else place
+                place = f"Chương\u00a0{counts[0]}" if level == 1 else ".".join(str(n) for n in counts[:level])
+                place = f"Phụ\u00a0lục\u00a0{chr(64 + counts[0])}" if appendix else place
+                report.links[label] = ("" if level == 1 else "mục\u00a0", place)
                 inlines[:] = report.bookmark(label, *inlines)
         elif kind := float_kind(block):
             floats[kind] += 1
-            label = label or f"{kind}_{floats[kind]}"
+            label = label or f"{kind.replace(chr(0xA0), '_')}_{floats[kind]}"
             report.links[label] = ("", f"{kind}\u00a0{floats[kind]}")
         made.append((block, label))
     return made
 
 
 def tidy_formula(tex: str) -> str:
-    """Tên hàm và tên biến thành chữ đứng; bỏ dấu cách mà pandoc thêm quanh chữ, quanh số thập phân và ngoặc lớn."""
-    tex = re.sub(r"\\text\{ ?(tf|df|idf|cf|ed|tok|top|low|high|start|P|NP) ?\}", r"\\operatorname{\1}", tex)
-    tex = re.sub(r"\\text\{ ?(TF-IDF:|âm|dương|âm tiết) ?\}", r"\\text{\1}", tex)
-    tex = re.sub(r"\\left\. (\\left\(.*?\\right\)) \\right\.", r"\1", tex)
-    return re.sub(r"(?:\\ )?(?<!\d)(\d+,\d+)(?:\\ )?", r"\\text{\1}", tex)
+    """Tên hàm và tên biến thành chữ đứng; bỏ dấu cách mà pandoc thêm quanh chữ và quanh số thập phân."""
+    tex = re.sub(r"\\text\{ ?(tf|df|idf|cf|ed|tok|top|P|NP) ?\}", r"\\operatorname{\1}", tex)
+    tex = re.sub(r"\\ ([^\W\d_]+\d+:?)\\ ", r"\\text{\1}", tex)  # chữ có số, như BM25, pandoc để thành biến
+    tex = re.sub(r"\\text\{ ?(TF-IDF:|âm|dương|âm tiết|low|high|start) ?\}", r"\\text{\1}", tex)
+    for sign, spelled in (("“", "``"), ("”", '"'), ("ℕ", r"\mathbb{N}"), ("ℝ", r"\mathbb{R}")):
+        tex = tex.replace(spelled, rf"\text{{{sign}}}")
+    for sign, spelled in (("<", "<"), ("≥", r"\geq")):  # chỉ số như trong A_(<i): dấu so sánh thiếu vế trái
+        tex = tex.replace(rf"_{{{spelled} ", rf"_{{\text{{{sign}}}")
+    return fences(re.sub(r"(?:\\ )?(?<!\d)(\d+,\d+)(?:\\ )?", r"\\text{\1}", tex))
+
+
+def fences(tex: str) -> str:
+    """Dấu ngoặc cao theo nội dung chỉ khi nội dung là phân số hay tổng. Còn lại là chữ thường.
+
+    LibreOffice coi dấu | viết rời là phép "hoặc", không có ngoặc ⌊ ⌋ ⌈ ⌉, và vẽ ngoặc co giãn rất nhạt. Viết chúng
+    thành chữ thì LibreOffice và Word hiện như nhau.
+    """
+    signs = {spelled: sign for sign, spelled in FENCES.items()} | {"⟦": "⟦", "⟧": "⟧"}
+    made, waiting = SYMBOL.findall(tex.replace("~|~", r"\mid ")), list[int]()
+    for k, part in enumerate(made):
+        sign = signs.get(part, "")
+        if sign in tuple(")]}⟧⌋⌉") or (sign == "|" and any(made[one] == "|" for one in waiting)):
+            start = waiting.pop() if waiting else k
+            opening = signs[made[start]]
+            if opening + sign not in ("()", "[]", "{}", "⟦⟧", "⌊⌋", "⌈⌉", "||"):
+                sys.exit(f"Dấu đóng mở ngoặc không khớp trong công thức: {tex}")
+            if TALL.intersection(made[start:k]):
+                made[start], made[k] = rf"\left{FENCES[opening]} ", rf"\right{FENCES[sign]} "
+            elif opening not in "([{":
+                made[start], made[k] = rf"\text{{{opening}}}", rf"\text{{{sign}}}"
+        elif sign:
+            waiting.append(k)
+    return "".join(made).replace(r"\mid ", r"\text{|}")  # chữ đứng, vì LibreOffice in nghiêng dấu này
 
 
 def references(report: Report, items: list[list[Node]], pairs: list[tuple[Node, str]]) -> list[Node]:
@@ -321,12 +355,32 @@ def compose_float(report: Report, block: Node, label: str, kind: str) -> list[No
     caption = report.caption(label, words)
     if kind == "Bảng":
         return [caption, table_parts(report, block)]
-    if kind == "Mã":
-        return [*nodes(block, "CodeBlock"), caption]
+    if kind == ALGORITHM:
+        return [caption, algorithm(report, block)]
     for image in nodes(block, "Image"):
         image["c"][1] = [text(plain(words))]  # lời thay hình cho trình đọc màn hình
         report.screenshots.append(re.search(r"/(tim-|gan-nhan|quan-tri)", image["c"][2][0]) is not None)
     return [styled("Hình", *block["c"][2]), caption]
+
+
+def algorithm(report: Report, block: Node) -> Node:
+    """Mã giả: danh sách lồng nhau trong nguồn thành các dòng đánh số liên tục, dòng con thụt vào một mức."""
+    _, _, _, head, bodies, _ = block["c"]
+    given, steps = head[1][0][1][0], bodies[0][3][0][1][0]
+    lines: list[Node] = []
+
+    def walk(items: list[list[Node]], level: int) -> None:
+        for step, *inner in items:
+            number = [text(str(len(lines) + 1)), raw("<w:r><w:tab/></w:r>")]
+            lines.append(styled(f"Mã giả {level}", paragraph([*number, *step["c"]])))
+            for deeper in inner:
+                walk(deeper["c"][1], level + 1)
+
+    walk(steps[4][0]["c"][1], 1)
+    given[4], steps[4] = [styled("Mã giả", paragraph(given[4][0]["c"][1:]))], lines
+    block["c"][1] = [None, []]
+    report.tables.append(TableShape(ALGORITHM, []))
+    return block
 
 
 def compose_paragraph(report: Report, block: Node) -> None:
@@ -369,7 +423,9 @@ def template() -> Doc:
     style("Normal", SIZE, 0, 3, align=both)  # pandoc dùng kiểu này cho các mục của danh sách
     style("Body Text", SIZE, 0, 6, align=both)
     style("First Paragraph", SIZE, 0, 6, "Body Text", align=both)
-    style("Compact", CELL_SIZE, 1.5, 1.5, spacing=1.0)
+    cell = style("Compact", CELL_SIZE, 1.5, 1.5).paragraph_format
+    cell.line_spacing_rule = WD_LINE_SPACING.AT_LEAST  # ô chỉ có tên mã vẫn cao bằng ô có chữ thường bên cạnh
+    cell.line_spacing = Pt(1.15 * CELL_SIZE)
     style("Heading 1", 17, 20, 8, color=DEEP, bold=True, next=True, spacing=1.0)
     style("Heading 2", 13.5, 13, 6, color=DEEP, bold=True, next=True, spacing=1.0)
     style("Heading 3", 12, 10, 4, color=DEEP, bold=True, next=True, spacing=1.0)
@@ -381,6 +437,10 @@ def template() -> Doc:
     end.paragraph_format.tab_stops.add_tab_stop(Cm(WIDTH), WD_TAB_ALIGNMENT.RIGHT)
     listed = style("Tham khảo", 11, 0, 4, spacing=1.05)
     listed.paragraph_format.left_indent, listed.paragraph_format.first_line_indent = Cm(1), Cm(-1)
+    style("Mã giả", CELL_SIZE, 2, 2, spacing=1.0)
+    for level in (1, 2, 3, 4):
+        indent = style(f"Mã giả {level}", CELL_SIZE, 1, 1, spacing=1.0).paragraph_format
+        indent.left_indent, indent.first_line_indent = Cm(0.2 + 0.6 * level), Cm(-0.2 - 0.6 * level)
     code = style("Source Code", 8.5, 8, 4, font=CODE, spacing=1.0, next=True)
     line = 'w:val="single" w:sz="4" w:space="4" w:color="A6A6A6"'
     border = parse_xml(f"<w:pBdr {nsdecls('w')}><w:top {line}/><w:bottom {line}/></w:pBdr>")
@@ -425,7 +485,7 @@ def set_number(properties: Any, number_id: int, level: int = 0) -> None:
 
 def number_headings(doc: Doc) -> None:
     styles = {level: doc.styles[f"Heading {level}"] for level in (1, 2, 3)}
-    shown = {1: "%1", 2: "%1.%2", 3: "%1.%2.%3"}
+    shown = {1: "Chương\u00a0%1.", 2: "%1.%2", 3: "%1.%2.%3"}
     chapters = add_numbering(doc, [("decimal", shown[level], style.style_id) for level, style in styles.items()])
     appendices = add_numbering(doc, [("upperLetter", "Phụ\u00a0lục\u00a0%1.", "")])
     sources = add_numbering(doc, [("decimal", "[%1]", "")])
@@ -469,7 +529,9 @@ def cell_width(cell: Any) -> float:
 
 
 def table_widths(table: Table, shape: TableShape) -> list[float]:
-    """Cột ``auto`` vừa chữ, các cột ``fr`` chia nhau phần còn lại."""
+    """Cột ``auto`` vừa chữ, các cột ``fr`` chia nhau phần còn lại. Mã giả chiếm hết bề ngang trang."""
+    if shape.columns == ALGORITHM:
+        return [WIDTH]
     count = len(table.columns)
     listed = re.findall(r"auto|[\d.]+fr", shape.columns)
     listed = listed if len(listed) == count else ["auto"] * count
@@ -528,8 +590,8 @@ def format_paragraphs(doc: Doc) -> None:
             for properties in list(one._p.iter(qn("w:rPr"))):
                 properties.getparent().remove(properties)
             shape.keep_together = True
-        elif after is not None and (
-            after.tag == qn("w:tbl") or after.style == listing or after.find(qn("m:oMathPara")) is not None
+        elif after.tag == qn("w:tbl") or (
+            after.tag == qn("w:p") and (after.style == listing or after.find(qn("m:oMathPara")) is not None)
         ):
             shape.keep_with_next = True
             if one.style.name == "Caption":
@@ -558,6 +620,11 @@ def repair_formulas(doc: Doc) -> None:
             properties.remove(kind)
     for column in body.iter(qn("m:mcPr")):
         column.insert(0, column.find(qn("m:count")))
+    for run in list(body.iter(qn("m:r"))):  # khoảng trống viết thành chữ, nếu không LibreOffice bỏ mất
+        if (words := shown(run)).isspace():
+            run.getparent().replace(run, upright(words))
+    for words in body.iter(qn("m:t")):  # dấu cách ở hai đầu bị XML bỏ, dấu cách không ngắt thì không
+        words.text = re.sub(r"^ | $", "\u00a0", words.text or "")
     for sign in body.iter(qn("m:nary")):  # w(t, d) sau dấu tổng: pandoc chỉ đưa chữ w vào trong
         operand, depth, after = sign.find(qn("m:e")), 0, sign.getnext()
         while after is not None and (depth or after.tag == qn("m:d") or shown(after) == "("):
@@ -565,21 +632,27 @@ def repair_formulas(doc: Doc) -> None:
             operand.append(after)
             after = sign.getnext() if depth else None
     for run in [one for one in body.iter(qn("m:r")) if shown(one) in FUNCTIONS]:
+        if shown(run) not in ("log", "ln"):  # hai tên này LibreOffice biết là hàm, các tên khác nó viết nghiêng
+            run.replace(run.find(qn("m:rPr")), upright("")[0])
         base = run.getparent()
         unit = base.getparent() if base.getparent().tag in (qn("m:sSub"), qn("m:limLow")) else run
         before, after = unit.getprevious(), unit.getnext()
         if before is not None and is_operand(before, last=True):
-            unit.addprevious(thin_space())
+            unit.addprevious(upright("\u2006"))
         if after is not None and is_operand(after, last=False):
-            unit.addnext(thin_space())
+            unit.addnext(upright("\u2006"))
+    for part in body.iter(qn("m:num"), qn("m:den")):  # LibreOffice dồn sang trái nếu tử hay mẫu bắt đầu bằng chữ đứng
+        if part.find(f"{qn('m:r')}/{qn('m:rPr')}/{qn('m:nor')}") is not None:
+            part.insert(0, parse_xml(f"<m:r {nsdecls('m')}><m:t>\u200b</m:t></m:r>"))
     for cell in body.iter(qn("w:tc")):  # công thức đứng một mình thì Word căn giữa; thêm một ký tự không có bề ngang
         for one in cell.iter(qn("w:p")):
             if one.find(qn("m:oMath")) is not None and one.find(qn("w:r")) is None:
                 Paragraph(one, doc).add_run("\u200b")
 
 
-def thin_space() -> Any:
-    return parse_xml(f'<m:r {nsdecls("m")}><m:t xml:space="preserve">\u2006</m:t></m:r>')
+def upright(words: str) -> Any:
+    """Chữ đứng trong công thức."""
+    return parse_xml(f'<m:r {nsdecls("m")}><m:rPr><m:nor/></m:rPr><m:t xml:space="preserve">{words}</m:t></m:r>')
 
 
 def format_pictures(doc: Doc, screenshots: list[bool]) -> None:
@@ -606,7 +679,7 @@ def headings(doc: Doc) -> Iterator[tuple[Paragraph, int, str]]:
             yield one, 1, words
         elif one.style.name == "Heading 1":
             chapter, section = chapter + 1, 0
-            yield one, 1, f"Phụ lục {chr(64 + chapter)}. {words}" if appendix else f"{chapter} {words}"
+            yield one, 1, f"Phụ lục {chr(64 + chapter)}. {words}" if appendix else f"Chương {chapter}. {words}"
 
 
 def add_contents(doc: Doc) -> None:
@@ -715,8 +788,10 @@ def build(target: Path) -> None:
         run_pandoc(["-f", "json", "-t", "docx", *options], tree)
         doc = Document(str(written))
     modern(doc)
-    for words in doc.element.body.iter(qn("w:t")):
-        words.text = NUMBERED.sub("\u00a0", words.text)
+    for one in doc.element.body.iter(qn("w:p")):
+        quotes = cycle("“”")  # pandoc đôi khi đóng ngoặc kép bằng dấu mở
+        for words in one.iter(qn("w:t")):
+            words.text = re.sub("[“”]", lambda _, quotes=quotes: next(quotes), NUMBERED.sub("\u00a0", words.text))
     repair_formulas(doc)
     number_headings(doc)
     format_paragraphs(doc)

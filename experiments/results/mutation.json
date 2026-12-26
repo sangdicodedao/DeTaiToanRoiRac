@@ -94,12 +94,18 @@
   "timeouts": []
  },
  "fuzzy": {
-  "mutants": 152,
-  "killed": 126,
-  "score": 0.8289,
+  "mutants": 154,
+  "killed": 127,
+  "score": 0.8247,
   "survivors": [
    {
-    "line": 50,
+    "line": 49,
+    "before": "1",
+    "after": "(2)",
+    "outcome": "sống"
+   },
+   {
+    "line": 60,
     "before": "1",
     "after": "(2)",
     "outcome": "sống"
@@ -112,144 +118,144 @@
    },
    {
     "line": 62,
-    "before": "1",
-    "after": "(2)",
-    "outcome": "sống"
-   },
-   {
-    "line": 63,
     "before": "0",
     "after": "(1)",
     "outcome": "sống"
    },
    {
-    "line": 70,
+    "line": 69,
     "before": "next_node >= 0",
     "after": "(next_node > 0)",
     "outcome": "sống"
    },
    {
-    "line": 70,
+    "line": 69,
     "before": "0",
     "after": "(1)",
     "outcome": "sống"
    },
    {
-    "line": 72,
+    "line": 71,
     "before": "next_node < 0",
     "after": "(next_node <= 0)",
     "outcome": "sống"
    },
    {
-    "line": 72,
+    "line": 71,
     "before": "0",
     "after": "(1)",
     "outcome": "sống"
    },
    {
-    "line": 97,
+    "line": 96,
     "before": "next_node >= 0",
     "after": "(next_node > 0)",
     "outcome": "sống"
    },
    {
-    "line": 97,
+    "line": 96,
     "before": "0",
     "after": "(1)",
     "outcome": "sống"
    },
    {
-    "line": 117,
+    "line": 116,
     "before": "next_node >= 0",
     "after": "(next_node > 0)",
     "outcome": "sống"
    },
    {
-    "line": 117,
+    "line": 116,
     "before": "0",
     "after": "(1)",
     "outcome": "sống"
    },
    {
-    "line": 135,
+    "line": 134,
     "before": "child[node] >= 0",
     "after": "(child[node] > 0)",
     "outcome": "sống"
    },
    {
-    "line": 135,
+    "line": 134,
     "before": "0",
     "after": "(1)",
     "outcome": "sống"
    },
    {
-    "line": 135,
+    "line": 134,
     "before": "1",
     "after": "(2)",
     "outcome": "sống"
    },
    {
-    "line": 136,
+    "line": 135,
     "before": "sibling[node] >= 0",
     "after": "(sibling[node] > 0)",
     "outcome": "sống"
    },
    {
-    "line": 136,
+    "line": 135,
     "before": "0",
     "after": "(1)",
     "outcome": "sống"
    },
    {
-    "line": 136,
+    "line": 135,
     "before": "1",
     "after": "(2)",
     "outcome": "sống"
    },
    {
-    "line": 173,
+    "line": 143,
+    "before": "1",
+    "after": "(2)",
+    "outcome": "sống"
+   },
+   {
+    "line": 181,
     "before": "0",
     "after": "(1)",
     "outcome": "sống"
    },
    {
-    "line": 204,
+    "line": 222,
     "before": "1",
     "after": "(2)",
     "outcome": "sống"
    },
    {
-    "line": 207,
+    "line": 225,
     "before": "last >= 2 * first",
     "after": "(last > 2 * first)",
     "outcome": "sống"
    },
    {
-    "line": 207,
+    "line": 225,
     "before": "2 * first",
     "after": "(2 + first)",
     "outcome": "sống"
    },
    {
-    "line": 207,
+    "line": 225,
     "before": "2",
     "after": "(3)",
     "outcome": "sống"
    },
    {
-    "line": 214,
+    "line": 232,
     "before": "1",
     "after": "(2)",
     "outcome": "sống"
    },
    {
-    "line": 215,
+    "line": 233,
     "before": "1",
     "after": "(2)",
     "outcome": "sống"
    },
    {
-    "line": 219,
+    "line": 237,
     "before": "True",
     "after": "(False)",
     "outcome": "sống"
@@ -257,19 +263,19 @@
   ],
   "timeouts": [
    {
-    "line": 70,
+    "line": 69,
     "before": "next_node >= 0 and edge[next_node] != d",
     "after": "(next_node >= 0 or edge[next_node] != d)",
     "outcome": "quá giờ"
    },
    {
-    "line": 76,
+    "line": 75,
     "before": "break",
     "after": "continue",
     "outcome": "quá giờ"
    },
    {
-    "line": 136,
+    "line": 135,
     "before": "-1",
     "after": "(1)",
     "outcome": "quá giờ"

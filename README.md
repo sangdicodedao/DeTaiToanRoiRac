@@ -5,6 +5,8 @@ Máy tìm kiếm văn bản tiếng Việt với chỉ mục ngược. Đề tà
 Mở ngay trong trình duyệt, không cần cài, tìm trên đủ 100 000 bài Wikipedia tiếng Việt:
 <https://sangdicodedao.github.io/DeTaiToanRoiRac/>
 
+![Truy vấn Boole trên kho 100 000 bài, bên phải là cây truy vấn sau khi tối ưu](docs/hinh/tim-boole.png)
+
 - Nạp tệp PDF, DOCX, TXT; thêm hoặc xóa tài liệu là chỉ mục cập nhật ngay.
 - Tìm có dấu hoặc không dấu, tìm khi gõ sai một hai chữ, tìm đúng cụm từ; đang gõ thì gợi ý tên tài liệu.
 - Truy vấn AND, OR, NOT có ngoặc, kèm cây truy vấn và từng bước tính. Không quen viết thì điền vào ba ô "Phải có", "Có ít
