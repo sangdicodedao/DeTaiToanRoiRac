@@ -38,10 +38,11 @@ STEPS: dict[str, tuple[Sequence[str], str]] = {
     "mutation": (["mutation.py", "--out", "experiments/results/mutation.json"], "R3: kiểm thử đột biến"),
     "lucene": (["run_lucene.py"], "E8: tốc độ và dung lượng so với Lucene"),
     "known_item": (["quality.py", "known-item"], "E11: tìm lại bài đã biết, so với Lucene"),
+    "questions": (["run_questions.py"], "E16: câu hỏi do người viết, so với Lucene"),
     "quality": (["quality.py", "report"], "N4: kappa và nDCG@10 trên truy vấn có nhãn"),
     "plots": (["plots.py"], "vẽ hình cho báo cáo"),
 }
-NEED_LUCENE = {"lucene", "known_item"}
+NEED_LUCENE = {"lucene", "known_item", "questions"}
 
 
 def main() -> int:

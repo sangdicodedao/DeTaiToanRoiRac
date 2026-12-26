@@ -13,19 +13,14 @@ chạy cho cùng một kho. Cần thư viện pyarrow (requirements-dev.txt).
 from __future__ import annotations
 
 import argparse
-import hashlib
-import sys
-import urllib.request
 from collections.abc import Iterator
 from pathlib import Path
 
 import pyarrow.parquet as pq
+from common import CORPUS, ROOT, fetch
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-
-from visearch.service.library import Library  # noqa: E402
-from visearch.service.store import Store  # noqa: E402
+from visearch.service.library import Library
+from visearch.service.store import Store
 
 URL = "https://huggingface.co/datasets/wikimedia/wikipedia/resolve/main/20231101.vi/train-00000-of-00004.parquet"
 SHA256 = "ec53cc9899be9287b10785c794745eeef94b2df52970ba2ebd1808bfa8d1599a"
@@ -33,24 +28,9 @@ PARQUET = ROOT / "data" / "raw" / "viwiki-20231101-00000.parquet"
 MIN_CHARS = 300
 
 
-def file_sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with open(path, "rb") as handle:
-        while block := handle.read(1 << 20):
-            digest.update(block)
-    return digest.hexdigest()
-
-
 def download() -> None:
-    """Tải tệp 278 MB nếu chưa có và đối chiếu mã băm do nguồn công bố."""
-    if not PARQUET.exists():
-        PARQUET.parent.mkdir(parents=True, exist_ok=True)
-        partial = PARQUET.with_suffix(".part")
-        print(f"Đang tải {URL}")
-        urllib.request.urlretrieve(URL, partial)
-        partial.replace(PARQUET)
-    if file_sha256(PARQUET) != SHA256:
-        sys.exit(f"Tệp {PARQUET} không khớp mã băm; hãy xóa và chạy lại.")
+    """Tải tệp 278 MB nếu chưa có; mã băm do nguồn công bố."""
+    fetch(URL, SHA256, PARQUET)
 
 
 def articles(limit: int) -> Iterator[tuple[str, str, str]]:
@@ -68,7 +48,7 @@ def articles(limit: int) -> Iterator[tuple[str, str, str]]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     parser.add_argument("--docs", type=int, default=100_000, help="số bài cần lấy")
-    parser.add_argument("--out", type=Path, default=ROOT / "data" / "viwiki", help="thư mục dữ liệu")
+    parser.add_argument("--out", type=Path, default=CORPUS, help="thư mục dữ liệu")
     args = parser.parse_args()
     download()
     store = Store(args.out / "documents.db")

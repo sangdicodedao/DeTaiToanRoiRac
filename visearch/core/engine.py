@@ -25,7 +25,7 @@ from .titles import TitleBonus, top_k_with_bonus
 from .vbyte import decode_numbers, encode_numbers
 
 Mode = Literal["auto", "ranked", "boolean"]
-MAX_RANKED_TERMS = 32
+MAX_RANKED_TERMS = 64  # đủ để dán cả một câu dài vào ô tìm kiếm
 # Gợi ý chính tả; các ngưỡng được chọn và kiểm lại bằng experiments/run_suggest.py
 ENOUGH_EVIDENCE = 30  # từ đứng cạnh hàng xóm trong từng này tài liệu thì coi là gõ đúng
 MIN_SUGGESTED_DF = 20

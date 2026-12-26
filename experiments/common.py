@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import argparse
 import gc
+import hashlib
 import importlib.metadata
 import json
 import platform
 import subprocess
 import sys
 import tempfile
+import urllib.request
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from contextlib import contextmanager
 from datetime import datetime
@@ -29,6 +31,20 @@ CORPUS = ROOT / "data" / "viwiki"
 RESULTS = ROOT / "experiments" / "results"
 QUERIES = ROOT / "experiments" / "queries"
 SEED = 2026
+
+
+def fetch(url: str, sha256: str, path: Path) -> Path:
+    """Tải một tệp nếu chưa có, rồi đối chiếu mã băm để biết đó đúng là bản đã dùng trong báo cáo."""
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        partial = path.with_suffix(".part")
+        print(f"Đang tải {url}")
+        urllib.request.urlretrieve(url, partial)
+        partial.replace(path)
+    with open(path, "rb") as file:
+        if hashlib.file_digest(file, "sha256").hexdigest() != sha256:
+            sys.exit(f"Tệp {path} không khớp mã băm; hãy xóa và chạy lại.")
+    return path
 
 
 def open_engine(folder: Path = CORPUS) -> SearchEngine:

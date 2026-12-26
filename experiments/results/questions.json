@@ -1,0 +1,113 @@
+{
+ "measured_at": "2026-12-26T17:57",
+ "machine": {
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "ram_gb": 15.7,
+  "os": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+  "python": "3.13.18",
+  "numpy": "2.5.5",
+  "numba": "0.68.1",
+  "llvmlite": "0.50.0",
+  "pyroaring": "1.2.0"
+ },
+ "documents": 100240,
+ "passages": 240,
+ "sets": {
+  "XQuAD": {
+   "questions": 1190,
+   "systems": {
+    "ViSearch BM25": {
+     "first": 0.5664,
+     "found10": 0.7941,
+     "mrr10": 0.6435,
+     "ndcg10": 0.68
+    },
+    "Lucene BM25": {
+     "first": 0.5588,
+     "found10": 0.7849,
+     "mrr10": 0.6349,
+     "ndcg10": 0.6713
+    },
+    "ViSearch BM25, độ dài làm tròn như Lucene": {
+     "first": 0.5588,
+     "found10": 0.7849,
+     "mrr10": 0.6349,
+     "ndcg10": 0.6713
+    },
+    "ViSearch TF-IDF": {
+     "first": 0.0,
+     "found10": 0.0,
+     "mrr10": 0.0,
+     "ndcg10": 0.0
+    },
+    "ViSearch BM25, câu hỏi gõ không dấu": {
+     "first": 0.4084,
+     "found10": 0.6252,
+     "mrr10": 0.4813,
+     "ndcg10": 0.5162
+    }
+   },
+   "ndcg_minus_lucene": {
+    "ViSearch BM25": {
+     "mean": 0.0088,
+     "low": 0.0062,
+     "high": 0.0117
+    },
+    "ViSearch BM25, độ dài làm tròn như Lucene": {
+     "mean": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    }
+   },
+   "rounded_equals_lucene": 1190
+  },
+  "MKQA": {
+   "questions": 2579,
+   "systems": {
+    "ViSearch BM25": {
+     "first": 0.2233,
+     "found10": 0.4459,
+     "mrr10": 0.2898,
+     "ndcg10": 0.1552
+    },
+    "Lucene BM25": {
+     "first": 0.2206,
+     "found10": 0.4463,
+     "mrr10": 0.2886,
+     "ndcg10": 0.1555
+    },
+    "ViSearch BM25, độ dài làm tròn như Lucene": {
+     "first": 0.2206,
+     "found10": 0.4463,
+     "mrr10": 0.2886,
+     "ndcg10": 0.1555
+    },
+    "ViSearch TF-IDF": {
+     "first": 0.0807,
+     "found10": 0.2916,
+     "mrr10": 0.1388,
+     "ndcg10": 0.069
+    },
+    "ViSearch BM25, câu hỏi gõ không dấu": {
+     "first": 0.1974,
+     "found10": 0.4044,
+     "mrr10": 0.2591,
+     "ndcg10": 0.1361
+    }
+   },
+   "ndcg_minus_lucene": {
+    "ViSearch BM25": {
+     "mean": -0.0003,
+     "low": -0.001,
+     "high": 0.0004
+    },
+    "ViSearch BM25, độ dài làm tròn như Lucene": {
+     "mean": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    }
+   },
+   "rounded_equals_lucene": 2579
+  }
+ }
+}
