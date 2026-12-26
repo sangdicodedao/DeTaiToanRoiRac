@@ -1,6 +1,6 @@
 """E16: chất lượng trên câu hỏi do người viết, với nhãn có sẵn từ hai bộ dữ liệu công khai (M4, N4).
 
-    python experiments/run_questions.py --lucene-python ...
+    python experiments/run_questions.py --lucene-python ... --lucene-index ...
 
 Hai bộ câu hỏi đều do người dịch sang tiếng Việt, và đáp án có từ trước khi có ViSearch:
 
