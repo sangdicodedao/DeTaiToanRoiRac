@@ -46,6 +46,7 @@ TEXTS = list(dict.fromkeys(text for part in GUIDE.split("\n\n") if (text := part
 COUNT = len(TEXTS) + 9  # mỗi đoạn văn của tài liệu ấy là một bài, thêm chín tài liệu mẫu
 BASE = "/DeTaiToanRoiRac"  # GitHub Pages đặt trang trong thư mục con mang tên kho mã
 DELAY = 0.02  # số giây mà máy chủ thử giữ lại mỗi khoảng byte, như khi đi qua mạng
+STUCK, STUCK_SECONDS = "/texts/050.bin", 20  # tệp mà hỏi bằng địa chỉ thường thì phải chờ từng ấy giây
 
 FORM = {"content-type": "multipart/form-data; boundary=ranh-gioi"}
 JSON = {"content-type": "application/json"}
@@ -327,7 +328,7 @@ class GitHubPages(SimpleHTTPRequestHandler):
             low, high = int(part[1]), min(int(part[2]) + 1, size)
             data = data[low:high]
             began = perf_counter()
-            sleep(DELAY)
+            sleep(STUCK_SECONDS if self.path.endswith(STUCK) else DELAY)
             self.parts.append((self.path, began, perf_counter()))
             self.send_header("Content-Range", f"bytes {low}-{high - 1}/{size}")
         self.send_header("Content-Type", self.guess_type(path))
@@ -378,10 +379,18 @@ def test_a_browser_gives_the_same_answers(library: dict[str, Path], expected: li
             pytest.fail(error, pytrace=False)
 
 
+ONLINE = (
+    "theExamplesFindSomething",
+    "whatTheUserAddsIsKept",
+    "aStuckDownloadIsOvertaken",
+    "aLostConnectionIsExplained",
+)
+
+
 @needs_the_built_site
 def test_the_site_works_in_a_browser(tmp_path: Path) -> None:
     with serving(build.SITE) as address, driving(tmp_path, address, "online.mjs") as play:
-        for scenario in ("theExamplesFindSomething", "whatTheUserAddsIsKept", "aLostConnectionIsExplained"):
+        for scenario in ONLINE:
             if error := play(scenario):
                 pytest.fail(f"{scenario}: {error}", pytrace=False)
     together = [one for one, other in pairwise(sorted(GitHubPages.parts)) if one[0] == other[0] and other[1] < one[2]]

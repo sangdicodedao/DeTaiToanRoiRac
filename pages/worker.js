@@ -12,6 +12,7 @@ const UNSAVED = "Trình duyệt không cho lưu, nên những gì bạn thêm ha
 const BUSY =
   "Kho đang mở ở một thẻ khác của trình duyệt nên thẻ này chỉ tìm và xem được. Hãy đóng thẻ kia rồi tải lại trang này.";
 const PAUSES = [300, 1500, 0]; // nghỉ bao nhiêu mili giây sau mỗi lần tải hỏng
+const LATE = 1000; // quá chừng này mili giây máy chủ chưa trả lời thì hỏi thêm một lần
 const STACK = 1 << 16; // số byte ngăn xếp dành cho các hạt nhân
 
 // Trình duyệt không nạp được mã máy của Python thì Pyodide chỉ ghi một cảnh báo rồi chờ mãi, nên phải báo lỗi từ đây.
@@ -38,12 +39,35 @@ function received(status, content, start, stop) {
   return status === 200 ? new Uint8Array(content).subarray(start, stop) : new Uint8Array(content);
 }
 
+/** Vẫn tệp ấy, chữ cuối viết bằng mã số: theo chuẩn là cùng địa chỉ, nhưng bộ đệm của máy chủ coi là hai. */
+const respelled = (name) => `${name.slice(0, -1)}%${name.charCodeAt(name.length - 1).toString(16)}`;
+
+/**
+ * Như `fetch`, nhưng quá hạn mà chưa có trả lời thì hỏi thêm một lần, câu trả lời nào tới trước thì dùng.
+ *
+ * Máy chủ gần người dùng chưa có tệp thì phải lấy từ gốc về, có lượt mất vài giây. Hỏi lại đúng địa chỉ cũ chỉ là chờ
+ * chung lượt ấy.
+ */
+async function quickest(name, options) {
+  const asked = [];
+  const ask = async (address) => {
+    const mine = new AbortController();
+    asked.push(mine);
+    const response = await fetch(address, { ...options, signal: mine.signal });
+    for (const other of asked) if (other !== mine) other.abort();
+    return response;
+  };
+  const first = ask(name);
+  const late = new Promise((resolve) => setTimeout(resolve, LATE));
+  return (await Promise.race([first, late])) ?? Promise.any([first, ask(respelled(name))]);
+}
+
 async function download(name, start = 0, stop = undefined) {
   // Trình duyệt chỉ cho một lượt tải của mỗi tệp đi qua bộ nhớ đệm một lúc, nên các khoảng byte phải tránh nơi đó.
   const cache = stop === undefined ? "default" : "no-store";
   for (const pause of PAUSES) {
     try {
-      const response = await fetch(name, { headers: range(start, stop), cache });
+      const response = await quickest(name, { headers: range(start, stop), cache });
       const found = received(response.status, await response.arrayBuffer(), start, stop);
       if (found !== UNREACHABLE) return found;
     } catch {
