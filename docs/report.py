@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from dataclasses import field as attribute
 from pathlib import Path
 from typing import Any
+from xml.sax.saxutils import escape
 
 import pypandoc
 from docx import Document
@@ -39,7 +40,6 @@ from word import (
     columns,
     edge,
     element,
-    field,
     keep_rows_whole,
     modern,
     new_document,
@@ -52,7 +52,7 @@ from word import (
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "docs" / "bao-cao"
-LOGO = ROOT / "docs" / "deck" / "assets" / "logo.png"
+LOGO = ROOT / "docs" / "logo.png"
 TEAM = tomllib.loads((ROOT / "docs" / "nhom.toml").read_text(encoding="utf-8"))
 TITLE = "Máy tìm kiếm văn bản tiếng Việt với chỉ mục ngược"
 
@@ -593,12 +593,67 @@ def format_pictures(doc: Doc, screenshots: list[bool]) -> None:
             put(picture, parse_xml(line))
 
 
+def headings(doc: Doc) -> Iterator[tuple[Paragraph, int, str]]:
+    """Từng chương và mục: đoạn văn, cấp, chữ hiện trong mục lục."""
+    chapter, section, appendix = 0, 0, False
+    for one in doc.paragraphs:
+        words = "".join(part.text or "" for part in one._p.iter(qn("w:t"), qn("m:t")))
+        if one.style.name == "Heading 2":
+            section += 1
+            yield one, 2, f"{chapter}.{section} {words}"
+        elif one.style.name == "Heading 1" and words in (SUMMARY, REFERENCES):
+            chapter, appendix = 0, words == REFERENCES
+            yield one, 1, words
+        elif one.style.name == "Heading 1":
+            chapter, section = chapter + 1, 0
+            yield one, 1, f"Phụ lục {chr(64 + chapter)}. {words}" if appendix else f"{chapter} {words}"
+
+
 def add_contents(doc: Doc) -> None:
-    """Mục lục, đứng trước chương đầu tiên. Word điền nội dung và số trang."""
-    chapter = [one for one in doc.paragraphs if one.style.name == "Heading 1"][1]
+    """Mục lục, đứng trước chương đầu tiên. Số trang điền sau, khi đã dàn chữ."""
+    found = [one for one, _, _ in headings(doc)]
+    for k, one in enumerate(found):
+        start = element("w:bookmarkStart", id=9000 + k, name=f"_Toc{k:09}")
+        (one._p.insert(0, start) if one._p.pPr is None else one._p.pPr.addnext(start))
+        one._p.append(element("w:bookmarkEnd", id=9000 + k))
+    chapter = next(one for one in found if one.style.name == "Heading 1" and one.text != SUMMARY)
     chapter.insert_paragraph_before("Mục lục", style="TOC Heading")
-    field(chapter.insert_paragraph_before(), r'TOC \o "1-2" \h \z \u', "Nhấp chuột phải vào đây rồi chọn Update Field.")
     chapter.paragraph_format.page_break_before = True
+    write_contents(doc, [])
+
+
+def write_contents(doc: Doc, pages: list[int]) -> None:
+    """Các dòng của mục lục, nằm trong một trường TOC để Word cập nhật được."""
+    title = next(one for one in doc.paragraphs if one.style.name == "TOC Heading")._p
+    while (old := title.getnext()).pPr.pStyle.val != doc.styles["Heading 1"].style_id:
+        old.getparent().remove(old)
+    entries = [(level, words) for _, level, words in headings(doc)]
+
+    def mark(kind: str) -> str:
+        return f'<w:r><w:fldChar w:fldCharType="{kind}"/></w:r>'
+
+    def code(words: str) -> str:
+        return f'<w:r><w:instrText xml:space="preserve"> {words} </w:instrText></w:r>'
+
+    for k, (level, words) in reversed(list(enumerate(entries))):
+        name, style = f"_Toc{k:09}", doc.styles[f"toc {level}"].style_id
+        opening = mark("begin") + code(r'TOC \o "1-2" \h \z \u') + mark("separate") if k == 0 else ""
+        closing = mark("end") if k + 1 == len(entries) else ""
+        shown = f"<w:r><w:t>{pages[k] if pages else ''}</w:t></w:r>"
+        number = mark("begin") + code(rf"PAGEREF {name} \h") + mark("separate") + shown + mark("end")
+        line = (
+            f'<w:p {nsdecls("w")}><w:pPr><w:pStyle w:val="{style}"/></w:pPr>{opening}'
+            f'<w:hyperlink w:anchor="{name}" w:history="1"><w:r><w:t>{escape(words)}</w:t></w:r><w:r><w:tab/></w:r>'
+            f"{number}</w:hyperlink>{closing}</w:p>"
+        )
+        title.addnext(parse_xml(line))
+
+
+def fill_contents(path: Path, pages: list[int]) -> None:
+    """Ghi số trang vào mục lục của một báo cáo đã dựng."""
+    doc = Document(str(path))
+    write_contents(doc, pages)
+    doc.save(str(path))
 
 
 def add_cover(doc: Doc) -> None:

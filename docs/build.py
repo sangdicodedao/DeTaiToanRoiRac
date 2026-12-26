@@ -1,52 +1,44 @@
-"""Dựng các tệp nộp kèm trong docs/ từ số đo, mã nguồn và ảnh chụp ứng dụng.
+"""Dựng báo cáo: python docs/build.py
 
-    python docs/build.py
+    docs/bao-cao.docx   nguồn trong docs/bao-cao, số liệu trong experiments/results
+    docs/bao-cao.pdf    bản in
 
-    bao-cao.docx, bao-cao.pdf   báo cáo
-    trinh-bay.pptx              slide
-    loi-noi.docx                lời nói khớp từng slide, có ảnh thu nhỏ của slide
-
-Số trang trong mục lục, bản PDF và ảnh thu nhỏ do chính Word và PowerPoint làm, nên cần Windows có Office. Máy không
-có Office vẫn dựng được bao-cao.docx và trinh-bay.pptx.
+Mục lục cần số trang, mà số trang chỉ có khi đã dàn chữ. Word tự làm việc đó; máy không có Word thì dùng LibreOffice.
 """
 
 from __future__ import annotations
 
+import shutil
 import subprocess
 import sys
 import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
 
 from docx import Document
-from pptx import Presentation
+from pypdf import PdfReader
+from pypdf.generic import Destination
+from report import fill_contents
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
-REPORT, PRINTED, SLIDES, SPEECH = (
-    DOCS / f"{name}" for name in ("bao-cao.docx", "bao-cao.pdf", "trinh-bay.pptx", "loi-noi.docx")
-)
-
-
-def load(path: Path) -> Any:
-    return (Presentation if path.suffix == ".pptx" else Document)(str(path))
+REPORT, PRINTED = DOCS / "bao-cao.docx", DOCS / "bao-cao.pdf"
 
 
 def check(path: Path) -> None:
-    """Dừng lại nếu tệp cũ đang mở, hoặc đã được sửa tay: Office tăng ``revision`` mỗi lần lưu, bản dựng thì là 1."""
+    """Dừng lại nếu tệp cũ đang mở, hoặc đã được sửa tay: Word tăng ``revision`` mỗi lần lưu, bản dựng thì là 1."""
     if not path.exists():
         return
     try:
         path.open("r+b").close()
     except PermissionError:
         sys.exit(f"docs/{path.name} đang mở. Hãy đóng tệp đó rồi chạy lại.")
-    if path.suffix != ".pdf" and load(path).core_properties.revision > 1:
+    if path.suffix == ".docx" and Document(str(path)).core_properties.revision > 1:
         sys.exit(f"docs/{path.name} đã được sửa tay nên không ghi đè. Muốn dựng bản mới thì đổi tên tệp đó trước.")
 
 
 def seal(path: Path) -> None:
-    made = load(path)
+    made = Document(str(path))
     info = made.core_properties
     info.last_modified_by, info.comments, info.revision = info.author, "", 1
     info.created = info.modified = datetime.now(UTC).replace(tzinfo=None, microsecond=0)
@@ -58,43 +50,60 @@ def run(*command: str | Path) -> None:
         sys.exit("Dừng lại vì bước vừa rồi bị lỗi.")
 
 
-def script(name: str, *paths: str | Path) -> None:
-    run(sys.executable, "-X", "utf8", DOCS / name, *paths)
-
-
-def office(task: str, *paths: str | Path) -> None:
-    run("powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", DOCS / "deck" / "office.ps1", task, *paths)
-
-
-def has_office() -> bool:
+def has_word() -> bool:
     if sys.platform != "win32":
         return False
     import winreg
 
     try:
-        for name in ("Word.Application", "PowerPoint.Application"):
-            winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, name).Close()
+        winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, "Word.Application").Close()
     except FileNotFoundError:
         return False
     return True
 
 
+def heading_pages(printed: Path) -> list[int]:
+    """Số trang của từng chương và mục, đọc từ dấu trang của bản PDF. Bìa không đánh số."""
+    reader = PdfReader(printed)
+
+    def walk(outline: list[Destination | list], level: int = 1) -> list[int]:
+        found: list[int] = []
+        for one in outline:
+            if isinstance(one, list):
+                found += walk(one, level + 1)
+            elif level <= 2:
+                found.append(reader.get_destination_page_number(one))
+        return found
+
+    return walk(reader.outline)
+
+
+def libreoffice(program: str) -> None:
+    """Xuất PDF, chép số trang vào mục lục, xuất lại, cho tới khi số trang không đổi nữa."""
+    pages: list[int] = []
+    for _ in range(5):
+        fill_contents(REPORT, pages)
+        PRINTED.unlink(missing_ok=True)
+        with tempfile.TemporaryDirectory() as profile:
+            place = f"-env:UserInstallation={Path(profile).as_uri()}"
+            run(program, place, "--headless", "--convert-to", "pdf", "--outdir", DOCS, REPORT)
+        if (found := heading_pages(PRINTED)) == pages:
+            return
+        pages = found
+    sys.exit("Số trang trong mục lục không ổn định.")
+
+
 def main() -> None:
-    for path in (REPORT, PRINTED, SLIDES, SPEECH):
-        check(path)
-    script("report.py", REPORT)
-    script("deck/slides.py", SLIDES)
-    seal(SLIDES)
-    if not has_office():
-        seal(REPORT)
-        print("Máy này không có Word và PowerPoint nên chưa có mục lục, bao-cao.pdf và loi-noi.docx.")
-        return
-    office("pdf", REPORT, PRINTED)
+    check(REPORT)
+    check(PRINTED)
+    run(sys.executable, "-X", "utf8", DOCS / "report.py", REPORT)
+    if has_word():
+        run("powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", DOCS / "word.ps1", REPORT, PRINTED)
+    elif program := shutil.which("soffice"):
+        libreoffice(program)
+    else:
+        print("Máy này không có Word lẫn LibreOffice nên chưa có mục lục và bao-cao.pdf.")
     seal(REPORT)
-    with tempfile.TemporaryDirectory() as pictures:
-        office("slides", SLIDES, pictures)
-        script("deck/speech.py", pictures, SPEECH)
-    seal(SPEECH)
 
 
 if __name__ == "__main__":

@@ -21,7 +21,7 @@ from visearch.core.textproc import strip_diacritics, tokenize
 from visearch.service.store import Store
 
 QUERY = '("toán học" OR "vật lý") AND nobel AND NOT "hóa học"'
-SHOWN = 7  # số bài đầu danh sách ghi lại để đưa lên slide
+SHOWN = 7  # số bài đầu danh sách được ghi lại
 # Vài bài để lập bảng chân trị: mỗi bài được nhận hoặc bị loại vì một lý do khác nhau.
 EXAMPLES = ("John Forbes Nash Jr.", "Huy chương Fields", "Marie Curie", "Leonhard Euler", "Đại học Harvard")
 

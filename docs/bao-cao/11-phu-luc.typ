@@ -1,6 +1,8 @@
-= Khai báo sử dụng công cụ AI <phu-luc-ai>
+= Khai báo sử dụng công cụ trí tuệ nhân tạo <phu-luc-ai>
 
-#text(fill: rgb("#b00020"))[\[Nhóm điền\]]
+#if nhom.khai_bao == "" {
+  can-dien[Nhóm tự khai theo quy định 1.8 của học phần: dùng công cụ nào, vào việc gì, và đã tự kiểm tra những phần nào.]
+} else { nhom.khai_bao }
 
 = Dữ liệu và phần mềm của bên thứ ba <phu-luc-du-lieu>
 
@@ -15,8 +17,7 @@
   [Be Vietnam Pro], [Phông chữ của giao diện], [SIL OFL 1.1],
   [Lucene, Pyserini, pyroaring], [Đối chứng khi đo, không có trong sản phẩm], [Apache 2.0, MIT],
   [pytest, Hypothesis, mypy, Ruff, Matplotlib], [Kiểm thử, kiểm mã, vẽ hình], [MIT, MPL 2.0, PSF],
-  [pandoc, python-pptx, XlsxWriter, Pillow], [Dựng báo cáo, slide và tệp lời nói; chỉ dùng khi soạn hồ sơ], [GPL 2.0, MIT, BSD, MIT-CMU],
-  [Lucide], [Biểu tượng trong slide], [ISC, MIT],
+  [pandoc, Pillow], [Dựng báo cáo], [GPL 2.0, MIT-CMU],
 )
 
 Các tài liệu trong `visearch/samples/` được soạn riêng cho dự án, nội dung hư cấu, không chép từ nguồn nào.
@@ -34,7 +35,7 @@ python experiments/run_all.py --only lucene known_item --lucene-python … --luc
 python experiments/run_case.py "sách AND NOT báo"    # đối chứng một câu hỏi bất kỳ trên cả kho
 python lean/check.py                                 # dựng lại chứng minh Lean
 python lean/compare.py                               # so mô hình Lean với mã Python
-python docs/build.py                                 # dựng lại báo cáo, slide, tệp lời nói
+python docs/build.py                                 # dựng lại báo cáo
 ```
 
 Cách dựng môi trường và chỉ mục Lucene nằm ở đầu tệp `experiments/lucene_baseline.py`. Các con số đếm được (độ đúng, dung lượng, số tài liệu phải chấm, chất lượng) phải trùng với báo cáo; thời gian phụ thuộc máy.
@@ -43,7 +44,7 @@ Cách dựng môi trường và chỉ mục Lucene nằm ở đầu tệp `exper
 
 #bang(
   columns: (auto, auto, 1fr, auto, auto), align: (left, left, left, left, left),
-  dau: ([Thành viên], [Mã sinh viên], [Phần việc], [Đóng góp], [Ký tên]),
+  dau: ([Thành viên], [Mã sinh viên], [Phần việc được giao], [Đóng góp], [Ký tên]),
   ..nhom.thanh_vien.map(nguoi => (
     nguoi.ten, nguoi.ma_sinh_vien, if nguoi.phan_viec == "" { can-dien[nhóm điền] } else { nguoi.phan_viec },
     if nguoi.dong_gop == "" { can-dien[nhóm điền] } else { nguoi.dong_gop }, [],

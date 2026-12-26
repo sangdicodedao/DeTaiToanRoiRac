@@ -2,9 +2,6 @@
 *.bat text eol=crlf
 *.pdf binary
 *.docx binary
-*.pptx binary
-*.glb binary
-*.jpg binary
 *.woff2 binary
 *.png binary
 visearch/samples/* -text
