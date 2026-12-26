@@ -34,6 +34,7 @@ STEPS: dict[str, tuple[Sequence[str], str]] = {
     "title_bonus": (["title_bonus.py"], "E10: điểm cộng của tên bài"),
     "suggest": (["run_suggest.py"], "E12: câu gợi ý chính tả"),
     "features": (["run_features.py"], "E13: mỗi tính năng giúp được bao nhiêu"),
+    "wildcard": (["run_wildcard.py"], "E15: mẫu có dấu * bằng chỉ mục FM"),
     "mutation": (["mutation.py", "--out", "experiments/results/mutation.json"], "R3: kiểm thử đột biến"),
     "lucene": (["run_lucene.py"], "E8: tốc độ và dung lượng so với Lucene"),
     "known_item": (["quality.py", "known-item"], "E11: tìm lại bài đã biết, so với Lucene"),
