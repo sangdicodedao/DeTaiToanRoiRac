@@ -27,6 +27,7 @@ from time import perf_counter
 from typing import Any, NamedTuple, Protocol
 
 import numpy as np
+from numba import njit
 
 from visearch.core.bitset import BitSet
 from visearch.core.elias_fano import EliasFanoLists
@@ -201,11 +202,35 @@ def widest(places: np.ndarray) -> int:
 # ---- từ điển và danh sách nén ----------------------------------------------------------------------------------------
 
 
+def low_width(n: np.ndarray, u: np.ndarray | int) -> np.ndarray:
+    """``ef_low_width`` cho cả mảng: bề rộng phần thấp của các danh sách có n > 0 phần tử nhỏ hơn u."""
+    return np.maximum(np.frexp(u / n)[1].astype(np.int64) - 1, 0)
+
+
 def list_bits(n: np.ndarray, u: np.ndarray | int) -> np.ndarray:
-    """``ef_bits`` cho cả mảng: số bit của các danh sách có n > 0 phần tử nhỏ hơn u."""
-    width = np.maximum(np.frexp(u / n)[1].astype(np.int64) - 1, 0)
+    """``ef_bits`` cho cả mảng: số bit của các danh sách ấy."""
+    width = low_width(n, u)
     bits: np.ndarray = n * width + n + (u - 1 >> width)
     return bits
+
+
+@njit(cache=True)
+def prefix_sizes(words, offsets, df, cf, span, doc_len, tids, last):
+    """Với mỗi từ, xét các bài chứa nó cho tới bài ``last`` (tính từ base), ít nhất là bài đầu tiên: số lần từ xuất hiện
+    trong các bài ấy và tổng số âm tiết của chúng.
+    """
+    counts = np.zeros(tids.size, dtype=np.int64)
+    lengths = np.zeros(tids.size, dtype=np.int64)
+    for k in range(tids.size):
+        t = tids[k]
+        docs = decode_docs(words, offsets[t], np.int64(df[t]), span, 0)
+        tfs = decode_tfs(words, offsets[t], np.int64(df[t]), cf[t], span)
+        for i in range(docs.size):
+            if i > 0 and docs[i] > last:
+                break
+            counts[k] += tfs[i]
+            lengths[k] += doc_len[docs[i]]
+    return counts, lengths
 
 
 class _Table[T](dict[str, T]):
@@ -329,16 +354,16 @@ class RemoteSegment(Segment):
         self.offsets = self.lexicon.offsets
         self.words = np.empty(header["n_words"], np.uint64)
         self._here = np.zeros(self.words.size // PAGE + 1, dtype=bool)  # các trang đã tải
-        self._listed = bytearray(self.lexicon.size)  # 1: đã có dãy tài liệu và dãy tần suất của từ này
-        self._reached: dict[int, int] = {}  # đã có dãy vị trí của từ này tới hết tài liệu nào
+        self._listed = np.zeros(self.lexicon.size, dtype=bool)  # đã có dãy tài liệu và dãy tần suất của từ này
+        self._reached = np.zeros(self.lexicon.size, np.int32)  # đã có dãy vị trí của từ này tới hết tài liệu nào
         self._peaks = {}
 
     def words_for(self, tids: Iterable[int]) -> np.ndarray:
-        absent = [tid for tid in tids if not self._listed[tid]]
-        if absent:
-            self._load(*self._lists(np.array(absent, np.int64)))
-            for tid in absent:
-                self._listed[tid] = True
+        asked = np.fromiter(tids, np.int64)
+        absent = asked[~self._listed[asked]]
+        if absent.size:
+            self._load(*self._lists(absent))
+            self._listed[absent] = True
         return self.words
 
     def _lists(self, tids: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -414,22 +439,19 @@ class RemoteSegment(Segment):
         Phần đầu dãy gồm k số đầu tiên: k phần thấp, và phần cao tới bit 1 thứ k. Bit ấy không nằm xa hơn k cộng với
         phần cao của tổng độ dài các bài đã qua.
         """
-        words, last = self.words_for(tids), int(wanted[-1])
-        short = [tid for tid in tids if self._reached.get(tid, 0) < last]
-        ranges = []
-        for tid, low in zip(short, self._lists(np.array(short, np.int64))[1].tolist(), strict=True):
-            start, df, cf = int(self.offsets[tid]), int(self.df[tid]), int(self.cf[tid])
-            docs = decode_docs(words, start, df, self.span, 0)
-            # Hạt nhân luôn tìm bit 1 đầu tiên của phần cao, dù mọi bài của từ này đều nằm sau ``wanted``.
-            passed = max(int(np.searchsorted(docs, last - self.base, side="right")), 1)
-            k = int(decode_tfs(words, start, df, cf, self.span)[:passed].sum(dtype=np.int64))
-            width = int(self.pos_total[tid] // cf).bit_length() - 1
-            high = low + cf * width
-            reach = int(self.doc_len[docs[:passed]].sum(dtype=np.int64))
-            ranges += [(low, low + k * width), (high, high + k + (reach >> width) + 1)]
-        if ranges:
-            self._load(*np.array(ranges, np.int64).T)
-        self._reached.update(dict.fromkeys(short, last))
+        words, last, asked = self.words_for(tids), int(wanted[-1]), np.array(tids, np.int64)
+        short = asked[self._reached[asked] < last]
+        if not short.size:
+            return
+        # Kể cả bài đầu tiên của mỗi từ dù nó nằm sau ``wanted``: hạt nhân luôn tìm bit 1 đầu tiên của phần cao.
+        k, reach = prefix_sizes(
+            words, self.offsets, self.df, self.cf, self.span, self.doc_len, short, last - self.base
+        )  # fmt: skip
+        low, cf = self._lists(short)[1], self.cf[short]
+        width = low_width(cf, self.pos_total[short])
+        high = low + cf * width
+        self._load(np.concatenate([low, high]), np.concatenate([low + k * width, high + k + (reach >> width) + 1]))
+        self._reached[short] = last
 
 
 def opened_index(data: bytes) -> FMIndex:

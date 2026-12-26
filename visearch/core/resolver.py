@@ -261,7 +261,8 @@ class Resolver:
 
     def _phrase_tids(self, segment: Segment, phrase: Phrase) -> list[list[int]]:
         """Số hiệu trong đoạn của các biến thể tại từng vị trí của cụm từ."""
-        return [[segment.vocab[v.text] for v in g if v.text in segment.vocab] for g in self.groups(phrase)]
+        held = segment.vocab.get
+        return [[tid for v in group if (tid := held(v.text)) is not None] for group in self.groups(phrase)]
 
     def _holding_all(self, segment: Segment, tids: list[list[int]]) -> np.ndarray:
         """Tài liệu còn sống có đủ mọi âm tiết của cụm từ, chưa xét chúng có đứng liền nhau hay không."""

@@ -1,4 +1,4 @@
-"""Dịch các hàm ``@njit`` của lõi sang WebAssembly, để bản trực tuyến tính nhanh gần bằng bản cài trên máy.
+"""Dịch các hàm ``@njit`` của lõi và của ``remote.py`` sang WebAssembly, để bản trực tuyến tính nhanh gần bằng bản cài.
 
     python pages/kernels.py dist/kernels.wasm
 
@@ -33,6 +33,8 @@ os.environ["NUMBA_CACHE_DIR"] = _cache.name
 sys.path[:0] = [str(Path(__file__).resolve().parents[1])]
 
 import llvmlite.binding as llvm  # noqa: E402
+import numpy as np  # noqa: E402
+import remote  # noqa: E402
 from numba import types  # noqa: E402
 from numba.core.errors import NumbaWarning  # noqa: E402
 from numba.core.registry import CPUDispatcher  # noqa: E402
@@ -100,7 +102,7 @@ def spell(kind: Any) -> str:
 
 
 def compiled(modules: list[str]) -> Iterator[tuple[str, Any]]:
-    """Mọi hàm mà ``compile_kernels`` đã gọi, theo từng kiểu đối số, kèm tên hàm bọc của nó."""
+    """Mọi hàm đã được gọi, theo từng kiểu đối số, kèm tên hàm bọc của nó."""
     for name in modules:
         for attribute, function in vars(import_module(name)).items():
             if isinstance(function, CPUDispatcher) and function.py_func.__module__ == name:
@@ -259,8 +261,10 @@ def link(data: bytes, wanted: set[str]) -> bytes:
 def main(target: Path) -> None:
     warnings.simplefilter("ignore", NumbaWarning)  # Numba nhắc rằng nó không cất được bản dịch, vốn chỉ dùng một lần
     compile_kernels()
+    one, short = np.zeros(1, np.int64), np.zeros(1, np.int32)
+    remote.prefix_sizes(np.zeros(1, np.uint64), one, short, one, 1, short, one[:0], 0)
     modules = [f"visearch.core.{module.name}" for module in iter_modules(visearch.core.__path__)]
-    functions = dict(compiled(modules))
+    functions = dict(compiled([*modules, remote.__name__]))
     code = link(translate(functions), set(functions))
     target.write_bytes(code)
     print(f"Đã dịch {len(functions)} hàm sang WebAssembly, {len(code) / 1e3:.0f} KB.")
