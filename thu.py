@@ -13,6 +13,8 @@ ROUTES = {
     "tim": "#/tim?q=toan%20roi%20rac",
     "boole": "#/tim?q=(%22chi%E1%BA%BFn%20tranh%22%20OR%20qu%C3%A2n)%20AND%20NOT%20m%E1%BB%B9",
     "quan-tri": "#/quan-tri",
+    "tai-lieu": "#/tai-lieu",
+    "danh-gia": "#/danh-gia/2",
 }
 name, driver, wanted = sys.argv[1], sys.argv[2], json.loads(sys.argv[3])
 
@@ -41,7 +43,10 @@ try:
     about = " ".join(str(got[key]) for key in got if "ersion" in key or "ame" in key)
     call("POST", here + "/timeouts", {"script": 600000, "pageLoad": 120000})
     call("POST", here + "/url", {"url": SITE})
-    note(about + "\n" + call("POST", here + "/execute/async", {"script": Path("viec.js").read_text("utf-8"), "args": []}))
+    script = Path("viec.js").read_text("utf-8")
+    note(about + "\n" + call("POST", here + "/execute/async", {"script": script, "args": ["đầu"]}))
+    call("POST", here + "/refresh", {})
+    note(call("POST", here + "/execute/async", {"script": script, "args": ["sau khi tải lại"]}))
     for file, route in ROUTES.items():
         call("POST", here + "/execute/sync", {"script": f"location.hash = {json.dumps(route)}", "args": []})
         time.sleep(4)
