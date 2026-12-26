@@ -102,15 +102,22 @@ export async function whatTheUserAddsIsKept(open) {
   assert.equal(await page.text(".hit"), null);
 }
 
-/** Một lượt tải bị máy chủ giữ lại thì người dùng không phải chờ theo nó. Bài này nằm trong tệp STUCK của test_pages.py. */
+/** Một lượt tải bị máy chủ giữ lại thì người dùng không phải chờ theo nó. Hai bài này nằm trong hai tệp bị giữ của
+ * test_pages.py: một tệp không có trả lời, một tệp chỉ có tiêu đề. */
 export async function aStuckDownloadIsOvertaken(open) {
   const page = await open("#/tim");
   await page.until(() => document.querySelector(".strip").innerText === "");
-  const began = performance.now();
-  await page.visit("#/tai-lieu/50001");
-  await page.until(() => document.querySelector("article"));
-  const seconds = (performance.now() - began) / 1000;
-  assert.ok(seconds < 5, `bài hiện ra sau ${seconds.toFixed(1)} giây`);
+  let shown = null;
+  for (const id of [50001, 51001]) {
+    const began = performance.now();
+    await page.visit(`#/tai-lieu/${id}`);
+    shown = await page.until((before) => {
+      const now = document.querySelector("article")?.innerText;
+      return now !== before && now;
+    }, shown);
+    const seconds = (performance.now() - began) / 1000;
+    assert.ok(seconds < 5, `bài ${id} hiện ra sau ${seconds.toFixed(1)} giây`);
+  }
 }
 
 /** Mất mạng giữa chừng thì nói rõ; có mạng lại thì tìm tiếp được mà không phải tải lại trang. */
