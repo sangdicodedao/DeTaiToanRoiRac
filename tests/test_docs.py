@@ -1,9 +1,12 @@
-"""Tài liệu phải khớp với mã: đoạn mã trích trong docs/giai-thich-ma.md có thật trong mã nguồn, và
-ví dụ tính tay của báo cáo (chương 3) cho đúng những số mà chương trình tính ra."""
+"""Tài liệu phải khớp với mã: đoạn mã trích trong docs/giai-thich-ma.md có thật trong mã nguồn, ví dụ tính
+tay của báo cáo (chương 3) cho đúng những số mà chương trình tính ra, và báo cáo tự đổi lời khi đã có nhãn."""
 
 from __future__ import annotations
 
+import importlib
+import json
 import re
+import shutil
 from pathlib import Path
 
 import numpy as np
@@ -144,3 +147,29 @@ def test_worked_example_patterns() -> None:
     for letter, code in zip("$abln", index.letters.tolist(), strict=True):
         held = [row for row, i in enumerate(rows) if i and order.get(text[i - 1], text[i - 1]) == chr(code)]
         assert f"A({letter}) = {', '.join(map(str, held))}" in GUIDE
+
+
+@pytest.mark.parametrize("labelled", [False, True])
+def test_the_report_follows_the_labels(labelled: bool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Chưa có nhãn của hai người (N4) thì báo cáo nói rõ là chưa; có rồi thì không còn chỗ nào nói ngược lại."""
+    shutil.copytree(ROOT / "docs" / "bao-cao", tmp_path / "docs" / "bao-cao")
+    shutil.copy(ROOT / "docs" / "nhom.toml", tmp_path / "docs")
+    results = shutil.copytree(ROOT / "experiments" / "results", tmp_path / "experiments" / "results")
+    quality = {
+        "n_topics": 57,
+        "systems": [{"system": "Lucene BM25", "precision": 0.5, "map": 0.4, "ndcg": 0.6, "judged_ratio": 1.0}],
+        "agreement": [{"a": "An", "b": "Bình", "count": 1178, "kappa": 0.613}],
+        "ndcg_minus_lucene": {"mean": 0.0123, "low": -0.0045, "high": 0.0291},
+    }
+    (results / "quality.json").unlink(missing_ok=True)
+    if labelled:
+        (results / "quality.json").write_text(json.dumps(quality), encoding="utf-8")
+
+    monkeypatch.syspath_prepend(ROOT / "docs")
+    report = importlib.import_module("report")
+    monkeypatch.setattr(report, "ROOT", tmp_path)
+    monkeypatch.setattr(report, "SOURCE", tmp_path / "docs" / "bao-cao")
+    words = " ".join(node["c"] for node in report.nodes(report.read_source(), "Str"))
+    assert bool(re.findall(r"chưa gán|Chưa xong:|còn thiếu là nhãn", words)) is not labelled
+    for said in ("kappa bằng 0,61", "với kappa 0,61", "57 truy vấn có nhãn của hai người, kappa 0,61"):
+        assert (said in words) is labelled

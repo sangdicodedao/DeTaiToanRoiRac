@@ -37,7 +37,7 @@ Chứng minh nói về thuật toán, còn thứ chạy trên máy là mã ngu�
 
 #let tong-db = db.values().map(h => h.mutants).sum()
 #let bat-db = db.values().map(h => h.killed).sum()
-*Kiểm thử đột biến.* Độ phủ cho biết dòng nào đã chạy, không cho biết kết quả của nó có được kiểm hay không. `mutation.py` cố ý làm sai từng chỗ nhỏ trong #db.len() mô-đun của lõi (đổi `<` thành `<=`, cộng 1 vào hằng số, bỏ một lệnh) rồi chạy lại kiểm thử: #so(bat-db) trên #so(tong-db) đột biến bị phát hiện, tức #phan-tram(bat-db / tong-db). Các đột biến còn sống đã được đọc từng cái; chúng chỉ làm chương trình tốn thêm việc hoặc không đổi gì.
+*Kiểm thử đột biến.* Độ phủ cho biết dòng nào đã chạy, không cho biết kết quả của nó có được kiểm hay không. `mutation.py` cố ý làm sai từng chỗ nhỏ trong #db.len() mô-đun của lõi (đổi `<` thành `<=`, cộng 1 vào hằng số, bỏ một lệnh) rồi chạy lại kiểm thử: #so(bat-db) trên #so(tong-db) đột biến bị phát hiện, tức #phan-tram(bat-db / tong-db). Các đột biến còn sống đã được đọc từng cái: chúng chỉ làm tốn thêm việc hoặc không đổi gì.
 
 *Những lớp còn lại.* Toàn bộ kiểm thử còn được chạy ở chế độ kiểm biên của Numba, vì mã máy đọc quá cuối mảng thường không báo lỗi. Giao diện được thử bằng 40 luồng thao tác trong trình duyệt thật. Bản trực tuyến được gửi cùng một dãy yêu cầu với bản cài trên máy và phải trả lời giống hệt. GitHub Actions chạy tất cả, kèm kiểm kiểu, chứng minh Lean và Docker, trên Ubuntu và Windows ở mỗi lần cập nhật mã.
 
@@ -86,13 +86,13 @@ Chứng minh nói về thuật toán, còn thứ chạy trên máy là mã ngu�
 *E1. Trộn hay nhảy.* Khi $B$ dài hơn $A$ nhiều lần, thời gian trộn chững lại vì luôn phải đọc hết $B$, còn thời gian nhảy tiếp tục giảm (@hinh-e1), đúng như Định lý 1.1 và 1.4. Trên các cặp từ thật, nhảy chậm hơn trộn khi hai danh sách dài gần nhau, ngang nhau khi lệch 8 lần, và nhanh gấp #so(lech(16).median, le: 1) lần khi lệch 16 lần. Chương trình chuyển sang nhảy từ tỷ lệ 16: ở tỷ lệ 8, một phần tư số cặp còn bị thiệt.
 
 #let xau-bit = ds.compression.all.lists * cn.build.steps.last().documents / 8
-#hinh("mat-do", [E2. Giao hai tập ngẫu nhiên cùng mật độ trong tập nền 100.000 phần tử.]) <hinh-e2>
-
 *E2. Danh sách hay xâu bit.* Thời gian của xâu bit không phụ thuộc mật độ (Mệnh đề 2.1), còn thời gian của danh sách tỷ lệ với số phần tử (@hinh-e2). Nếu đã có sẵn hai xâu bit thì phép giao trên chúng thắng từ mật độ khoảng $1\/512$, phép hợp và phép hiệu từ khoảng $1\/256$. Nhưng chỉ mục không thể giữ sẵn: mỗi xâu dài $N$ bit, nên #so(ds.compression.all.lists) từ cần #so(xau-bit / 1e9, le: 1) GB, gấp #so(xau-bit / lu.bytes.ViSearch, le: 0) lần cả chỉ mục nén. Vì vậy xâu bit chỉ dùng cho tập tài liệu còn sống, phép bù, và phép hợp từ ba danh sách trở lên.
+
+#hinh("mat-do", [E2. Giao hai tập ngẫu nhiên cùng mật độ trong tập nền 100.000 phần tử.]) <hinh-e2>
 
 #let b = ds.compression.all.bits_per_posting
 #let dong-nen(ten, h) = (ten, so(h.lists), ..("elias_fano", "vbyte", "roaring", "entropy").map(k => so(h.bits_per_posting.at(k), le: 2)))
-*E3. Nén.* Elias–Fano gọn nhất ở mọi độ dài (@bang-e3). Trên cả chỉ mục, nó chỉ vượt cận dưới $log_2 binom(u, n)\/n$ một khoảng #so(b.elias_fano - b.entropy) bit, trong khi Mệnh đề 4.4 bảo đảm không quá 3. VByte không thể xuống dưới 8 bit. Roaring @roaring thua ở danh sách ngắn vì phần đầu cố định, mà #phan-tram(ds.compression.groups.first().lists / ds.compression.all.lists, le: 0) số từ chỉ có trong một tài liệu.
+*E3. Nén.* Elias–Fano gọn nhất ở mọi độ dài (@bang-e3). Trên cả chỉ mục, nó chỉ vượt cận dưới $log_2 binom(u, n)\/n$ một khoảng #so(b.elias_fano - b.entropy) bit, trong khi Mệnh đề 4.4 bảo đảm không quá 3. VByte luôn tốn ít nhất 8 bit. Roaring @roaring thua ở danh sách ngắn vì phần đầu cố định; #phan-tram(ds.compression.groups.first().lists / ds.compression.all.lists, le: 0) số từ chỉ có ở một tài liệu.
 
 #figure(
   caption: [E3. Số bit cho mỗi phần tử của danh sách tài liệu, trên toàn bộ chỉ mục.],
@@ -156,7 +156,7 @@ Chứng minh nói về thuật toán, còn thứ chạy trên máy là mã ngu�
 ) <bang-e6>
 
 #let cham = tre.optimizer.at("mọi truy vấn")
-*E5. Bộ tối ưu Boole.* Cùng 1.000 truy vấn được tính theo hai cách: đi thẳng theo cây người dùng viết, và theo kế hoạch đã tối ưu. Với truy vấn có NOT, kế hoạch tối ưu nhanh gấp #so(tre.optimizer.at("có NOT").speedup.median, le: 1) lần (trung vị) và #so(tre.optimizer.at("có NOT").speedup.p95, le: 1) lần (p95). Ở #phan-tram(cham.slower_share) truy vấn, kế hoạch chậm hơn trên 10%, nhưng nhiều nhất chỉ mất thêm #so(cham.slower_loss_ms.max, le: 1) ms.
+*E5. Bộ tối ưu Boole.* Cùng 1.000 truy vấn được tính theo hai cách: đi thẳng theo cây người dùng viết, và theo kế hoạch đã tối ưu. Với truy vấn có NOT, kế hoạch tối ưu nhanh gấp #so(tre.optimizer.at("có NOT").speedup.median, le: 1) lần (trung vị) và #so(tre.optimizer.at("có NOT").speedup.p95, le: 1) lần (p95). Ở #phan-tram(cham.slower_share) truy vấn, kế hoạch chậm hơn trên 10%, nhưng mất thêm không quá #so(cham.slower_loss_ms.max, le: 1) ms.
 
 *E6. Thời gian trả lời.* Cả hai chỉ tiêu N3 đều đạt (@bang-e6\; @hinh-e6, trái). Truy vấn Boole chậm hơn xếp hạng vì phải tính trọn tập kết quả rồi chấm điểm mọi tài liệu trong đó, còn WAND bỏ qua phần lớn tài liệu. Gõ không dấu chậm hơn gõ đủ dấu vì phải gộp danh sách của mọi dạng có dấu. Tìm chịu lỗi với $delta = 2$ chậm nhất vì mỗi từ ngắn có hàng nghìn biến thể. Bước nhận ra tên bài trùng khít được thêm sau lần đo này; so hai bản mã trên máy Linux, nó tốn thêm khoảng 0,06 ms mỗi truy vấn.
 
@@ -168,7 +168,7 @@ Chứng minh nói về thuật toán, còn thứ chạy trên máy là mã ngu�
 
 *Tìm $k$ kết quả tốt nhất* được giải chính xác (Định lý 5.2). Phép đối chứng N2 xác nhận sai lệch so với nghiệm tối ưu bằng 0 ở mọi truy vấn, với cả hai công thức điểm.
 
-*Chọn thứ tự giao* thì khó về mặt lý thuyết (Mệnh đề 3.4), nên chương trình dùng quy tắc tham lam: danh sách ngắn trước. E14 đo khoảng cách tới tối ưu trên #so(thu-tu.queries) truy vấn, mỗi truy vấn là phép AND của 3 đến #thu-tu.longest từ thật sự đi cùng nhau: mọi kết quả trung gian được giao thật để biết cỡ, rồi quy hoạch động trên các tập con cho chi phí nhỏ nhất trong mọi thứ tự. Phép đo đếm số bước nên không phụ thuộc máy.
+*Chọn thứ tự giao* thì khó về mặt lý thuyết (Mệnh đề 3.4), nên chương trình dùng quy tắc tham lam: danh sách ngắn trước. E14 đo khoảng cách tới tối ưu trên #so(thu-tu.queries) truy vấn AND của 3 đến #thu-tu.longest từ thật sự đi cùng nhau: mọi kết quả trung gian được giao thật để biết cỡ, rồi quy hoạch động trên các tập con cho chi phí nhỏ nhất trong mọi thứ tự. Phép đo đếm số bước nên không phụ thuộc máy.
 
 #let hang-e14(mo-hinh, ten, nhan) = {
   let h = thu-tu.ratio_to_best.at(mo-hinh).at(ten)
@@ -191,7 +191,7 @@ Với chi phí trộn, thứ tự tham lam chỉ tốn hơn tối ưu #phan-tram
 == Tối ưu hiệu năng và đối sánh với Lucene (R8)
 
 #figure(
-  caption: [E7. Các vòng tối ưu của tìm top-10, đo trên cùng 1.000 truy vấn (riêng Python thuần: 5 truy vấn). Cột cuối là trung bình.],
+  caption: [E7. Các vòng tối ưu tìm top-10 trên 1.000 truy vấn (Python thuần: 5). Cột cuối: trung bình.],
   bang(
     columns: (1fr, auto, auto, auto, auto), align: (left, right, right, right, right),
     dau: ([Bản], [Trung vị (ms)], [Trung bình (ms)], [p95 (ms)], [Tài liệu phải chấm]),
@@ -235,7 +235,7 @@ Với chi phí trộn, thứ tự tham lam chỉ tốn hơn tối ưu #phan-tram
 #let he = ("ViSearch BM25", "Lucene BM25", "ViSearch BM25, câu hỏi gõ không dấu", "ViSearch TF-IDF")
 #let bo = ("XQuAD", "MKQA").map(ten => hoi.sets.at(ten))
 #figure(
-  caption: [E16. Chất lượng trên câu hỏi do người viết. Ba cột đầu: XQuAD, #so(bo.first().questions) câu; ba cột sau: MKQA, #so(bo.last().questions) câu. "Đầu" và "Top 10" là tỷ lệ câu có kết quả đầu tiên đúng, có kết quả đúng trong mười kết quả đầu.],
+  caption: [E16. Chất lượng trên câu hỏi do người viết. Ba cột đầu: XQuAD, #so(bo.first().questions) câu; ba cột sau: MKQA, #so(bo.last().questions) câu. "Đầu", "Top 10": tỷ lệ câu có kết quả đúng ở vị trí đầu, trong mười vị trí đầu.],
   bang(
     columns: (1fr, ..(auto,) * 6), align: (left, ..(right,) * 6),
     dau: ([Hệ thống], ..([Đầu], [Top 10], [nDCG\@10]) * 2),
@@ -272,7 +272,7 @@ Với chi phí trộn, thứ tự tham lam chỉ tốn hơn tối ưu #phan-tram
   ),
 ) <bang-e13>
 
-*E13. Mỗi tính năng giúp được bao nhiêu.* Người gõ không dấu chỉ thiệt chút ít: #phan-tram(khong-dau.on.found10) so với #phan-tram(thua.off.found10) khi gõ đủ dấu (@bang-e13). BM25 hơn hẳn TF-IDF, vì TF-IDF không xét độ dài nên thiên về bài dài; do đó BM25 là mặc định. Chịu lỗi giúp truy vấn gõ sai nhưng làm truy vấn gõ đúng kém đi, vì những từ gần giống chen vào, nên nó được tắt sẵn. Câu gợi ý giúp ngang mức đó mà hầu như không gây hại, nên luôn bật.
+*E13. Mỗi tính năng giúp được bao nhiêu.* Người gõ không dấu chỉ thiệt chút ít: #phan-tram(khong-dau.on.found10) so với #phan-tram(thua.off.found10) khi gõ đủ dấu (@bang-e13). BM25 hơn hẳn TF-IDF, vì TF-IDF không xét độ dài nên thiên về bài dài; do đó BM25 là mặc định. Chịu lỗi giúp truy vấn gõ sai nhưng làm truy vấn gõ đúng kém đi, vì những từ gần giống chen vào, nên được tắt sẵn. Câu gợi ý giúp ngang thế mà hầu như không gây hại, nên luôn bật.
 
 *N4. Nhãn của người.* #so(gan.topics) truy vấn, mỗi truy vấn kèm một câu mô tả điều cần tìm, được chuẩn bị cho hai người gán độc lập theo ba mức 0, 1, 2. Danh sách cần gán được lập theo cách gộp (_pooling_) @manning: lấy mười kết quả đầu của ba cấu hình ViSearch và của Lucene, trung bình #so(gan.docs_per_topic.mean, le: 1) tài liệu mỗi truy vấn, tức #so(gan.judgments_per_person) nhãn mỗi người. Mức đồng thuận đo bằng hệ số kappa @cohen. E16 không thay được phần này, vì đề tài đòi nhãn do hai người gán độc lập.
 #if co-nhan [

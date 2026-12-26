@@ -550,8 +550,10 @@ def table_widths(table: Table, shape: TableShape) -> list[float]:
 
 
 def may_break(rows: Sequence[Any], k: int) -> bool:
-    """Có được sang trang sau hàng ``k`` không: mỗi bên phải còn ít nhất ba hàng, và không cắt giữa một nhóm hàng."""
-    return k >= 3 and len(rows) - 1 - k >= 3 and bool(rows[k + 1].cells[0].text.strip())
+    """Có được sang trang sau hàng ``k`` không: chỉ bảng dài mới được cắt, mỗi bên phải còn ít nhất ba hàng, và không
+    cắt giữa một nhóm hàng.
+    """
+    return len(rows) > 10 and 3 <= k <= len(rows) - 4 and bool(rows[k + 1].cells[0].text.strip())
 
 
 def format_tables(doc: Doc, shapes: list[TableShape]) -> None:

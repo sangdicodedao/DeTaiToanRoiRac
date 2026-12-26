@@ -5,7 +5,10 @@
 
 Đề tài đặt câu hỏi: biểu diễn hàng trăm nghìn tập hợp thế nào cho gọn, tính biểu thức trên chúng thế nào cho nhanh, và làm sao biết cách nhanh vẫn đúng. ViSearch trả lời bằng một chỉ mục ngược nén Elias–Fano, một bộ tối ưu truy vấn dựa trên luật De Morgan, phép tìm $k$ kết quả tốt nhất có cắt tỉa, cây BK trên một metric dành cho dấu tiếng Việt, và chỉ mục FM để tìm theo mẫu. Mỗi thành phần có định lý về tính đúng, có phân tích độ phức tạp, và có kiểm thử nối định lý với mã nguồn; mọi bài toán trừ T2 còn được Lean 4 kiểm lại.
 
-Trên 100.000 văn bản, truy vấn Boole có trung vị #so(tre.library.at("Boole, 10 kết quả đầu").median, le: 1) ms, tìm mười kết quả tốt nhất #so(tre.library.at("xếp hạng BM25").median, le: 1) ms, chỉ mục nhỏ hơn của Lucene, và mọi câu trả lời được đối chứng đều trùng với vét cạn. Trên #so(hoi.XQuAD.questions + hoi.MKQA.questions) câu hỏi do người viết, thứ hạng không kém Lucene, và trùng hệt Lucene khi làm tròn độ dài như nó. Sản phẩm cài bằng một lệnh hoặc dùng ngay trên web. Việc còn thiếu là nhãn đánh giá của hai người: công cụ và danh sách đã sẵn sàng, nhưng chừng nào chưa gán xong thì chưa thể kết luận về nDCG\@10 so với Lucene trên nhu cầu tìm thật.
+Trên 100.000 văn bản, truy vấn Boole có trung vị #so(tre.library.at("Boole, 10 kết quả đầu").median, le: 1) ms, tìm mười kết quả tốt nhất #so(tre.library.at("xếp hạng BM25").median, le: 1) ms, chỉ mục nhỏ hơn của Lucene, và mọi câu trả lời được đối chứng đều trùng với vét cạn. Trên #so(hoi.XQuAD.questions + hoi.MKQA.questions) câu hỏi do người viết, thứ hạng không kém Lucene, và trùng hệt Lucene khi làm tròn độ dài như nó. Sản phẩm cài bằng một lệnh hoặc dùng ngay trên web. #if co-nhan [
+  #let cl = ket-qua("quality")
+  Trên #so(cl.n_topics) truy vấn có nhãn của hai người, với kappa #so(cl.agreement.first().kappa), nDCG\@10 của ViSearch trừ đi của Lucene là #so(cl.ndcg_minus_lucene.mean, le: 3), khoảng tin cậy 95% từ #so(cl.ndcg_minus_lucene.low, le: 3) tới #so(cl.ndcg_minus_lucene.high, le: 3).
+] else [Việc còn thiếu là nhãn đánh giá của hai người: công cụ và danh sách đã sẵn sàng, nhưng chừng nào chưa gán xong thì chưa thể kết luận về nDCG\@10 so với Lucene trên nhu cầu tìm thật.]
 
 Các hướng phát triển, theo thứ tự ích lợi dự kiến:
 

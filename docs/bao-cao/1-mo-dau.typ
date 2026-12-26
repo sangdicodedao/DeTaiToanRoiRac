@@ -22,9 +22,9 @@ Một phòng ban, một lớp học hay một thư viện nhỏ thường giữ 
 
 == Phạm vi và giới hạn
 
-Sản phẩm có đủ sáu chức năng F1–F6 và giải sáu bài toán T1–T6 của đề tài. Lõi, gồm chỉ mục, phép tập hợp, nén, xếp hạng và khoảng cách chuỗi, được cài từ đầu, không dùng thư viện tìm kiếm nào. Thư viện ngoài chỉ dùng để đọc tệp, làm máy chủ và giao diện, và làm đối chứng khi đo (Lucene, Roaring).
+Sản phẩm có đủ sáu chức năng F1–F6 và giải sáu bài toán T1–T6 của đề tài. Lõi, gồm chỉ mục, phép tập hợp, nén, xếp hạng và khoảng cách chuỗi, được cài từ đầu, không dùng thư viện tìm kiếm nào. Thư viện ngoài chỉ dùng để đọc tệp, làm máy chủ, giao diện, và đối chứng khi đo (Lucene, Roaring).
 
-Các giới hạn được chọn từ đầu: một kho trên một máy, do một người quản lý, nên không có đăng nhập và phân quyền; không nhận dạng chữ trong ảnh quét; tìm theo từ, không theo nghĩa. Trong hai phần mở rộng tùy chọn của đề tài, chỉ mục FM được làm trọn vẹn (@mau-fm); xếp hạng lai với vectơ được thử và đo, nhưng không đưa vào sản phẩm vì có lợi với kiểu câu hỏi này mà có hại với kiểu khác (E17).
+Các giới hạn được chọn từ đầu: một kho trên một máy, do một người quản lý, nên không có đăng nhập và phân quyền; không nhận dạng chữ trong ảnh quét; tìm theo từ, không theo nghĩa. Trong hai phần mở rộng tùy chọn của đề tài, chỉ mục FM được làm trọn vẹn (@mau-fm); xếp hạng lai với vectơ được thử và đo, nhưng không đưa vào sản phẩm vì lợi cho kiểu câu hỏi này mà hại cho kiểu khác (E17).
 
 == Đóng góp của nhóm
 

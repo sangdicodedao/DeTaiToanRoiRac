@@ -6,7 +6,7 @@ Chương này phát biểu bài toán bằng ngôn ngữ tập hợp. Mọi đ�
 
 Một chữ tiếng Việt có thể được mã hóa theo nhiều cách: "ế" là một ký tự, hoặc là "e" kèm hai dấu rời; "hoà" và "hòa" chỉ khác chỗ đặt dấu. Hai hàm đưa mọi cách viết về một dạng. Hàm $nu$ đưa văn bản về dạng dựng sẵn NFC của Unicode, bỏ ký tự không hiện ra và sửa chữ "ð" bị gõ thay cho "đ"; nó lũy đẳng, tức $nu(nu(x)) = nu(x)$. Hàm $kappa$ nhận một dãy chữ và số viết liền, trả về dạng chữ thường với dấu thanh đặt ở đúng một chỗ: "Hoà", "hòa", "HÒA" đều có ảnh là "hòa".
 
-Gọi $y_1, ..., y_m$ là các dãy chữ cái và chữ số liền nhau dài nhất trong $nu(x)$. _Phép tách từ_ cho dãy $"tok"(x) = (kappa(y_1), ..., kappa(y_m))$. Mỗi phần tử của dãy gọi là một _từ_; với tiếng Việt, đó là một âm tiết. Từ ghép như "đại học" được tìm bằng truy vấn cụm từ, nên không cần bộ tách từ ghép, vốn có sai số riêng.
+Gọi $y_1, ..., y_m$ là các dãy chữ cái và chữ số liền nhau dài nhất trong $nu(x)$. _Phép tách từ_ cho dãy $"tok"(x) = (kappa(y_1), ..., kappa(y_m))$. Mỗi phần tử của dãy gọi là một _từ_; với tiếng Việt, đó là một âm tiết. Từ ghép như "đại học" được tìm bằng truy vấn cụm từ, nên không cần bộ tách từ ghép, vốn có sai số.
 
 _Kho_ là tập hữu hạn $D subset NN$ gồm $N$ số hiệu tài liệu. Mỗi tài liệu $d$ gắn với dãy từ $d[0], d[1], ...$ gồm các từ của tên bài rồi tới các từ của nội dung; số từ của dãy, viết là $abs(d)$, gọi là độ dài của $d$. _Từ điển_ $T$ là tập mọi từ có mặt trong kho. Viết $t in d$ nếu $d[i] = t$ với một $i$ nào đó. Quan hệ "$t$ có trong $d$" là một tập con của $T times D$. Lưu nó theo $d$ thì được chính kho văn bản; lưu theo $t$ thì được _chỉ mục ngược_ @zobel-moffat, kèm vị trí và tần suất:
 $ I(t) = {d in D : t in d}, quad P(t, d) = {i : d[i] = t}, quad "tf"(t, d) = abs(P(t, d)), quad "df"(t) = abs(I(t)). $
@@ -30,7 +30,7 @@ $ "TF-IDF:" quad w(t, d) = "tf"(t, d) dot ln (N / "df"(t)), quad quad "BM25:" qu
 $ K_d = k_1 (1 - b + b dot abs(d) / A), quad quad "idf"(t) = ln (1 + (N - "df"(t) + "0,5") / ("df"(t) + "0,5")), $
 trong đó $A$ là độ dài trung bình của các tài liệu, $k_1 = "1,2"$ và $b = "0,75"$. Một nhóm biến thể được tính như một từ: mỗi lần xuất hiện của biến thể cách từ gốc $lambda$ được đếm là $4^(-lambda)$ lần. Nhờ vậy một từ hiếm do gõ nhầm mà khớp không được điểm cao một cách giả tạo.
 
-_Thứ tự kết quả._ Viết $d prec d'$ ($d$ đứng trước $d'$) nếu $S(d) > S(d')$, hoặc $S(d) = S(d')$ và $d < d'$. Đây là thứ tự toàn phần nghiêm ngặt (Định nghĩa 4) vì hai tài liệu khác nhau có số hiệu khác nhau. Do đó $"top"_k$ được xác định duy nhất, và câu "thuật toán cắt tỉa cho đúng kết quả của vét cạn" có nghĩa chính xác.
+_Thứ tự kết quả._ Viết $d prec d'$ ($d$ đứng trước $d'$) nếu $S(d) > S(d')$, hoặc $S(d) = S(d')$ và $d < d'$. Đây là thứ tự toàn phần nghiêm ngặt (Định nghĩa 4) vì hai tài liệu khác nhau có số hiệu khác nhau. Do đó $"top"_k$ được xác định duy nhất, và câu "thuật toán cắt tỉa cho đúng kết quả của vét cạn" có nghĩa rõ.
 
 _Điểm thưởng tên bài._ Trong kho lớn, bài chính, vốn dài, hay thua một mẩu tin ngắn nhắc tới cùng tên. Vì vậy điểm cuối cùng là $F(d) = S(d) + S'(d)$ nếu riêng tên bài đã thỏa truy vấn, và $F(d) = S(d)$ nếu không, với $S'(d)$ là điểm cùng công thức tính trên một chỉ mục riêng gồm các tên bài. Tên trùng khít truy vấn, tức là gồm đúng các từ ấy theo đúng thứ tự, thì được cộng $2 S'(d)$: $S'$ không biết thứ tự nên cho "Hoa Kỳ" và "Kỳ Hoa" cùng một điểm.
 

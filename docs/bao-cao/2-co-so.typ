@@ -12,7 +12,7 @@ Chương này nhắc lại những khái niệm và kết quả đã có mà đ�
 
 == Thứ tự, khoảng cách và độ phức tạp
 
-#dinh-nghia("4", ten: "thứ tự toàn phần nghiêm ngặt")[Quan hệ $prec$ trên $X$ là _thứ tự toàn phần nghiêm ngặt_ nếu nó bắc cầu, và với mọi $x, y in X$ có đúng một trong ba điều: $x prec y$, $x = y$, $y prec x$. Khi đó mọi tập hữu hạn $Y subset.eq X$ được xếp thành dãy theo đúng một cách; gọi $"top"_k (Y)$ là tập $min(k, abs(Y))$ phần tử đứng đầu dãy.]
+#dinh-nghia("4", ten: "thứ tự toàn phần nghiêm ngặt")[Quan hệ $prec$ trên $X$ là _thứ tự toàn phần nghiêm ngặt_ nếu nó bắc cầu, và với mọi $x, y in X$ có đúng một trong ba điều: $x prec y$, $x = y$, $y prec x$. Khi đó mọi tập hữu hạn $Y subset.eq X$ được xếp thành dãy theo đúng một cách; gọi $"top"_k (Y)$ là tập $min(k, abs(Y))$ phần tử đầu dãy.]
 
 #dinh-nghia("5", ten: "metric")[Hàm $rho : X times X -> RR$ là một _metric_ nếu với mọi $x, y, z in X$: $rho(x, y) >= 0$, và $rho(x, y) = 0$ khi và chỉ khi $x = y$; $rho(x, y) = rho(y, x)$; $rho(x, z) <= rho(x, y) + rho(y, z)$.]
 

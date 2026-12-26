@@ -391,10 +391,13 @@ def test_judging_and_evaluation(filled: TestClient, tmp_path: Path) -> None:
     assert pool("An").keys() == {1, 2, 3}
     assert "mượn sách" in hits_of(pool("An")[1]["snippet"])
 
+    left = []
     for annotator, grades in {"An": {1: 2, 2: 0, 3: 1}, "Bình": {1: 2, 2: 0, 3: 0}}.items():
         for doc, grade in grades.items():
             body = {"doc_id": doc, "annotator": annotator, "grade": grade}
             assert filled.put(f"/api/topics/{topic}/judgments", json=body).status_code == 204
+            left.append([row["left"] for row in filled.get("/api/evaluation").json()["unfinished"]])
+    assert left == [[2], [1], [], [2], [1], []]
     assert {doc: item["grade"] for doc, item in pool("Bình").items()} == {1: 2, 2: 0, 3: 0}
     assert {item["grade"] for item in pool("Chi").values()} == {None}, "không lộ nhãn của người khác"
 

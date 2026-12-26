@@ -2,16 +2,18 @@
 
 Đề tài yêu cầu ít nhất 50 truy vấn được **hai người gán nhãn độc lập**, báo cáo hệ số kappa, và nDCG@10 không thấp hơn Lucene
 quá 0,02. Phần này không ai làm thay được: nhãn do máy hoặc do một người tự làm hai lần đều không có giá trị. Mọi thứ khác đã
-chuẩn bị xong: 60 truy vấn, danh sách tài liệu cần gán, kết quả của Lucene, trang gán nhãn và tập lệnh tính toán.
+chuẩn bị xong: 60 truy vấn, danh sách tài liệu cần gán, kết quả của Lucene, trang gán nhãn và tập lệnh tính toán. Hai người chỉ
+cần mở [trang Đánh giá](https://sangdicodedao.github.io/DeTaiToanRoiRac/#/danh-gia), không phải cài gì.
 
 ## Khối lượng
 
-60 truy vấn, mỗi truy vấn khoảng 20 tài liệu, tổng cộng chừng 1 180 nhãn cho mỗi người. Mỗi nhãn mất 10 đến 20 giây (đọc tên bài
-và đoạn trích là đủ với đa số), nên mỗi người cần khoảng 3 đến 6 giờ. Nên chia thành nhiều buổi, mỗi buổi 10 truy vấn. Nhãn được
+60 truy vấn, mỗi truy vấn khoảng 20 tài liệu, tổng cộng 1 178 nhãn cho mỗi người. Mỗi nhãn mất 10 đến 20 giây (đọc tên bài và
+đoạn trích là đủ với đa số), nên mỗi người cần khoảng 3 đến 6 giờ. Nên chia thành nhiều buổi, mỗi buổi 10 truy vấn. Nhãn được
 lưu ngay khi bấm; đóng máy lúc nào cũng được.
 
-Đề tài chỉ cần 50 truy vấn. Truy vấn nào cả hai cùng thấy không rõ nghĩa thì có thể bỏ, nhưng phải bỏ **trước** khi gán, không
-phải sau khi đã xem kết quả.
+Đề tài chỉ cần 50 truy vấn. Muốn làm vừa đủ thì cả hai cùng gán 50 truy vấn đầu danh sách: tập lệnh chỉ tính những truy vấn có
+nhãn của cả hai người. Truy vấn nào cả hai cùng thấy không rõ nghĩa thì có thể bỏ, nhưng phải bỏ **trước** khi gán, không phải
+sau khi đã xem kết quả.
 
 ## Thang điểm
 
@@ -37,42 +39,44 @@ Phân vân giữa hai mức thì mở bài ra đọc (bấm vào tên bài). V�
 
 ## Các bước
 
-**1. Mở kho lớn.** Trong thư mục dự án:
+**1. Mở trang Đánh giá** tại <https://sangdicodedao.github.io/DeTaiToanRoiRac/#/danh-gia>, ghi tên của mình, bấm **Bắt đầu gán
+nhãn**. Mỗi người làm trên máy của mình, điện thoại cũng được, và luôn ghi đúng một tên. Truy vấn và danh sách cần gán ở đây
+trùng khít với bản cài trên máy, đủ 1 178 tài liệu.
 
-```
-python run.py --data data/viwiki
-```
+**2. Gán nhãn.** Bấm một trong ba mức, hoặc chọn tài liệu rồi gõ phím `0`, `1`, `2`; trang tự chuyển sang tài liệu kế tiếp. Gán
+đủ thì bấm **Truy vấn kế tiếp**. Truy vấn bỏ dở không bị quên: lần sau, nút **Bắt đầu gán nhãn** mở lại nó trước.
 
-Lần đầu khởi động mất chừng nửa phút. Trình duyệt tự mở `http://127.0.0.1:8000`.
+Nhãn nằm trong trình duyệt đang dùng, không gửi đi đâu. Vì vậy hãy làm từ đầu tới cuối trên cùng một trình duyệt, không dùng cửa
+sổ ẩn danh, và không xóa dữ liệu duyệt web khi chưa tải bảng nhãn về. Safari còn có thể tự xóa dữ liệu của một trang lâu không mở.
 
-**2. Vào trang Đánh giá**, ghi tên của mình, bấm **Bắt đầu gán nhãn**. Hai người phải ghi hai tên khác nhau, và mỗi người luôn ghi
-đúng một tên.
+**3. Tải nhãn.** Cuối mỗi buổi, vào trang Đánh giá, bấm **Tải bảng nhãn (CSV)**. Tệp mới nhất chứa mọi nhãn từ đầu, nên chỉ cần
+giữ tệp đó. Khi trang ghi "đã gán đủ các truy vấn" thì đó là bản cuối.
 
-**3. Gán nhãn.** Bấm một trong ba mức, hoặc chọn tài liệu rồi gõ phím `0`, `1`, `2`; trang tự chuyển sang tài liệu kế tiếp. Gán
-đủ thì bấm **Truy vấn kế tiếp**.
+**4. Ghép hai bảng.** Đổi tên cho khác nhau, ví dụ `judgments-an.csv` và `judgments-binh.csv`, rồi đặt cả hai vào
+`experiments/queries/`. Tập lệnh đọc mọi tệp CSV có chữ `judgments` trong tên, nên mỗi người chỉ để lại một tệp.
 
-**4. Người thứ hai** có ba cách, chọn cách nào tiện:
-
-- *Cùng một máy*: đổi tên ở trang Đánh giá rồi làm. Đơn giản nhất.
-- *Hai máy cùng mạng*: trên máy có kho, chạy với địa chỉ của máy đó, ví dụ
-  `python run.py --data data/viwiki --host 0.0.0.0 --allow-host 192.168.1.20`; người kia mở `http://192.168.1.20:8000`. Chỉ làm
-  thế trong mạng tin cậy, vì ứng dụng không có đăng nhập.
-- *Hai máy rời nhau*: chép nguyên thư mục `data/viwiki` sang máy kia. Mỗi người tải bảng nhãn của mình về rồi đặt chung một chỗ
-  (bước 5). Số hiệu tài liệu của hai bản giống nhau nên ghép được.
-
-**5. Tải nhãn.** Trang Đánh giá, nút **Tải bảng nhãn (CSV)**. Đặt tệp `visearch-judgments.csv` vừa tải vào
-`experiments/queries/`. Có hai tệp thì đổi tên cho khác nhau, ví dụ `judgments-an.csv` và `judgments-binh.csv`; tập lệnh đọc
-mọi tệp CSV có chữ `judgments` trong tên.
-
-**6. Tính kết quả và dựng lại báo cáo.**
+**5. Tính kết quả và dựng lại báo cáo** trên máy có kho 100 000 bài (README ghi cách tải kho và cài các gói cần thêm):
 
 ```
 python experiments/quality.py report
 python docs/build.py
 ```
 
-Tập lệnh in ra kappa, Precision@10, MAP, nDCG@10 của từng hệ thống, và hiệu nDCG@10 so với Lucene kèm khoảng tin cậy 95%. Báo cáo
-tự điền các con số này. Lệnh thứ hai cần Word hoặc LibreOffice.
+Tập lệnh in ra kappa, Precision@10, MAP, nDCG@10 của từng hệ thống, và hiệu nDCG@10 so với Lucene kèm khoảng tin cậy 95%. Ai còn
+sót tài liệu nào thì nó cũng nói ra. Báo cáo tự điền các con số này vào tóm tắt, chương 6, chương 8 và phụ lục, thay cho những câu
+ghi là chưa gán xong. Lệnh thứ hai cần Word hoặc LibreOffice.
+
+## Gán trên bản cài ở máy
+
+Không có mạng thì chạy `python run.py --data data/viwiki` rồi làm như trên. Lần đầu khởi động mất chừng nửa phút. Người thứ hai có
+ba cách:
+
+- *Cùng một máy*: đổi tên ở trang Đánh giá rồi làm.
+- *Hai máy cùng mạng*: trên máy có kho, chạy với địa chỉ của máy đó, ví dụ
+  `python run.py --data data/viwiki --host 0.0.0.0 --allow-host 192.168.1.20`; người kia mở `http://192.168.1.20:8000`. Chỉ làm
+  thế trong mạng tin cậy, vì ứng dụng không có đăng nhập.
+- *Hai máy rời nhau*: chép nguyên thư mục `data/viwiki` sang máy kia, rồi ghép hai bảng như ở bước 4. Số hiệu tài liệu của hai bản
+  giống nhau nên ghép được.
 
 ## Đọc kết quả thế nào
 

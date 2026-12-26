@@ -40,6 +40,7 @@ dùng để so trước với sau.
 | 27 | Một ca kiểm thử hỏng đúng một lần | 26/12 |
 | 28 | Phần mở rộng, câu hỏi của người thật, và ba kết quả đẹp hơn sự thật | 26/12 |
 | 29 | Đúng điều đã định, mà người dùng vẫn thấy sai | 26/12 |
+| 30 | Diễn tập phần chỉ con người làm được | 27/12 |
 
 ---
 
@@ -1474,3 +1475,64 @@ mọi loại nút. Lean và Python vẫn trả lời giống nhau ở cả 18 20
 **Ý nghĩa.** Kiểm thử cho biết chương trình có làm đúng điều đã định hay không, chứ không cho biết điều đã định có đúng hay không. Các lỗi của chặng này chỉ
 lộ ra khi đọc kết quả bằng mắt của người đi tìm. Sửa định nghĩa xong thì vai trò lại đổi: chính phép đối chứng vét cạn giữ cho mã mới khớp với định nghĩa
 mới, và nó đã bắt được một lối tắt sai ngay trong chặng này.
+
+---
+
+## Chặng 30. Diễn tập phần chỉ con người làm được
+
+**Mục tiêu.** N4 cần hai người, mỗi người gán 1 178 nhãn. Phần ấy máy không làm thay được, nhưng con đường từ nhãn đầu tiên tới dòng kappa trong báo cáo
+thì đi thử trước được: gán bằng máy, tải bảng nhãn, tính kết quả, dựng báo cáo. Nhãn thử chỉ nằm trong một bản sao tạm, thử xong thì xóa; không con số
+nào của chúng có mặt trong kho mã này.
+
+### Chỉ cần mở link
+
+Hướng dẫn cũ bắt hai người tải kho 100 000 bài về máy. Bản trực tuyến cũng có đủ 60 truy vấn, nhưng danh sách cần gán ở đó do trình duyệt tự gộp lại từ
+ba cấu hình ViSearch và kết quả của Lucene, nên phải kiểm xem hai nơi có cùng một danh sách không. So cả 60 truy vấn trên link thật với bản cài trên máy:
+1 178 tài liệu, không lệch tài liệu nào, thứ tự xáo trộn cũng như nhau. Hướng dẫn nay bắt đầu bằng một đường dẫn.
+
+Lần so đầu tiên lệch 16 tài liệu ở 15 truy vấn. Lỗi nằm ở chính phép so: kho trên máy thử thiếu tệp kết quả của Lucene, nên một bên gộp bốn hệ thống còn
+bên kia chỉ gộp ba.
+
+### Truy vấn bỏ dở bị coi là đã xong
+
+Trang Đánh giá tìm truy vấn kế tiếp bằng câu hỏi "người này đã có nhãn nào ở đây chưa". Gán 12 trên 20 tài liệu rồi đóng máy thì lần sau trang bỏ qua truy
+vấn ấy, và cuối cùng vẫn báo "đã gán đủ". Cột "Top 10 đã có nhãn" cũng không lộ ra chỗ thiếu, vì nhãn của người kia lấp vào.
+
+Nay mỗi lần tính kết quả, máy chủ so danh sách cần gán với nhãn của từng người:
+
+```python
+# evaluation.py
+    for (topic, annotator), docs in graded.items():
+        if left := set(pool(queries[topic], runs)) - docs:
+            rows.append({"topic_id": topic, "annotator": annotator, "left": len(left)})
+```
+
+Trang dẫn người gán về truy vấn còn dở trước, và ghi "còn thiếu 8" ngay ở dòng của truy vấn. Danh sách cần gán lấy từ kết quả của mọi hệ thống, đúng thứ
+mà bảng độ đo đã phải tính, nên mỗi truy vấn vẫn chỉ được tìm một lần.
+
+Việc đếm này kéo theo một chỗ nữa. Kết quả của Lucene nằm trong một tệp, nên bài bị xóa khỏi kho sau đó vẫn còn trong tệp. Không ai gán được bài ấy, và
+người gán sẽ mãi "còn thiếu 1". Nay kết quả của hệ thống ngoài được bỏ đi những bài không còn trong kho.
+
+### Báo cáo nói ngược lại chính nó
+
+Dựng thử báo cáo với nhãn thử thì tóm tắt, chương 6 và phụ lục có số, riêng chương 8 vẫn viết "chừng nào chưa gán xong thì chưa thể kết luận". Câu ấy viết
+cứng, không hỏi xem đã có nhãn chưa. Không diễn tập thì lỗi này chỉ lộ ra đúng lúc nộp bài. Nay một ca kiểm dựng báo cáo ở cả hai trạng thái rồi tìm những
+câu nói ngược.
+
+Tập lệnh tính kết quả cũng lệch nghĩa một chút: nó tính cả truy vấn mới có một người gán, trong khi báo cáo ghi "truy vấn có nhãn của hai người". Nay
+những truy vấn ấy được đếm riêng và không tính vào độ đo, nhờ vậy hai người có thể dừng ở 50 truy vấn đầu danh sách.
+
+### Điền xong thì tràn trang
+
+Báo cáo còn ba chỗ để trống: tên giảng viên, tỷ lệ đóng góp và mục khai báo công cụ. Bản trước dài đúng 40 trang, nên chỉ cần điền chừng mười dòng là
+thành 41, quá số trang đề cho phép. Nay báo cáo được dựng thử ở cả ba trạng thái (chưa điền, đã điền, đã điền và có nhãn) rồi xếp lại. Hình và bảng không
+đủ chỗ thì nhảy nguyên khối sang trang sau và để lại khoảng trống; chữ thì chảy vào được, nên đoạn văn đi trước hình mà nó nói tới. Bảng ngắn không bị cắt
+đôi nữa. Cả ba trạng thái đều vừa 40 trang và còn dư ít nhất một phần năm trang.
+
+**Bằng chứng.** 950 ca kiểm thử đều đạt, trong đó có 6 ca mới; phá lại từng chỗ vừa sửa thì đúng ca kiểm của nó báo hỏng. Trên link thật, 2 356 nhãn thử của
+hai người còn nguyên sau khi tải lại trang, và bảng nhãn tải về cho tập lệnh tính ra đúng những con số mà trang web hiện.
+
+**Còn chưa ai kiểm.** Hai người vẫn chưa gán nhãn, nên báo cáo vẫn ghi là chưa có kappa và nDCG@10 trên nhãn của người.
+
+**Ý nghĩa.** "Đã sẵn sàng" cũng là một khẳng định, và cũng phải kiểm như mọi khẳng định khác. Những lỗi này đều nằm sau một bước mà chưa ai đi tới, nên
+không lượt kiểm thử nào chạm vào chúng.

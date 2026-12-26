@@ -10,7 +10,8 @@ prepare     nạp 60 truy vấn trong queries/topics.txt vào kho, ghi kết qu�
             xem nhãn của nhau, rồi tải bảng nhãn về thư mục queries. Đề tài cần ít nhất 50 truy vấn; được bỏ những
             truy vấn thấy không rõ nghĩa.
 report      tính lại kappa, Precision@10, MAP, nDCG@10 từ mọi tệp queries/*judgments*.csv, và hiệu nDCG@10 so với
-            Lucene kèm khoảng tin cậy 95% (lấy mẫu lại theo truy vấn). Không cần cài Lucene.
+            Lucene kèm khoảng tin cậy 95% (lấy mẫu lại theo truy vấn). Truy vấn mới có một người gán thì chưa tính.
+            Không cần cài Lucene.
 known-item  phép thử không cần người gán nhãn: truy vấn được tạo từ một bài, đáp án là chính bài đó. Đây là số
             liệu bổ trợ, không thay cho nhãn của người.
 """
@@ -23,6 +24,7 @@ import json
 import math
 import random
 import shutil
+from collections import defaultdict
 from collections.abc import Callable
 from pathlib import Path
 
@@ -83,7 +85,6 @@ def report(_: argparse.Namespace) -> None:
             f"Chưa có tệp {QUERIES / JUDGMENTS}. Hãy gán nhãn trên trang Đánh giá rồi tải bảng nhãn về đó."
         )
     number = {query: i for i, (query, _) in enumerate(read_topics())}
-    topics = [{"id": i, "query": query} for query, i in number.items()]
     grades: dict[tuple[int, int, str], int] = {}  # hai tệp có thể cùng chứa một nhãn, nhưng không được trái nhau
     for path in files:
         with path.open(encoding="utf-8-sig", newline="") as file:
@@ -95,12 +96,24 @@ def report(_: argparse.Namespace) -> None:
             key, grade = (number[query], int(row["doc_id"]), annotator), int(row["grade"])
             if grades.setdefault(key, grade) != grade:
                 raise SystemExit(f"{path.name}: nhãn của {annotator} cho “{query}” trái với tệp đọc trước.")
+    people: dict[int, set[str]] = defaultdict(set)
+    for topic, _doc, annotator in grades:
+        people[topic].add(annotator)
+    shared = {topic for topic, names in people.items() if len(names) > 1}
+    if not shared:
+        raise SystemExit("Chưa truy vấn nào có nhãn của hai người, nên chưa tính được kappa.")
+    print(f"  {len(shared)} truy vấn có nhãn của hai người, {len(people) - len(shared)} truy vấn mới có một người gán.")
+    topics = [{"id": i, "query": query} for query, i in number.items() if i in shared]
     judgments = [
         {"topic_id": topic, "doc_id": doc, "annotator": annotator, "grade": grade}
         for (topic, doc, annotator), grade in grades.items()
+        if topic in shared
     ]
     runs = evaluation.systems(open_engine(), share_lucene_run())
     result = evaluation.evaluate_systems(topics, judgments, runs, 10)
+    queries = {i: query for query, i in number.items()}
+    for row in result["unfinished"]:
+        print(f"  {row['annotator']} còn {row['left']} tài liệu chưa gán ở “{queries[row['topic_id']]}”.")
     for row in result["systems"]:
         print(f"  {row['system']:40} P@10 {row['precision']:.3f}  MAP {row['map']:.3f}  nDCG@10 {row['ndcg']:.3f}  "
               f"top 10 đã có nhãn {row['judged_ratio']:.0%}  truy vấn chưa chạy {row['missing']}")  # fmt: skip

@@ -51,7 +51,7 @@ Giao diện dựa trên hai chất liệu của lớp học. Chỗ hỏi và ch�
 
 #hinh("tim-boole", [Truy vấn Boole trên kho 100.000 bài. Bên phải là cây sau khi tối ưu: NOT đã thành phép hiệu, vế ít tài liệu đứng trước, mỗi nút ghi số tài liệu.]) <hinh-boole>
 
-*Một ô cho mọi cách tìm.* Gõ vài từ thì kết quả được xếp hạng; có AND, OR, NOT hoặc ngoặc kép thì ứng dụng chuyển sang tìm Boole. Dấu \* thay cho phần chưa nhớ của một từ, như `*egger`, và ứng dụng cho biết mẫu đã khớp những từ nào. Người không quen viết toán tử mở khung "Ghép điều kiện" và điền ba ô "Phải có", "Có ít nhất một", "Không được có". Đang gõ thì có gợi ý tên tài liệu để mở thẳng.
+*Một ô cho mọi cách tìm.* Gõ vài từ thì kết quả được xếp hạng; có AND, OR, NOT hoặc ngoặc kép thì ứng dụng chuyển sang tìm Boole. Dấu \* thay cho phần chưa nhớ của một từ, như `*egger`, và ứng dụng cho biết mẫu đã khớp những từ nào. Người không quen viết toán tử mở khung "Ghép điều kiện" và điền ba ô "Phải có", "Có ít nhất một", "Không được có". Khi gõ có gợi ý tên bài để mở thẳng.
 
 *Thấy được cách tính.* @hinh-boole vẽ cây người dùng viết hoặc cây đã tối ưu, kèm từng bước tính với thuật toán đã chọn và thời gian. Mỗi kết quả có mục "Vì sao" ghi từng từ xuất hiện mấy lần, có trong bao nhiêu bài và góp bao nhiêu điểm (@hinh-tim, trái); tổng các dòng đúng bằng điểm xếp hạng.
 
@@ -95,7 +95,7 @@ Chứng minh ở @thuat-toan nói về thuật toán. Mục này nói những g�
 
 == Bản trực tuyến <ban-truc-tuyen>
 
-Bản ở #link("https://sangdicodedao.github.io/DeTaiToanRoiRac/") không có máy chủ: cả ba lớp chạy trong trình duyệt, bằng cùng mã nguồn. Lõi và dịch vụ chạy trên Python biên dịch sang WebAssembly (Pyodide); 71 vòng lặp nóng được chính Numba và LLVM dịch từ mã Python của lõi sang một tệp WebAssembly 57 KB. Kho và chỉ mục, tổng cộng 332 MB, được cắt thành các tệp tĩnh; nhờ Mệnh đề 4.2, tìm trên dãy nén chỉ đụng tới vài chỗ của nó, nên mỗi truy vấn chỉ tải những trang chỉ mục 4 KB và những bài viết mà nó cần. Tệp người dùng thêm vào nằm trong bộ nhớ của trình duyệt, không gửi đi đâu.
+Bản ở #link("https://sangdicodedao.github.io/DeTaiToanRoiRac/") không có máy chủ: cả ba lớp chạy trong trình duyệt, bằng cùng mã nguồn. Lõi và dịch vụ chạy trên Python biên dịch sang WebAssembly (Pyodide); 71 vòng lặp nóng được chính Numba và LLVM dịch từ mã Python của lõi sang một tệp WebAssembly 57 KB. Kho và chỉ mục, tổng cộng 332 MB, được cắt thành các tệp tĩnh; nhờ Mệnh đề 4.2, tìm trên dãy nén chỉ đụng tới vài chỗ của nó, nên mỗi truy vấn chỉ tải những trang chỉ mục 4 KB và những bài viết mà nó cần. Tệp người dùng thêm vào nằm trong trình duyệt, không gửi đi đâu.
 
 == Các quyết định kỹ thuật và lý do
 

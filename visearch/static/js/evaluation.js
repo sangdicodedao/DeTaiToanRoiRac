@@ -60,10 +60,19 @@ export const EvaluationPage = {
     watch(name, (value) => storage.setItem(NAME_KEY, value));
 
     const person = computed(() => name.value.trim());
-    const left = computed(() => untouched(props.data.topics, person.value));
+    // Truy vấn đang gán dở đứng trước những truy vấn chưa động tới.
+    const left = computed(() => [
+      ...props.data.report.unfinished.filter((row) => row.annotator === person.value).map((row) => row.topic_id),
+      ...untouched(props.data.topics, person.value).map((topic) => topic.id),
+    ]);
+    function progress(topic, annotator, n) {
+      const { unfinished } = props.data.report;
+      const row = unfinished.find((row) => row.topic_id === topic.id && row.annotator === annotator);
+      return `${annotator}: ${count(n)} nhãn${row ? `, còn thiếu ${count(row.left)}` : ""}`;
+    }
     function begin() {
       if (!person.value) nameField.value.focus();
-      else if (left.value.length) go("danh-gia", left.value[0].id);
+      else if (left.value.length) go("danh-gia", left.value[0]);
     }
 
     function add() {
@@ -93,7 +102,7 @@ export const EvaluationPage = {
       });
     return {
       ENOUGH, add, askDelete, begin, busy, count, dialog, doomed, draft, draftField, failure, fixed, left, link, name, nameField,
-      outcome, percent, person, remove, verdict,
+      outcome, percent, person, progress, remove, verdict,
     };
   },
   template: `
@@ -111,7 +120,7 @@ export const EvaluationPage = {
           <input id="annotator" ref="nameField" v-model="name" class="paper" maxlength="50" autocomplete="off" placeholder="Ví dụ: An">
           <button v-if="left.length" class="button primary">Bắt đầu gán nhãn</button>
           <p v-if="person" class="quiet">{{
-            left.length ? "Còn " + count(left.length) + " truy vấn " + person + " chưa gán." : person + " đã gán đủ các truy vấn."
+            left.length ? "Còn " + count(left.length) + " truy vấn " + person + " chưa gán xong." : person + " đã gán đủ các truy vấn."
           }}</p>
         </form>
 
@@ -158,7 +167,7 @@ export const EvaluationPage = {
               <li v-for="topic in data.topics" :key="topic.id">
                 <a class="name" :href="link('danh-gia', topic.id)">{{ topic.query }}</a>
                 <p class="origin facts">
-                  <span v-for="(n, person) in topic.judged" :key="person">{{ person }}: {{ n }} nhãn</span>
+                  <span v-for="(n, person) in topic.judged" :key="person">{{ progress(topic, person, n) }}</span>
                   <span v-if="!Object.keys(topic.judged).length">chưa có nhãn</span>
                 </p>
                 <button class="button small bare" @click="askDelete(topic)">Xóa<span class="visually-hidden"> {{ topic.query }}</span></button>
@@ -238,7 +247,7 @@ export const JudgingPage = {
       next.focus({ preventScroll: true });
       glideTo(next);
     }
-    return { GRADES, begin, failure, grade, graded, link, name, pool, resume, shortcut };
+    return { GRADES, begin, count, failure, grade, graded, link, name, pool, resume, shortcut };
   },
   template: `
     <main class="page" tabindex="-1">
@@ -268,7 +277,9 @@ export const JudgingPage = {
               <p v-if="item.problem" class="bad">Nhãn vừa bấm chưa được lưu, hãy gán lại.</p>
             </li>
           </ol>
+          <p class="quiet">{{ graded < pool.length ? "Còn " + count(pool.length - graded) + " tài liệu chưa gán." : "Đã gán đủ." }}</p>
           <a v-if="data.next" :class="['button', { primary: graded === pool.length }]" :href="link('danh-gia', data.next.id)">Truy vấn kế tiếp: “{{ data.next.query }}”</a>
+          <a v-else class="button primary" :href="link('danh-gia')">Về danh sách truy vấn</a>
         </template>
       </template>
     </main>`,

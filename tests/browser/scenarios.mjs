@@ -484,6 +484,29 @@ export async function theEvaluationPageStartsWithWhatMatters(open) {
   assert.equal(await hash(page), "#/danh-gia/1");
 }
 
+/** Bỏ dở một truy vấn: trang Đánh giá nói còn thiếu mấy tài liệu, lần sau mở lại đúng truy vấn đó cho tới khi gán đủ. */
+export async function aHalfJudgedTopicIsNotForgotten(open) {
+  const page = await judge(open, "Dũng");
+  const topics = await page.run(() => fetch("/api/topics").then((answer) => answer.json()).then((all) => all.length));
+  const docs = await page.run(() => document.querySelectorAll(".pool li").length);
+  const left = () => page.text(".sheet .quiet");
+  await page.click(".pool li:first-child button", "1");
+  assert.match(await page.text(".pool + p"), new RegExp(`^Còn ${docs - 1} tài liệu chưa gán`));
+  await page.quiet();
+  await page.visit("#/danh-gia");
+  assert.equal(await left(), `Còn ${topics} truy vấn Dũng chưa gán xong.`);
+  assert.match(await page.text(".rows .facts"), new RegExp(`Dũng: 1 nhãn, còn thiếu ${docs - 1}`));
+  await page.click("button", "Bắt đầu gán nhãn");
+  await page.until(() => document.querySelector(".pool li"));
+  assert.equal(await hash(page), "#/danh-gia/1");
+  await page.run(() => document.querySelectorAll(".pool li button:first-child").forEach((button) => button.click()));
+  await page.until(() => document.querySelector(".pool + p").innerText === "Đã gán đủ.");
+  await page.quiet();
+  await page.visit("#/danh-gia");
+  assert.equal(await left(), `Còn ${topics - 1} truy vấn Dũng chưa gán xong.`);
+  assert.doesNotMatch(await page.text(".rows .facts"), /Dũng: \d+ nhãn, còn thiếu/);
+}
+
 /** Truy vấn đang soạn còn nguyên khi qua trang khác; thêm xong thì báo kết quả và bàn phím ở yên. */
 export async function draftedTopicsAreKeptAndCounted(open) {
   const page = await open("#/danh-gia");

@@ -220,7 +220,7 @@ Khi giao với một danh sách ngắn, các giá trị cần tìm tăng dần, 
 
 === VByte và cận dưới
 
-VByte, dùng làm đối chứng, thay dãy bằng các khoảng cách $g_i = x_i - x_(i-1) - 1$ (với $x_(-1) = -1$) rồi ghi mỗi $g_i$ theo cơ số 128, chữ số thấp trước. Bit cao nhất của mỗi byte cho biết còn byte tiếp theo hay không.
+VByte, dùng làm đối chứng, thay dãy bằng các khoảng cách $g_i = x_i - x_(i-1) - 1$ (với $x_(-1) = -1$) rồi ghi mỗi $g_i$ theo cơ số 128, chữ số thấp trước. Bit cao nhất của byte cho biết còn byte tiếp hay không.
 
 #menh-de("4.3")[Mã VByte giải mã được duy nhất và dùng $max(1, ceil(log_128 (g_i + 1)))$ byte cho phần tử thứ $i$. Với một mốc nhảy cho mỗi 128 phần tử, tìm phần tử nhỏ nhất không nhỏ hơn $x$ tốn $O(log n + 128)$ bước.]
 
@@ -395,7 +395,7 @@ Xếp các từ, đã bỏ dấu, thành $w_0 <= w_1 <= ... <= w_(m-1)$ rồi vi
   Các hậu tố bắt đầu bằng $c$ đứng liền nhau, từ hàng $C_c$. Mỗi hậu tố ấy có dạng $c S$ với $S$ khác rỗng, ở một hàng $x in A_c$, và chúng xếp theo thứ tự của $S$, nên $c S$ ở hàng $C_c + r_c (x)$. Khi $x$ chạy qua các phần tử của $A_c$ từ $a$ tới $b - 1$, $r_c (x)$ nhận đúng các giá trị từ $r_c (a)$ tới $r_c (b) - 1$. Phần sau đúng vì $c S$ bắt đầu bằng $c P$ khi và chỉ khi $S$ bắt đầu bằng $P$.
 ]
 
-Mỗi $r_c (x)$ là chỉ số của phần tử nhỏ nhất $>= x$ trong $A_c$, nên @tt-ef tính được ngay trên danh sách nén. @tt-mau dùng thêm một nhận xét @ferragina-venturini: vì các từ xếp tăng, dấu \$ trước $w_k$ ở hàng $k$ và dấu \$ sau $w_k$ ở hàng $k + 1$, nên dịch khoảng hàng thêm một là chuyển từ đầu các từ sang cuối các từ ấy.
+Mỗi $r_c (x)$ là chỉ số của phần tử nhỏ nhất $>= x$ trong $A_c$, nên @tt-ef tính được ngay trên danh sách nén. @tt-mau dùng thêm một nhận xét @ferragina-venturini: vì các từ xếp tăng, dấu \$ trước $w_k$ ở hàng $k$ và dấu \$ sau $w_k$ ở hàng $k + 1$, nên dịch khoảng hàng thêm một là chuyển từ đầu các từ sang cuối chúng.
 
 #thuat-toan([Tìm từ theo mẫu. $"lùi"(p, a, b)$ là khoảng của các hậu tố $p S$ có $S$ ở một hàng của $(a, b)$.],
   [mẫu $p_0 * p_1 * ... * p_s$], [mọi từ của từ điển khớp mẫu])[

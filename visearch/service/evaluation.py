@@ -10,7 +10,8 @@ from __future__ import annotations
 import hashlib
 import logging
 from collections import defaultdict
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping
+from functools import cache
 from itertools import combinations
 from pathlib import Path
 from typing import Any
@@ -40,6 +41,7 @@ class Run(BaseModel):
 
 def systems(engine: SearchEngine, runs_folder: Path) -> dict[str, System]:
     """Tên hệ thống -> cách lấy kết quả của nó cho một truy vấn."""
+    live = engine.index.snapshot.live
 
     def ours(options: Options) -> System:
         def run(query: str) -> list[int]:
@@ -52,7 +54,12 @@ def systems(engine: SearchEngine, runs_folder: Path) -> dict[str, System]:
 
     def theirs(results: dict[str, list[int]]) -> System:
         by_key = {_key(query): docs for query, docs in results.items()}
-        return lambda query: by_key.get(_key(query))
+
+        def run(query: str) -> list[int] | None:
+            docs = by_key.get(_key(query))
+            return docs and [doc for doc in docs if doc in live]  # hệ thống ngoài không biết bài nào đã bị xóa
+
+        return run
 
     found: dict[str, System] = {
         "ViSearch BM25": ours(Options()),
@@ -79,6 +86,21 @@ def pool(query: str, runs: Iterable[System]) -> list[int]:
     """Các tài liệu cần gán nhãn, theo thứ tự xáo trộn cố định (không phụ thuộc hệ thống)."""
     docs = {doc for run in runs for doc in (run(query) or [])[:POOL_DEPTH]}
     return sorted(docs, key=lambda doc: hashlib.sha256(f"{query}\n{doc}".encode()).digest())
+
+
+def unfinished(
+    topics: Iterable[dict[str, Any]], judgments: Iterable[Judgment], runs: Collection[System]
+) -> list[dict[str, Any]]:
+    """Những truy vấn có người đã bắt đầu gán mà chưa gán hết, kèm số tài liệu người đó còn thiếu."""
+    queries = {topic["id"]: topic["query"] for topic in topics}
+    graded: dict[tuple[int, str], set[int]] = defaultdict(set)
+    for row in judgments:
+        graded[row["topic_id"], row["annotator"]].add(row["doc_id"])
+    rows = []
+    for (topic, annotator), docs in graded.items():
+        if left := set(pool(queries[topic], runs)) - docs:
+            rows.append({"topic_id": topic, "annotator": annotator, "left": len(left)})
+    return rows
 
 
 def merged_grades(judgments: Iterable[Judgment]) -> dict[int, dict[int, float]]:
@@ -108,6 +130,7 @@ def evaluate_systems(
     topics: list[dict[str, Any]], judgments: list[Judgment], runs: Mapping[str, System], k: int
 ) -> dict[str, Any]:
     """Precision@k, MAP, nDCG@k của từng hệ thống trên các truy vấn đã có nhãn liên quan."""
+    runs = {name: cache(run) for name, run in runs.items()}  # tìm một lần, dùng cho cả độ đo lẫn ``unfinished``
     grades = merged_grades(judgments)
     usable = [t for t in topics if any(g >= 1 for g in grades.get(t["id"], {}).values())]
     rows = []
@@ -150,6 +173,7 @@ def evaluate_systems(
         "n_judgments": len(judgments),
         "systems": rows,
         "agreement": agreement(judgments),
+        "unfinished": unfinished(topics, judgments, runs.values()),
     }
 
 

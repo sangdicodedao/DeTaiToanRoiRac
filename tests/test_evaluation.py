@@ -40,6 +40,14 @@ def test_systems_include_external_runs(engine: SearchEngine, tmp_path: Path) -> 
     assert found["ViSearch BM25"]("...") == []
 
 
+def test_external_runs_forget_deleted_documents(engine: SearchEngine, tmp_path: Path) -> None:
+    run = {"system": "Lucene", "results": {"sách": [3, 2, 900], "phòng": [3]}}
+    (tmp_path / "lucene.json").write_text(json.dumps(run), encoding="utf-8")
+    engine.index.delete(3, "phòng đọc")
+    lucene = evaluation.systems(engine, tmp_path)["Lucene"]
+    assert (lucene("sách"), lucene("phòng"), lucene("chưa chạy")) == ([2], [], None)
+
+
 @pytest.mark.parametrize("docs", [None, 5, [[5, 1.0], [6, 0.5]], ["năm"], {"5": 1.0}])
 def test_runs_of_the_wrong_shape_are_skipped(
     engine: SearchEngine, tmp_path: Path, caplog: pytest.LogCaptureFixture, docs: Any
@@ -94,6 +102,30 @@ def test_report_counts_queries_a_system_has_not_run() -> None:
         ("thiếu", 1, 0.5),
         ("không ra gì", 0, 0.0),
     ]
+
+
+def test_half_judged_topics_are_listed() -> None:
+    topics = [{"id": 1, "query": "x"}, {"id": 2, "query": "y"}, {"id": 3, "query": "chưa ai động tới"}]
+    runs = {"một": lambda _: [1, 2], "hai": lambda _: [2, 3]}
+    judgments = rows((1, 1, "An", 0), (1, 1, "Bình", 2), (1, 2, "Bình", 0), (1, 3, "Bình", 0), (2, 1, "Bình", 0),
+                     (2, 8, "Bình", 0))  # fmt: skip
+    report = evaluation.evaluate_systems(topics, judgments, runs, k=10)
+    assert report["unfinished"] == [
+        {"topic_id": 1, "annotator": "An", "left": 2},
+        {"topic_id": 2, "annotator": "Bình", "left": 2},  # nhãn của tài liệu ngoài danh sách không bù vào chỗ thiếu
+    ]
+
+
+def test_each_query_is_run_once_per_report() -> None:
+    asked = []
+
+    def run(query: str) -> list[int]:
+        asked.append(query)
+        return [1, 2]
+
+    topics = [{"id": 1, "query": "x"}, {"id": 2, "query": "y"}]
+    evaluation.evaluate_systems(topics, rows((1, 1, "An", 2), (1, 1, "Bình", 1), (2, 1, "An", 0)), {"a": run}, k=10)
+    assert sorted(asked) == ["x", "y"]
 
 
 def test_report_without_judgments() -> None:
