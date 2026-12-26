@@ -1,0 +1,57 @@
+name: Thử link bằng nhiều trình duyệt
+on:
+  push:
+    branches: [thu-trinh-duyet]
+permissions:
+  contents: write
+jobs:
+  firefox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          geckodriver --port 4444 > driver.log 2>&1 &
+          python3 thu.py firefox http://127.0.0.1:4444 '{"browserName":"firefox","moz:firefoxOptions":{"args":["-headless"]}}'
+      - if: always()
+        run: bash cat-anh.sh
+  safari:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          sudo safaridriver --enable
+          safaridriver -p 4444 &
+          python3 thu.py safari http://localhost:4444 '{"browserName":"safari"}'
+      - if: always()
+        run: bash cat-anh.sh
+  iphone:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { may: macos-15, doi: cu }
+          - { may: macos-latest, doi: moi }
+    runs-on: ${{ matrix.may }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - name: Bật iPhone giả lập
+        run: |
+          MAY=$(python3 may.py ${{ matrix.doi }} 2> may.txt); echo "MAY=$MAY" >> "$GITHUB_ENV"
+          echo "::notice title=iphone-${{ matrix.doi }}::$(cat may.txt)"
+          xcrun simctl boot "$MAY"; xcrun simctl bootstatus "$MAY" -b | tail -2
+      - name: Mở link như người dùng
+        run: |
+          for _ in 1 2 3 4 5; do xcrun simctl openurl "$MAY" "https://sangdicodedao.github.io/DeTaiToanRoiRac/#/tim?q=toan%20roi%20rac" && break; sleep 10; done
+          sleep 25; xcrun simctl io "$MAY" screenshot "iphone-${{ matrix.doi }}-sau-25-giay.png"
+          sleep 60; xcrun simctl io "$MAY" screenshot "iphone-${{ matrix.doi }}-sau-85-giay.png"
+      - name: Làm các việc của người dùng
+        if: always()
+        run: |
+          sudo safaridriver --enable
+          safaridriver -p 4444 &
+          python3 thu.py iphone-${{ matrix.doi }} http://localhost:4444 "{\"browserName\":\"safari\",\"platformName\":\"iOS\",\"safari:useSimulator\":true,\"safari:deviceUDID\":\"$MAY\"}"
+      - if: always()
+        run: bash cat-anh.sh
