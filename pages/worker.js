@@ -39,9 +39,11 @@ function received(status, content, start, stop) {
 }
 
 async function download(name, start = 0, stop = undefined) {
+  // Trình duyệt chỉ cho một lượt tải của mỗi tệp đi qua bộ nhớ đệm một lúc, nên các khoảng byte phải tránh nơi đó.
+  const cache = stop === undefined ? "default" : "no-store";
   for (const pause of PAUSES) {
     try {
-      const response = await fetch(name, { headers: range(start, stop) });
+      const response = await fetch(name, { headers: range(start, stop), cache });
       const found = received(response.status, await response.arrayBuffer(), start, stop);
       if (found !== UNREACHABLE) return found;
     } catch {

@@ -15,8 +15,10 @@ import threading
 from collections.abc import Awaitable, Callable, Iterator
 from contextlib import contextmanager
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from itertools import pairwise
 from pathlib import Path
-from typing import Any
+from time import perf_counter, sleep
+from typing import Any, ClassVar
 from urllib.parse import urlencode
 
 import anyio.to_thread
@@ -43,6 +45,7 @@ GUIDE = (build.ROOT / "docs" / "giai-thich-ma.md").read_text(encoding="utf-8")
 TEXTS = list(dict.fromkeys(text for part in GUIDE.split("\n\n") if (text := part.strip())))
 COUNT = len(TEXTS) + 9  # mỗi đoạn văn của tài liệu ấy là một bài, thêm chín tài liệu mẫu
 BASE = "/DeTaiToanRoiRac"  # GitHub Pages đặt trang trong thư mục con mang tên kho mã
+DELAY = 0.02  # số giây mà máy chủ thử giữ lại mỗi khoảng byte, như khi đi qua mạng
 
 FORM = {"content-type": "multipart/form-data; boundary=ranh-gioi"}
 JSON = {"content-type": "application/json"}
@@ -308,6 +311,8 @@ def test_the_page_keeps_the_security_policy() -> None:
 
 
 class GitHubPages(SimpleHTTPRequestHandler):
+    parts: ClassVar[list[tuple[str, float, float]]] = []  # mỗi khoảng byte đã gửi: tệp, lúc nhận yêu cầu, lúc gửi
+
     def do_GET(self) -> None:
         """Chỉ có tệp dưới ``BASE``, để đường dẫn nào lỡ viết từ gốc tên miền thì hỏng ngay ở đây."""
         path = Path(self.translate_path(self.path.removeprefix(BASE)))
@@ -321,9 +326,14 @@ class GitHubPages(SimpleHTTPRequestHandler):
         if part:
             low, high = int(part[1]), min(int(part[2]) + 1, size)
             data = data[low:high]
+            began = perf_counter()
+            sleep(DELAY)
+            self.parts.append((self.path, began, perf_counter()))
             self.send_header("Content-Range", f"bytes {low}-{high - 1}/{size}")
         self.send_header("Content-Type", self.guess_type(path))
         self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "max-age=600")
+        self.send_header("ETag", f'"{size}"')
         self.end_headers()
         self.wfile.write(data)
 
@@ -374,3 +384,5 @@ def test_the_site_works_in_a_browser(tmp_path: Path) -> None:
         for scenario in ("theExamplesFindSomething", "whatTheUserAddsIsKept", "aLostConnectionIsExplained"):
             if error := play(scenario):
                 pytest.fail(f"{scenario}: {error}", pytrace=False)
+    together = [one for one, other in pairwise(sorted(GitHubPages.parts)) if one[0] == other[0] and other[1] < one[2]]
+    assert together, "trình duyệt tải lần lượt từng khoảng byte của cùng một tệp"
