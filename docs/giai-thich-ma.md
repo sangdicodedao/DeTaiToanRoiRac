@@ -464,8 +464,9 @@ nhóm: P_i không bù và D∖N_j có bù.
 Phép bù phải đụng tới cả kho; nhờ các biến đổi này nó xuất hiện nhiều nhất một lần, ở gốc (Mệnh đề 3.2). Ngữ nghĩa không
 đổi: Định lý 3.1, chứng minh bằng quy nạp theo cây và kiểm lại bằng Lean 4.
 
-`unique.sort(key=size)` xếp các vế của phép giao theo cỡ tăng dần, vì kết quả trung gian không bao giờ lớn hơn tập nhỏ nhất
-(Mệnh đề 3.3).
+`unique.sort(key=size)` xếp các vế của phép giao theo cỡ tăng dần, vì kết quả trung gian không bao giờ lớn hơn tập nhỏ nhất.
+Thứ tự này tốt nhất trong trường hợp xấu nhất (Mệnh đề 3.3), và trên mọi dữ liệu cũng không đọc quá 2 − 2/m lần thứ tự tốt nhất
+của m danh sách (Mệnh đề 3.5).
 
 ### Tính
 
@@ -732,8 +733,9 @@ VByte thì được.
 Elias–Fano hơn mức tối thiểu không quá 3 bit mỗi phần tử (Mệnh đề 4.4). Trên kho thật khoảng cách nhỏ hơn một bit.
 
 **Bộ tối ưu có luôn tìm ra kế hoạch tốt nhất không?** Không, và không thể kỳ vọng như vậy: chỉ riêng việc biết một truy vấn có
-luôn rỗng hay không đã là co-NP-khó (Mệnh đề 3.4). Chương trình dùng luật biến đổi và một quy tắc tham lam có bảo đảm trong
-trường hợp xấu nhất (Mệnh đề 3.3).
+luôn rỗng hay không đã là co-NP-khó (Mệnh đề 3.4). Chương trình dùng luật biến đổi và một quy tắc tham lam có bảo đảm: tốt nhất
+trong trường hợp xấu nhất (Mệnh đề 3.3) và không bao giờ đọc quá 2 − 2/m lần thứ tự tốt nhất (Mệnh đề 3.5). Đo trên 623 truy vấn
+thật (E14) thì trung bình chỉ hơn 0,2%.
 
 **WAND có thể chấm lại toàn bộ không?** Có. Nếu mọi tài liệu đồng điểm thì không cận nào nhỏ hơn ngưỡng và mọi tài liệu khớp đều
 bị chấm. Trường hợp xấu nhất bằng vét cạn; trường hợp thường gặp nhanh hơn nhiều là nhận định thực nghiệm (E7), không phải định

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from itertools import permutations
 
 import pytest
@@ -104,6 +104,35 @@ def test_small_lists_are_intersected_first() -> None:
     for order in permutations(sizes):
         plan = optimize(And(order), sizes.__getitem__)
         assert plan == Plan(And((Term("b"), Term("c"), Term("a"))), False)
+
+
+def reading_cost(order: Sequence[frozenset[int]]) -> int:
+    """Tổng độ dài các danh sách vào khi giao trộn lần lượt theo ``order``."""
+    met, total = order[0], 0
+    for one in order[1:]:
+        total += len(met) + len(one)
+        met &= one
+    return total
+
+
+@given(st.lists(st.frozensets(st.integers(0, 15)), min_size=2, max_size=5))
+def test_small_first_is_close_to_the_best_order(sets: list[frozenset[int]]) -> None:
+    """Mệnh đề 3.3: các tập lồng nhau là trường hợp xấu nhất, và khi đó cỡ tăng dần là tốt nhất. Mệnh đề 3.5: với
+    mọi bộ tập, cỡ tăng dần tốn không quá 2 - 2/m lần thứ tự tốt nhất."""
+    sets.sort(key=len)
+    nested = [frozenset(range(len(one))) for one in sets]
+    count, small_first = len(sets), reading_cost(sets)
+    for order in permutations(range(count)):
+        cost = reading_cost([sets[i] for i in order])
+        assert small_first * count <= (2 * count - 2) * cost
+        assert reading_cost(nested) <= reading_cost([nested[i] for i in order]) >= cost
+
+
+def test_the_bound_on_the_order_is_reached() -> None:
+    """Danh sách rời với mọi danh sách khác đứng cuối cùng thì tốn đúng 2 - 2/m lần."""
+    for count in range(2, 8):
+        sets = [frozenset(range(10))] * (count - 1) + [frozenset(range(10, 20))]
+        assert reading_cost(sets) * count == (2 * count - 2) * reading_cost(sets[::-1])
 
 
 @pytest.mark.parametrize(

@@ -26,6 +26,7 @@ STEPS: dict[str, tuple[Sequence[str], str]] = {
     "correctness": (["run_correctness.py"], "N2: đối chứng với vét cạn"),
     "case": (["run_case.py"], "N2: một ca kiểm chứng làm trọn, so từng bài"),
     "lists": (["run_lists.py"], "E1 đến E3: giao danh sách, xâu bit, nén"),
+    "order": (["run_order.py"], "E14, M4: thứ tự giao so với thứ tự tốt nhất"),
     "fuzzy": (["run_fuzzy.py"], "E4: cây BK"),
     "latency": (["run_latency.py"], "E5, E6: bộ tối ưu và thời gian truy vấn"),
     "speedup": (["run_speedup.py"], "E7: trước và sau các vòng tối ưu"),
