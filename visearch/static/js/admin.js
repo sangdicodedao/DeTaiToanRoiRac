@@ -101,7 +101,7 @@ export const AdminPage = {
           <template v-if="deleted > 0">Trong đó {{ count(deleted) }} tài liệu đã xóa, đang chờ dọn. </template>
           <span class="quiet">Tài liệu mới vào một đoạn nhỏ nên tìm được ngay, các đoạn cỡ gần nhau được gộp dần.</span>
         </p>
-        <button v-if="data.index.segments.length > 1" class="button" :disabled="busy" @click="compact">
+        <button v-if="data.index.mergeable" class="button" :disabled="busy" @click="compact">
           {{ busy ? "Đang gộp…" : "Gộp thành một đoạn" }}
         </button>
       </template>

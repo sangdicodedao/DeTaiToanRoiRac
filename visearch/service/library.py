@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 import threading
-from collections import deque
+from collections import Counter, deque
 from collections.abc import Callable, Iterator
 from contextlib import ExitStack, suppress
 from dataclasses import dataclass
@@ -171,15 +171,19 @@ class Library:
 
     # ---- thống kê ----------------------------------------------------------------------
 
-    def record(self, total: float, index: float) -> None:
+    def record(self, total: float, index: float) -> float:
+        """Ghi lại thời gian của một lượt tìm và trả về thời gian cả lượt."""
         self.timings.append(Timing(total, index))
+        return total
 
     def index_sizes(self) -> dict[str, Any]:
         """Kích thước các thành phần của chỉ mục; tính lại khi chỉ mục đổi phiên bản."""
-        snapshot = self.engine.index.snapshot
+        index = self.engine.index
+        snapshot = index.snapshot
         if self._sizes[0] != snapshot.version:
             self._sizes = (snapshot.version, _measure(snapshot))
         return self._sizes[1] | {
+            "mergeable": index.mergeable,
             "file_bytes": _files_size(self.index_folder),
             "titles_file_bytes": _files_size(self.titles_folder),
         }
@@ -217,23 +221,18 @@ def _files_size(folder: Path) -> int:
 
 
 def _measure(snapshot: Snapshot) -> dict[str, Any]:
-    parts = {"docs": 0, "tfs": 0, "positions": 0}
-    postings = tokens = dictionary = 0
+    sizes = Counter({"docs": 0, "tfs": 0, "positions": 0, "postings": 0, "dictionary": 0})
     for segment in snapshot.segments:
-        for name, bits in segment.bit_sizes().items():
-            parts[name] += bits
-        postings += int(segment.df.sum())
-        tokens += segment.n_tokens
-        dictionary += sum(len(term.encode()) + 1 for term in segment.terms)
+        sizes.update(segment.sizes)
     return {
         "n_docs": snapshot.n_docs,
         "n_terms": snapshot.n_terms,
         "n_tokens": snapshot.total_len,
         "avgdl": snapshot.avgdl,
-        "postings": postings,
-        "occurrences": tokens,
-        "bits": parts,
-        "dictionary_bytes": dictionary,
+        "postings": sizes["postings"],
+        "occurrences": sum(segment.n_tokens for segment in snapshot.segments),
+        "bits": {name: sizes[name] for name in ("docs", "tfs", "positions")},
+        "dictionary_bytes": sizes["dictionary"],
         "segments": [
             {"n_docs": s.n_docs, "n_tokens": s.n_tokens, "bytes": int(s.words.nbytes)} for s in snapshot.segments
         ],

@@ -9,7 +9,6 @@ cây BK cắt tỉa mà không bỏ sót (Định lý 6.2).
 from __future__ import annotations
 
 from collections.abc import Iterable
-from itertools import chain
 from typing import NamedTuple
 
 import numpy as np
@@ -138,7 +137,16 @@ def _renumber(codes, starts, child, sibling, edge, order, place, codes2, starts2
     starts2[order.size] = at
 
 
-class _Tree(NamedTuple):
+def codes_of(text: str) -> np.ndarray:
+    """``symbol_codes`` của một chuỗi dài. Bảng chữ nhỏ hơn chuỗi nhiều nên mỗi chữ chỉ tính mã một lần."""
+    letters = np.frombuffer(text.encode("utf-32-le"), dtype=np.int32)
+    table = np.zeros(int(letters.max()) + 1, dtype=np.int32)
+    used = np.flatnonzero(np.bincount(letters))
+    table[used] = symbol_codes("".join(map(chr, used.tolist())))
+    return table[letters]
+
+
+class Tree(NamedTuple):
     """Các mảng của cây; mỗi lần chèn tạo bộ mới nên luồng đang tìm không bị ảnh hưởng."""
 
     codes: np.ndarray  # mã chữ của mọi từ, nối tiếp
@@ -150,7 +158,7 @@ class _Tree(NamedTuple):
     words: list[str]
 
 
-def _in_visit_order(tree: _Tree) -> _Tree:
+def _in_visit_order(tree: Tree) -> Tree:
     """Cùng cây ấy, nhưng các nút nằm trong bộ nhớ theo thứ tự ``_search`` đi qua chúng.
 
     Số nút phải xét không đổi; chỉ là dữ liệu của nút kế tiếp thường đã có sẵn trong bộ nhớ đệm của bộ xử lý.
@@ -161,7 +169,7 @@ def _in_visit_order(tree: _Tree) -> _Tree:
     codes, starts, child, sibling, edge = (np.empty_like(array) for array in tree[:5])
     _renumber(*tree[:5], order, place, codes, starts, child, sibling, edge)
     words = [tree.words[node] for node in order.tolist()]
-    return _Tree(codes, starts, child, sibling, edge, tree.longest, words)
+    return Tree(codes, starts, child, sibling, edge, tree.longest, words)
 
 
 class BKTree:
@@ -170,8 +178,19 @@ class BKTree:
     def __init__(self, words: Iterable[str] = ()) -> None:
         self._known: set[str] = set()
         none = np.empty(0, dtype=np.int32)
-        self._tree = _Tree(none, np.zeros(1, dtype=np.int64), none, none, none, 0, [])
+        self._tree = Tree(none, np.zeros(1, dtype=np.int64), none, none, none, 0, [])
         self.extend(words)
+
+    @classmethod
+    def grown(cls, tree: Tree, known: set[str]) -> BKTree:
+        """Cây đã dựng sẵn từ các từ ``known``."""
+        made = cls()
+        made._tree, made._known = tree, known
+        return made
+
+    @property
+    def nodes(self) -> Tree:
+        return self._tree
 
     @property
     def words(self) -> list[str]:
@@ -191,9 +210,8 @@ class BKTree:
         old = self._tree
         first, last = len(old.words), len(old.words) + len(fresh)
         lengths = np.fromiter(map(len, fresh), dtype=np.int64, count=len(fresh))
-        added = np.fromiter(chain.from_iterable(map(symbol_codes, fresh)), dtype=np.int32, count=int(lengths.sum()))
-        tree = _Tree(
-            np.concatenate([old.codes, added]),
+        tree = Tree(
+            np.concatenate([old.codes, codes_of("".join(fresh))]),
             np.concatenate([old.starts, old.starts[-1] + np.cumsum(lengths)]),
             _grown(old.child, last),
             _grown(old.sibling, last),

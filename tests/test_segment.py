@@ -93,10 +93,11 @@ def test_peaks_of_every_window(documents: dict[int, str], saturating: bool, shif
 @given(corpora())
 def test_component_sizes_add_up(documents: dict[int, str]) -> None:
     segment = build(documents)
-    sizes = segment.bit_sizes()
-    assert sum(sizes.values()) == segment.offsets[-1]
+    sizes = segment.sizes
+    assert sizes["docs"] + sizes["tfs"] + sizes["positions"] == segment.offsets[-1]
     assert sizes["docs"] == sum(int(ef_bits(int(df), segment.span)) for df in segment.df)
     assert sizes["tfs"] == sum(int(ef_bits(int(df), int(cf))) for df, cf in zip(segment.df, segment.cf, strict=True))
+    assert (sizes["postings"], segment.n_terms) == (segment.df.sum(), len(segment.terms))
 
 
 @given(corpora(), corpora(), st.data())

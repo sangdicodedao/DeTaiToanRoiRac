@@ -7,12 +7,12 @@ khi ghi, nên văn bản lấy ra dùng được ngay để đếm âm tiết v�
 from __future__ import annotations
 
 import hashlib
+import re
 import sqlite3
 from bisect import bisect_right
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
-from itertools import accumulate
 from pathlib import Path
 from typing import Any
 
@@ -61,10 +61,10 @@ def _now() -> str:
 
 def _plain(text: str) -> str:
     """Chữ thường không dấu, để lọc tên mà không phân biệt dấu và hoa thường."""
-    return strip_diacritics(normalize_text(text).lower())
+    return strip_diacritics.__wrapped__(normalize_text(text).lower())  # chuỗi dài, không đáng nhớ lại
 
 
-def _digest(title: str, text: str) -> str:
+def digest_of(title: str, text: str) -> str:
     return hashlib.sha256(f"{title}\n{text}".encode()).hexdigest()
 
 
@@ -73,12 +73,12 @@ class _Names:
 
     def __init__(self, rows: Iterable[tuple[int, str]]) -> None:
         self.ids: list[int] = []
-        names = []
+        lines = []
         for doc_id, title in rows:
             self.ids.append(doc_id)
-            names.append("\n" + _plain(title).replace("\n", " "))
-        self.text = "".join(names)
-        self.starts = list(accumulate(map(len, names), initial=0))
+            lines.append("\n" + title.replace("\n", " "))
+        self.text = _plain("".join(lines))  # bỏ dấu cả chuỗi một lần nhanh hơn từng tên, và không làm đổi số dòng
+        self.starts = [*(found.start() for found in re.finditer("\n", self.text)), len(self.text)]
 
     def find(self, part: str) -> Iterator[int]:
         """Số thứ tự các tên có chứa ``part``. Mỗi tên đứng sau một dấu xuống dòng, nên ``"\\n" + chữ`` là tên bắt
@@ -139,7 +139,7 @@ class Store:
 
     def add(self, title: str, text: str, source: str) -> int:
         title, text = normalize_text(title), normalize_text(text)
-        digest = _digest(title, text)
+        digest = digest_of(title, text)
         with self._connect() as db:
             row = db.execute("SELECT id FROM documents WHERE sha256 = ?", (digest,)).fetchone()
             if row is not None:
@@ -160,7 +160,7 @@ class Store:
             before = db.total_changes
             db.executemany(
                 "INSERT OR IGNORE INTO documents (title, source, added_at, sha256, text) VALUES (?, ?, ?, ?, ?)",
-                ((title, source, now, _digest(title, text), text) for title, text, source in clean),
+                ((title, source, now, digest_of(title, text), text) for title, text, source in clean),
             )
             added = db.total_changes - before
         self._version = object()
@@ -190,49 +190,64 @@ class Store:
 
         Lọc không phân biệt dấu và hoa thường.
         """
+        if needle := _plain(title.strip()):
+            names = self._all_names()
+            found = sorted((names.ids[i] for i in names.find(needle)), reverse=True)
+            total, ids = len(found), found[offset : offset + limit]
+        else:
+            total, ids = self.count(), self._newest(offset, limit)
+        return total, self._summaries(ids)
+
+    def _newest(self, offset: int, limit: int) -> list[int]:
         with self._connect() as db:
-            if needle := _plain(title.strip()):
-                names = self._all_names(db)
-                found = sorted((names.ids[i] for i in names.find(needle)), reverse=True)
-                total, ids = len(found), found[offset : offset + limit]
-            else:
-                total = self.count()
-                page = "SELECT id FROM documents ORDER BY id DESC LIMIT ? OFFSET ?"
-                ids = [row["id"] for row in db.execute(page, (limit, offset))]
-            marks = ",".join("?" * len(ids))
+            page = db.execute("SELECT id FROM documents ORDER BY id DESC LIMIT ? OFFSET ?", (limit, offset))
+            return [row["id"] for row in page]
+
+    def _summaries(self, ids: list[int]) -> list[dict[str, Any]]:
+        """Thông tin của các tài liệu ``ids``, trừ nội dung, mới nhất trước."""
+        marks = ",".join("?" * len(ids))
+        with self._connect() as db:
             rows = db.execute(
                 "SELECT id, title, source, added_at, length(text) AS n_chars FROM documents"
                 f" WHERE id IN ({marks}) ORDER BY id DESC",
                 ids,
-            ).fetchall()
-        return total, [dict(row) for row in rows]
+            )
+            return [dict(row) for row in rows]
 
     def complete_title(self, text: str, limit: int) -> list[dict[str, Any]]:
         """Các tài liệu có tên bắt đầu bằng ``text``, rồi tới tên có một từ bắt đầu như vậy; tên ngắn đứng trước."""
         needle = _plain(text.strip())
         if not needle:
             return []
-        with self._connect() as db:
-            names = self._all_names(db)
-            found: dict[int, None] = {}
-            for part in ("\n" + needle, " " + needle):
-                if len(found) < limit:
-                    found |= dict.fromkeys(sorted(names.find(part), key=names.length))
-            ids = [names.ids[i] for i in found][:limit]
-            marks = ",".join("?" * len(ids))
-            titles = dict(db.execute(f"SELECT id, title FROM documents WHERE id IN ({marks})", ids).fetchall())
+        names = self._all_names()
+        found: dict[int, None] = {}
+        for part in ("\n" + needle, " " + needle):
+            if len(found) < limit:
+                found |= dict.fromkeys(sorted(names.find(part), key=names.length))
+        ids = [names.ids[i] for i in found][:limit]
+        titles = self._titles_of(ids)
         return [{"id": doc_id, "title": titles[doc_id]} for doc_id in ids if doc_id in titles]
 
-    def _all_names(self, db: sqlite3.Connection) -> _Names:
+    def _titles_of(self, ids: list[int]) -> dict[int, str]:
+        marks = ",".join("?" * len(ids))
+        with self._connect() as db:
+            return dict(db.execute(f"SELECT id, title FROM documents WHERE id IN ({marks})", ids).fetchall())
+
+    def _all_names(self) -> _Names:
         """Danh sách tên mới nhất. Phiên bản được ghi lại trước khi đọc, nên nếu có ai thêm hay xóa tài liệu trong lúc
         đang đọc thì lần hỏi sau sẽ đọc lại.
         """
         version, kept = self._version, self._names
         if kept is None or kept[0] is not version:
-            # Chỉ đọc chỉ mục documents_title, không mở nội dung các tài liệu.
-            rows = db.execute("SELECT id, title FROM documents INDEXED BY documents_title")
-            kept = self._names = (version, _Names((row["id"], row["title"]) for row in rows))
+            kept = self._names = (version, _Names(self._title_rows()))
         return kept[1]
+
+    def _title_rows(self) -> Iterator[tuple[int, str]]:
+        """(id, tên) của mọi tài liệu, xếp theo tên."""
+        with self._connect() as db:
+            # Chỉ đọc chỉ mục documents_title, không mở nội dung các tài liệu.
+            for row in db.execute("SELECT id, title FROM documents INDEXED BY documents_title"):
+                yield row["id"], row["title"]
 
     def count(self) -> int:
         with self._connect() as db:

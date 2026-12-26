@@ -68,7 +68,7 @@ class Snapshot:
         size = 0
         for i, segment in enumerate(self.segments):  # đoạn lớn đứng trước, nên phần lớn từ không phải tra lại
             earlier = [other.vocab for other in self.segments[:i]]
-            size += sum(1 for t in segment.terms if not any(t in v for v in earlier)) if earlier else len(segment.terms)
+            size += sum(1 for t in segment.terms if not any(t in v for v in earlier)) if earlier else segment.n_terms
         return size - sum(1 for term in self.deleted_df if self.df(term) == 0)
 
     def df(self, term: str) -> int:
@@ -126,8 +126,10 @@ class Snapshot:
 class Index:
     """Bên ghi của chỉ mục. Mọi thao tác ghi tạo ảnh chụp mới rồi thay trong một phép gán."""
 
-    def __init__(self, snapshot: Snapshot | None = None) -> None:
+    def __init__(self, snapshot: Snapshot | None = None, fixed: int = 0) -> None:
+        """``fixed`` đoạn đầu không bao giờ bị gộp: đoạn có sẵn của bản trực tuyến không nằm trọn trong bộ nhớ."""
         self.snapshot = snapshot or Snapshot()
+        self.fixed = fixed
         self._write_lock = threading.RLock()
 
     # ---- cập nhật ----------------------------------------------------------------------
@@ -161,7 +163,7 @@ class Index:
             old.total_len + segment.n_tokens,
             old.deleted_df,
         )
-        while len(self.snapshot.segments) >= 2:
+        while len(self.snapshot.segments) >= self.fixed + 2:
             before, last = self.snapshot.segments[-2:]
             if before.n_tokens > 2 * last.n_tokens:
                 break
@@ -188,15 +190,20 @@ class Index:
                 self.compact()
             return True
 
+    @property
+    def mergeable(self) -> bool:
+        """Còn đoạn để gộp hay không."""
+        return len(self.snapshot.segments) > self.fixed + 1
+
     def compact(self) -> None:
-        """Gộp tất cả thành một đoạn và bỏ hẳn các tài liệu đã xóa."""
+        """Gộp tất cả, trừ các đoạn cố định, thành một đoạn và bỏ hẳn các tài liệu đã xóa."""
         with self._write_lock:
-            while len(self.snapshot.segments) > 1:
-                sizes = [s.n_tokens for s in self.snapshot.segments]
+            while self.mergeable:
+                sizes = [s.n_tokens for s in self.snapshot.segments[self.fixed :]]
                 pair_sizes = [a + b for a, b in pairwise(sizes)]
-                self._merge_at(pair_sizes.index(min(pair_sizes)))
-            if self.snapshot.segments and self.snapshot.has_deleted:
-                self._merge_at(0)
+                self._merge_at(self.fixed + pair_sizes.index(min(pair_sizes)))
+            if len(self.snapshot.segments) > self.fixed and self.snapshot.has_deleted:
+                self._merge_at(self.fixed)
 
     def _merge_at(self, i: int) -> None:
         """Gộp đoạn i với đoạn i + 1 (hoặc chỉ dọn đoạn i nếu nó là đoạn duy nhất)."""

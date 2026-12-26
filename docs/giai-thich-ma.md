@@ -317,7 +317,7 @@ lần đoạn sau:
 
 ```python
 # index.py
-        while len(self.snapshot.segments) >= 2:
+        while len(self.snapshot.segments) >= self.fixed + 2:
             before, last = self.snapshot.segments[-2:]
             if before.n_tokens > 2 * last.n_tokens:
                 break
@@ -326,7 +326,8 @@ lần đoạn sau:
 
 Lúc vòng lặp dừng, mỗi đoạn lớn hơn hai lần đoạn đứng sau, nên một chỉ mục n âm tiết có không quá 2 + log₂ n đoạn. Chi phí
 gộp chia đều ra là O(log n) cho mỗi âm tiết được thêm (Mệnh đề 7.1). Gộp hết thành một đoạn sau mỗi lần thêm thì tìm nhanh hơn
-một chút, nhưng thêm một tài liệu phải chép lại cả chỉ mục.
+một chút, nhưng thêm một tài liệu phải chép lại cả chỉ mục. `fixed` là số đoạn đầu không bao giờ gộp: bằng 0 ở bản cài, bằng
+1 ở bản trực tuyến, nơi đoạn 100.000 bài có sẵn không nằm trọn trong bộ nhớ.
 
 ### Xóa
 

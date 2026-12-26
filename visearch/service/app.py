@@ -137,8 +137,7 @@ def create_app(kept: Path | Library, allowed_hosts: Sequence[str] = LOCAL_HOSTS)
             "plan_tree": asdict(result.trace) if result.trace else None,
         }
         # Thời gian người dùng thật sự chờ máy chủ: gồm cả đọc kho, giải thích điểm và cắt đoạn trích.
-        answer["total_millis"] = total = (perf_counter() - started) * 1000
-        library.record(total, result.millis)
+        answer["total_millis"] = library.record((perf_counter() - started) * 1000, result.millis)
         return answer
 
     @app.get("/api/suggest")

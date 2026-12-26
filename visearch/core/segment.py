@@ -17,10 +17,11 @@ from __future__ import annotations
 
 import itertools
 import zlib
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
-from typing import BinaryIO
+from typing import Any, BinaryIO
 
 import numpy as np
 from numba import njit
@@ -105,7 +106,7 @@ def _encode_all(words, offsets, start, docs, poss, df, span, pos_total):
 
 
 @njit(cache=True)
-def _offsets(df, cf, pos_total, span):
+def term_offsets(df, cf, pos_total, span):
     """Vị trí bit bắt đầu của từng từ, suy ra từ kích thước Elias-Fano."""
     out = np.empty(df.size + 1, dtype=np.int64)
     bit = 0
@@ -311,7 +312,7 @@ def _fill_peaks(words, offset, df, cf, span, doc_len, saturating, scale, c0, c1,
         out[d >> shift] = max(out[d >> shift], value)
 
 
-_next_uid = itertools.count(1).__next__
+next_uid = itertools.count(1).__next__
 
 
 class Segment:
@@ -328,7 +329,7 @@ class Segment:
         pos_total: np.ndarray,
         words: np.ndarray,
     ) -> None:
-        self.uid = _next_uid()  # phân biệt các đoạn trong một tiến trình
+        self.uid = next_uid()  # phân biệt các đoạn trong một tiến trình
         self.base = base
         self.span = int(doc_len.size)
         self.doc_len = doc_len
@@ -339,13 +340,17 @@ class Segment:
         self.cf = cf
         self.pos_total = pos_total
         self.words = words
-        self.offsets = _offsets(df, cf, pos_total, self.span)
+        self.offsets = term_offsets(df, cf, pos_total, self.span)
         self.file_name: str | None = None  # tên tệp nếu đoạn đã được lưu
         self._peaks: dict[tuple[int, bool, int, int], np.ndarray] = {}
 
     @cached_property
     def n_tokens(self) -> int:
         return int(self.cf.sum())
+
+    @cached_property
+    def n_terms(self) -> int:
+        return len(self.terms)
 
     @property
     def avgdl(self) -> float:
@@ -374,13 +379,21 @@ class Segment:
             raise OverflowError("đoạn chỉ mục quá lớn cho địa chỉ 32 bit")
         return start.astype(np.int32)
 
+    def words_for(self, tids: Iterable[int]) -> np.ndarray:
+        """Mảng từ máy, trong đó dãy tài liệu và dãy tần suất của các từ ``tids`` đã có đủ.
+
+        Mọi hàm đọc đều lấy mảng qua đây, nên bản trực tuyến chỉ cần thay hàm này để tải dần phần còn thiếu.
+        """
+        return self.words
+
     def docs(self, tid: int) -> np.ndarray:
         """docID toàn cục của mọi tài liệu chứa từ (kể cả tài liệu đã đánh dấu xóa)."""
-        return decode_docs(self.words, self.offsets[tid], int(self.df[tid]), self.span, self.base)
+        return decode_docs(self.words_for([tid]), self.offsets[tid], int(self.df[tid]), self.span, self.base)
 
     def docs_of_any(self, tids: list[int]) -> np.ndarray:
         """Hợp danh sách tài liệu của nhiều từ, tính trong phạm vi đoạn."""
-        lists = [decode_docs(self.words, self.offsets[t], int(self.df[t]), self.span, 0) for t in tids]
+        words = self.words_for(tids)
+        lists = [decode_docs(words, self.offsets[t], int(self.df[t]), self.span, 0) for t in tids]
         if len(lists) > 2:
             joined = union_many(lists, self.span)
         else:
@@ -389,10 +402,10 @@ class Segment:
 
     def intersect(self, tid: int, docs: np.ndarray) -> np.ndarray:
         """Các tài liệu của ``docs`` (docID toàn cục, thuộc đoạn này) có chứa từ, tìm ngay trên danh sách nén."""
-        return ef_intersect(self.words, self.offsets[tid], int(self.df[tid]), self.span, self.base, docs)
+        return ef_intersect(self.words_for([tid]), self.offsets[tid], int(self.df[tid]), self.span, self.base, docs)
 
     def frequencies(self, tid: int) -> np.ndarray:
-        return decode_tfs(self.words, self.offsets[tid], int(self.df[tid]), int(self.cf[tid]), self.span)
+        return decode_tfs(self.words_for([tid]), self.offsets[tid], int(self.df[tid]), int(self.cf[tid]), self.span)
 
     def addresses(self, tids: list[int], wanted: np.ndarray) -> np.ndarray:
         """Địa chỉ của các từ ``tids`` trong những tài liệu ``wanted`` (docID toàn cục), đều tăng ngặt."""
@@ -411,15 +424,16 @@ class Segment:
         start = int(self.offsets[tid])
         df, cf = int(self.df[tid]), int(self.cf[tid])
         stop = start + int(ef_bits(df, self.span)) + int(ef_bits(df, cf))
-        return Block(self.words[start >> 6 : ((stop + 63) >> 6) + 1], start & 63, df, cf, tid)
+        return Block(self.words_for([tid])[start >> 6 : ((stop + 63) >> 6) + 1], start & 63, df, cf, tid)
 
     def group(self, members: list[tuple[int, int]]) -> tuple[np.ndarray, np.ndarray]:
         """Gộp nhiều từ (tid, hệ số): theo từng tài liệu, tổng hệ số * tf và hệ số lớn nhất."""
         counts = np.zeros(self.span, dtype=np.int32)
         best = np.zeros(self.span, dtype=np.int32)
+        words = self.words_for([tid for tid, _ in members])
         for tid, factor in members:
             _add_frequencies(
-                self.words, self.offsets[tid], int(self.df[tid]), int(self.cf[tid]), self.span,
+                words, self.offsets[tid], int(self.df[tid]), int(self.cf[tid]), self.span,
                 factor, counts, best,
             )  # fmt: skip
         return counts, best
@@ -462,15 +476,22 @@ class Segment:
 
     # ---- kích thước và lưu trữ -------------------------------------------------------
 
-    def bit_sizes(self) -> dict[str, int]:
-        """Số bit của từng thành phần nén."""
+    @cached_property
+    def sizes(self) -> dict[str, int]:
+        """Số bit của ba dãy nén, số mục của các danh sách và số byte của từ điển (mỗi từ thêm một byte ngăn cách)."""
         docs = tfs = 0
         for df, count in zip(*np.unique(self.df, return_counts=True), strict=True):
             docs += int(ef_bits(int(df), self.span)) * int(count)
         pairs, count_pairs = np.unique(np.stack([self.df, self.cf]), axis=1, return_counts=True)
         for (df, cf), count in zip(pairs.T, count_pairs, strict=True):
             tfs += int(ef_bits(int(df), int(cf))) * int(count)
-        return {"docs": docs, "tfs": tfs, "positions": int(self.offsets[-1]) - docs - tfs}
+        return {
+            "docs": docs,
+            "tfs": tfs,
+            "positions": int(self.offsets[-1]) - docs - tfs,
+            "postings": int(self.df.sum()),
+            "dictionary": sum(len(term.encode()) + 1 for term in self.terms),
+        }
 
     def save(self, path: Path) -> None:
         """Ghi một tệp .npz; siêu dữ liệu nén VByte, từ điển nén zlib."""
@@ -583,7 +604,7 @@ class SegmentBuilder:
         _shapes(start, docs, poss, df, pos_total)
 
         span = int(doc_len.size)
-        offsets = _offsets(df, cf, pos_total, span)
+        offsets = term_offsets(df, cf, pos_total, span)
         words = np.zeros((int(offsets[-1]) + 63) // 64 + 1, dtype=np.uint64)
         _encode_all(words, offsets, start, docs, poss, df, span, pos_total)
         return Segment(base, doc_len, len(self.doc_ids), terms, df, cf, pos_total, words)
@@ -659,10 +680,13 @@ def _merge_terms(
             _encode_term(words, offsets[t], docs, poss, 0, size, np.int64(df[t]), span, pos_total[t])
 
 
-def merge_segments(a: Segment, b: Segment | None, live_words: np.ndarray) -> tuple[Segment, dict[str, int]]:
+def merge_segments(
+    a: Segment, b: Segment | None, live_words: np.ndarray, order: Callable[[str], Any] | None = None
+) -> tuple[Segment, dict[str, int]]:
     """Gộp a với b (b nằm sau a), bỏ tài liệu có bit 0 trong ``live_words``.
 
-    Trả về đoạn mới và, với mỗi từ, số tài liệu đã xóa vừa bị loại khỏi danh sách của từ đó.
+    Các từ của đoạn mới xếp theo khóa ``order``, mặc định là thứ tự mã chữ. Trả về đoạn mới và, với mỗi từ, số tài liệu
+    đã xóa vừa bị loại khỏi danh sách của từ đó.
     """
     if b is None:
         b = Segment(
@@ -671,7 +695,7 @@ def merge_segments(a: Segment, b: Segment | None, live_words: np.ndarray) -> tup
         )  # fmt: skip
     if b.base < a.base + a.span:
         raise ValueError("hai đoạn phải rời nhau và đúng thứ tự")
-    terms = sorted(a.vocab.keys() | b.vocab.keys())
+    terms = sorted(a.vocab.keys() | b.vocab.keys(), key=order)
     map_a = np.fromiter((a.vocab.get(t, -1) for t in terms), dtype=np.int64, count=len(terms))
     map_b = np.fromiter((b.vocab.get(t, -1) for t in terms), dtype=np.int64, count=len(terms))
 
@@ -706,7 +730,7 @@ def merge_segments(a: Segment, b: Segment | None, live_words: np.ndarray) -> tup
     if keep.size < size:
         terms = [terms[i] for i in keep]
         map_a, map_b, df, cf, pos_total = map_a[keep], map_b[keep], df[keep], cf[keep], pos_total[keep]
-    offsets = _offsets(df, cf, pos_total, span)
+    offsets = term_offsets(df, cf, pos_total, span)
     words = np.zeros((int(offsets[-1]) + 63) // 64 + 1, dtype=np.uint64)
     run(offsets, words)
     return Segment(a.base, doc_len, int(alive.sum()), terms, df, cf, pos_total, words), purged

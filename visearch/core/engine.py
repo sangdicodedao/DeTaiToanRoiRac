@@ -72,6 +72,8 @@ class Result:
 class SearchEngine:
     """Tìm trên toàn văn; tên bài có thêm một chỉ mục riêng để bài đúng tên đứng trước."""
 
+    resolver = Resolver
+
     def __init__(self, index: Index | None = None, titles: Index | None = None) -> None:
         self.index = index or Index()
         self.titles = titles or Index()
@@ -167,7 +169,7 @@ class SearchEngine:
             shared = Memo()
             self._shared[name] = (snapshot.version, shared)
         fold = options.fold and _unaccented(words)
-        return Resolver(snapshot, self.fuzzy, fold, options.delta, shared, ranked)
+        return self.resolver(snapshot, self.fuzzy, fold, options.delta, shared, ranked)
 
     def forget(self) -> None:
         """Bỏ mọi kết quả nhớ sẵn, để thí nghiệm đo được thời gian của lần tìm đầu."""
