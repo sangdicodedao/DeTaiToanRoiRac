@@ -35,6 +35,8 @@ def save_trees(library: Library, folder: Path) -> None:
 def start(folder: str) -> Callable[[Request], Awaitable[Reply]]:
     """Mở kho trong ``folder`` và trả về hàm trả lời một yêu cầu HTTP."""
     _adapt()
+    from fastapi import HTTPException
+
     from visearch.service import app as service
 
     service.STATIC.mkdir(exist_ok=True)  # giao diện nằm ngoài Python, ứng dụng chỉ đòi có thư mục này
@@ -42,6 +44,12 @@ def start(folder: str) -> Callable[[Request], Awaitable[Reply]]:
     library = app.state.library
     library.engine.fuzzy.exact, library.engine.fuzzy.folded = pickle.loads(Path(folder, TREES).read_bytes())
     library.warm_up()
+
+    def refuse() -> None:
+        message = "Gộp cả kho cần mã máy, thứ mà trình duyệt không chạy được. Hãy dùng bản cài trên máy."
+        raise HTTPException(501, message)
+
+    vars(library).update(compact=refuse)  # để nguyên thì mọi việc khác phải đứng chờ 40 giây
 
     async def answer(request: Request) -> Reply:
         """Đưa yêu cầu thẳng vào ứng dụng theo giao thức ASGI."""

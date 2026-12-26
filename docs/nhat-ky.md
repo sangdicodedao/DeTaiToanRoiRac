@@ -1080,8 +1080,8 @@ def read_bits(words, pos, width):
     return pair >> (pos & 63) & (1 << width) - 1
 ```
 
-Hai cây BK của phần chịu lỗi gõ thì dựng sẵn rồi gửi kèm: trang mở trong 7,4 giây thay vì 73 giây, chưa kể lúc tải. Với 2 009 tài liệu, trung vị
-thời gian trả lời là 22 ms cho truy vấn Boole, 111 ms cho cụm từ, 148 ms khi gõ không dấu, 0,8 giây khi cho sai hai chữ.
+Hai cây BK của phần chịu lỗi gõ thì dựng sẵn rồi gửi kèm: trang mở trong 7,4 giây thay vì 73 giây, chưa kể lúc tải. Với kho thử 2 009 tài liệu,
+trung vị thời gian trả lời là 22 ms cho truy vấn Boole, 111 ms cho cụm từ, 148 ms khi gõ không dấu, 0,8 giây khi cho sai hai chữ.
 
 **Lỗi tìm thấy.**
 
@@ -1089,10 +1089,15 @@ thời gian trả lời là 22 ms cho truy vấn Boole, 111 ms cho cụm từ, 1
    và đọc không có nội dung gửi kèm nên vẫn chạy, chỉ lộ khi thử đúng việc thêm tệp.
 2. *Hỏng mà không báo.* Cho hỏng lần lượt từng tệp mà trang phải tải thì có một tệp làm trang chờ mãi: mã máy của Python. Pyodide gặp lỗi ở đó chỉ
    ghi một dòng cảnh báo. Trình duyệt đời cũ, không dịch được tệp này, sẽ rơi đúng vào cảnh ấy. Nay cả mười kiểu hỏng đã thử đều có lời báo.
+3. *Bấm một nút, cả trang đứng 41 giây.* Nút "Gộp thành một đoạn" ở trang Quản trị phải giải mã rồi nén lại từng số của cả kho, việc chỉ hợp với
+   mã máy. Mọi yêu cầu khác xếp hàng sau nó. Bản trực tuyến nay trả lời ngay rằng việc này cần bản cài trên máy.
+4. *Ứng dụng lên được 18 giây thì bị trang khác đè.* Mục Pages của kho đang chọn nguồn là một nhánh, nên GitHub cũng tự dựng README thành trang web
+   và đưa lên sau. Chỉ phát hiện vì sau khi thấy trang chạy vẫn kiểm lại từng tệp. README ghi rõ phải chọn nguồn nào.
 
-**Bằng chứng.** `tests/test_pages.py` dựng một kho rồi gửi cùng 24 yêu cầu tới cả hai bản, từ tìm kiếm, nạp tệp, xóa, gộp đoạn tới gán nhãn. Bỏ số
-đo thời gian ra, mọi câu trả lời giống nhau từng ký tự. Một kịch bản khác mở trang đã dựng bằng Chrome, đặt trong thư mục con như trên GitHub, và
-làm trọn các việc của người dùng. GitHub chạy cả hai trước mỗi lần thay trang; không đạt thì trang cũ giữ nguyên.
+**Bằng chứng.** `tests/test_pages.py` dựng một kho rồi gửi cùng 25 yêu cầu tới cả hai bản, từ tìm kiếm, nạp tệp, xóa tới gán nhãn. Bỏ số đo thời gian
+ra, mọi câu trả lời giống nhau từng ký tự. Một kịch bản khác mở trang đã dựng bằng Chrome, đặt trong thư mục con như trên GitHub, và làm trọn các
+việc của người dùng. GitHub chạy cả hai trước mỗi lần thay trang; không đạt thì trang cũ giữ nguyên. Mở chính link công khai bằng Chrome: lần đầu
+tải 20 MB, 8,9 giây sau thì dùng được; tệp 120 trang nạp mất 2,2 giây.
 
 **Còn chưa ai kiểm.** Mới thử bằng Chrome trên máy tính. Firefox, Safari và điện thoại thật thì chưa.
 

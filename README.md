@@ -61,8 +61,9 @@ python run.py --data data/viwiki
 Trang <https://sangdicodedao.github.io/DeTaiToanRoiRac/> chạy trọn ViSearch trong trình duyệt của người xem bằng
 [Pyodide](https://pyodide.org), không có máy chủ nào phía sau. Mã nguồn vẫn là một, chỉ khác bản cài trên máy ở ba điểm:
 
-- Kho gồm phần đầu của 2 000 bài Wikipedia và 9 tài liệu mẫu. Lần mở đầu tiên phải tải khoảng 30 MB.
-- Tìm chậm hơn, thường 0,02 đến 0,2 giây, vì trình duyệt không chạy được mã máy của Numba.
+- Kho gồm phần đầu của 2 000 bài Wikipedia và 9 tài liệu mẫu. Lần mở đầu tiên phải tải khoảng 20 MB.
+- Tìm chậm hơn, thường 0,02 đến 0,2 giây, vì trình duyệt không chạy được mã máy của Numba. Cũng vì vậy mà nút gộp chỉ
+  mục ở trang Quản trị không dùng được.
 - Tệp thêm vào và nhãn đã gán không rời khỏi máy người xem, tải lại trang là mất.
 
 ```
@@ -70,7 +71,9 @@ python pages/build.py                     # dựng trang vào dist/
 pytest tests/test_pages.py                # so câu trả lời với bản cài trên máy, dùng thử trang vừa dựng bằng Chrome
 ```
 
-Mã mới lên nhánh `main` thì GitHub tự làm hai bước đó, đạt mới thay trang đang chạy (`.github/workflows/pages.yml`).
+Mã mới lên nhánh `main` thì GitHub tự làm hai bước đó, đạt mới thay trang đang chạy (`.github/workflows/pages.yml`). Trong
+phần cài đặt của kho, mục Pages phải chọn nguồn là GitHub Actions; để "Deploy from a branch" thì GitHub dựng README này
+thành một trang khác và đè lên ứng dụng.
 
 ## Kiểm thử và thực nghiệm
 

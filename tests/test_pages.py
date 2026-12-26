@@ -60,14 +60,15 @@ REQUESTS: list[Request] = [
     upload(a_txt="Sổ gieo mạ".encode(), b_docx=docx_bytes("Sổ gặt lúa"), c_pdf=text_pdf(b"So tay"), d_pdf=b"%PDF"),
     get("/api/search", q="so gieo ma"),
     ("DELETE", "/api/documents/2", {}, b""),
-    ("POST", "/api/compact", {}, b""),
     get("/api/search", q="gieo~1 mạ"),
+    ("POST", "/api/documents/samples", {}, b""),
     ("POST", "/api/topics", JSON, json.dumps([{"query": "mượn sách"}]).encode()),
     get("/api/topics/1/pool", annotator="An"),
     ("PUT", "/api/topics/1/judgments", JSON, json.dumps({"doc_id": 3, "annotator": "An", "grade": 2}).encode()),
     ("PUT", "/api/topics/1/judgments", JSON, b"{}"),
     get("/api/judgments.csv"),
     get("/api/evaluation"),
+    ("DELETE", "/api/topics/1", {}, b""),
 ]
 CLOCK = re.compile(r'"(total_)?(millis|micros)":[\d.e-]+|T\d\d:\d\d:\d\d')  # số đo thời gian thì mỗi lần một khác
 # Chạy pages/server.py trong một tiến trình riêng, vì nó thay ruột của vài mô-đun.
@@ -121,10 +122,12 @@ def test_both_versions_give_the_same_answers(library: Path, tmp_path: Path) -> N
             assert (status, kind) == (reply.status_code, reply.headers.get("content-type", "")), target
 
 
-def test_a_pdf_that_needs_the_missing_package_is_explained(library: Path, tmp_path: Path) -> None:
+def test_what_a_browser_cannot_do_is_explained(library: Path, tmp_path: Path) -> None:
     locked = locked_pdf(text_pdf(b"So tay"), "", "AES-256")
-    [[_, _, body]] = ask_online(library, tmp_path, [upload(a_pdf=locked)])
-    assert json.loads(body)[0]["message"].startswith("Bản trực tuyến không mở được PDF mã hóa AES.")
+    pdf, compact = ask_online(library, tmp_path, [upload(a_pdf=locked), ("POST", "/api/compact", {}, b"")])
+    assert json.loads(pdf[2])[0]["message"].startswith("Bản trực tuyến không mở được PDF mã hóa AES.")
+    assert compact[0] == 501
+    assert json.loads(compact[2])["message"].startswith("Gộp cả kho cần mã máy")
 
 
 @given(st.lists(st.integers(0, 2**64 - 1), min_size=2, max_size=4), st.data())
