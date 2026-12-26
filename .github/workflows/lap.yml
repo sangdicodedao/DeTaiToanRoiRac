@@ -1,0 +1,26 @@
+name: Mở link nhiều phiên trắng
+on:
+  push:
+    branches: [thu-trinh-duyet]
+    paths: [lap.js]
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          geckodriver --port 4444 > driver.log 2>&1 &
+          python3 lap.py firefox http://127.0.0.1:4444 '{"browserName":"firefox","moz:firefoxOptions":{"args":["-headless"]}}' 5
+      - run: |
+          chromedriver --port=4445 > driver2.log 2>&1 &
+          python3 lap.py chrome http://127.0.0.1:4445 '{"browserName":"chrome","goog:chromeOptions":{"args":["--headless=new"]}}' 5
+  safari:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          sudo safaridriver --enable
+          safaridriver -p 4444 &
+          python3 lap.py safari http://localhost:4444 '{"browserName":"safari"}' 5
