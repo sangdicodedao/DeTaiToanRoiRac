@@ -83,10 +83,21 @@ def test_worked_example_boolean(example: SearchEngine, query: str, plan: Plan, d
 
 
 def test_worked_example_phrase(example: SearchEngine) -> None:
+    [segment] = example.index.snapshot.segments
+    everything = np.arange(4, dtype=np.int32)
+    first, second = (segment.addresses([segment.vocab[word]], everything) for word in ("thư", "viện"))
+    for found, expected in (
+        (segment.token_start[:4], [0, 5, 10, 17]),
+        (first, [2, 5, 14]),
+        (second, [3, 6, 15, 17]),
+        (second - 1, [2, 5, 14, 16]),
+    ):
+        assert found.tolist() == expected
+        assert ", ".join(map(str, expected)) in EXAMPLE
     result = example.search('"thư viện"', options=Options(titles=False))
     [phrase] = result.leaves
     assert isinstance(phrase, Phrase)
-    [(docs, positions)] = result.resolver.places(phrase, np.arange(4, dtype=np.int32))
+    [(docs, positions)] = result.resolver.places(phrase, everything)
     assert (docs.tolist(), positions.tolist()) == ([0, 1, 2], [2, 0, 4])
     assert "vị trí 2 của $d_0$, vị trí 0 của $d_1$ và vị trí 4 của $d_2$" in EXAMPLE
 
@@ -94,9 +105,11 @@ def test_worked_example_phrase(example: SearchEngine) -> None:
 def test_worked_example_ranking(example: SearchEngine) -> None:
     result = example.search("thư quy", options=Options(titles=False))
     assert result.docs == [0, 2, 1]
-    numbers = [idf("bm25", 4, 3), idf("bm25", 4, 2), *result.scores]
+    weight = result.scores[1] / result.scores[0]  # d0 dài đúng bằng trung bình nên hệ số tần suất của nó là 1
+    numbers = [idf("bm25", 4, 3), idf("bm25", 4, 2), *result.scores, weight]
     shown = [f"{number:.4f}".replace(".", ",") for number in numbers]
-    assert shown == ["0,3567", "0,6931", "1,0498", "0,8716", "0,3567"]
+    assert shown == ["0,3567", "0,6931", "1,0498", "0,8716", "0,3567", "0,8302"]
+    assert round(2.2 / weight - 1, 4) == 1.65
     assert all(number in EXAMPLE for number in shown)
 
 
