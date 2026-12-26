@@ -50,6 +50,7 @@ def library(tmp_path: Path, open_library: Opener) -> Library:
     library.add("Một", "toán rời rạc", "1.txt")
     library.add("Hai", "tin học", "2.txt")
     library.add("Ba", "toán học", "3.txt")
+    library.save()
     return library
 
 
@@ -66,6 +67,7 @@ def test_add_search_delete_and_reopen(library: Library, open_library: Opener) ->
 
 def test_titles_are_indexed_on_their_own(library: Library, open_library: Opener) -> None:
     library.add("Toán", "chữ " * 50 + "toán", "4.txt")
+    library.save()
     for opened in (library, open_library(library.folder)):
         assert opened.engine.ranked("toán", 1).docs == [4], "bài đúng tên đứng trước dù dài nhất"
     library.delete(4)
@@ -92,10 +94,12 @@ def test_failed_indexing_is_rolled_back(library: Library, monkeypatch: pytest.Mo
 
 
 def test_documents_stored_but_not_indexed_are_picked_up(library: Library, open_library: Opener) -> None:
-    """Dừng sau khi ghi kho, trước khi lưu chỉ mục."""
-    library.store.add("Bốn", "hình học", "4.txt")
+    """Dừng giữa một lượt nạp: một bài đã tìm được nhưng chỉ mục chưa lưu, một bài mới kịp ghi vào kho."""
+    library.add("Bốn", "hình học", "4.txt")
+    assert found(library, "hình") == [4]
+    library.store.add("Năm", "số học", "5.txt")
     reopened = open_library(library.folder)
-    assert found(reopened, "học") == [2, 3, 4]
+    assert found(reopened, "học") == [2, 3, 4, 5]
     assert consistent(reopened)
 
 
@@ -163,6 +167,7 @@ def test_index_newer_than_the_store_is_not_used(library: Library, open_library: 
     backup = library.store.path.read_bytes()
     library.add("Bốn", "hình học", "4.txt")
     library.add("Năm", "đại số", "5.txt")
+    library.save()
     library.close()
     library.store.path.write_bytes(backup)
     reopened = open_library(library.folder)
@@ -192,6 +197,7 @@ def test_a_full_disk_does_not_lose_the_document(
     with monkeypatch.context() as patch:
         patch.setattr(os, "replace", disk_full)
         assert library.add("Bốn", "hình học", "4.txt") == 4
+        library.save()
         assert library.delete(1)
     assert "Chưa lưu được chỉ mục (đĩa đầy)" in caplog.text
     assert found(library, "hình") == [4]

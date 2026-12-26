@@ -14,6 +14,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from visearch.core.index import Index
 from visearch.core.segment import K1, B
 from visearch.service import evaluation, loaders
 from visearch.service.app import MAX_FILES, SAMPLES, STATIC, create_app
@@ -345,13 +346,21 @@ def test_timing_summary(client: TestClient) -> None:
     assert {name: timing[name] for name in expected} == expected
 
 
-def test_samples_can_be_loaded_once(client: TestClient) -> None:
+def test_samples_can_be_loaded_once(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    saved, save = [], Index.save
+
+    def recorded(index: Index, folder: Path, owner: str = "") -> None:
+        saved.append(folder.name)
+        save(index, folder, owner)
+
+    monkeypatch.setattr(Index, "save", recorded)
     first = client.post("/api/documents/samples").json()
     assert len(first) == len(list(SAMPLES.iterdir())) == 9
     assert all(item["ok"] for item in first)
     again = client.post("/api/documents/samples").json()
     assert not any(item["ok"] for item in again)
     assert [item["id"] for item in again] == [item["id"] for item in first]
+    assert saved == ["index", "titles"], "chín tệp chỉ lưu chỉ mục một lần, nạp lại toàn tệp trùng thì không lưu"
 
 
 def test_judging_and_evaluation(filled: TestClient, tmp_path: Path) -> None:

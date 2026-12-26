@@ -137,7 +137,11 @@ class Library:
     # ---- cập nhật ----------------------------------------------------------------------
 
     def add(self, title: str, text: str, source: str) -> int:
-        """Thêm một tài liệu và trả về số hiệu; ném ``DuplicateDocument`` nếu trùng nội dung."""
+        """Thêm một tài liệu và trả về số hiệu; ném ``DuplicateDocument`` nếu trùng nội dung.
+
+        Tìm được ngay, nhưng chỉ mục trên đĩa chưa đổi: nạp xong cả lượt thì gọi ``save``. Dừng trước lúc đó cũng
+        không mất gì, vì lần mở sau sẽ bù từ kho.
+        """
         with self._write_lock:
             doc_id = self.store.add(title, text, source)
             try:
@@ -146,8 +150,11 @@ class Library:
             except Exception:
                 self._remove(doc_id, title, text)
                 raise
-            self._save_both()
             return doc_id
+
+    def save(self) -> None:
+        with self._write_lock:
+            self._save_both()
 
     def delete(self, doc_id: int) -> bool:
         with self._write_lock:

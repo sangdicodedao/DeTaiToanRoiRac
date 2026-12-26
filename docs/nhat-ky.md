@@ -37,6 +37,7 @@ dùng để so trước với sau.
 | 24 | Giao diện: thiết kế lại cho người mới gặp lần đầu | 26/12 |
 | 25 | Bản trực tuyến đủ 100 000 bài | 26/12 |
 | 26 | Báo cáo theo khung của đề, và những con số lệch nhau | 26/12 |
+| 27 | Một ca kiểm thử hỏng đúng một lần | 26/12 |
 
 ---
 
@@ -1258,3 +1259,29 @@ không dựng được.
 
 **Ý nghĩa.** Báo cáo cũng là một chương trình: có đầu vào, có bước dựng, và hỏng theo cách mà không lời báo nào nói ra. Phần nào không có phép kiểm
 thì phải nhìn tận mắt, và nhìn thấy lỗi rồi thì viết phép kiểm cho nó.
+
+---
+
+## Chặng 27. Một ca kiểm thử hỏng đúng một lần
+
+**Chuyện xảy ra.** Sau một lần đẩy chỉ đổi báo cáo, CI trên Windows báo đỏ ở ca nạp 51 tệp: chờ quá 8 giây. Lượt CI ngay trước đó, cùng mã, vẫn đạt. Dễ
+kết luận là máy của GitHub chậm và nới thời gian chờ cho xong.
+
+**Lỗi tìm thấy.** Cứ nạp xong một tệp là chương trình lưu lại chỉ mục, và mỗi tệp chỉ mục phải chờ đĩa ghi xong rồi mới đổi tên. Một lượt 50 tệp vì thế
+chờ đĩa 200 lần. Đo hai bản xen kẽ trên ba máy Windows của GitHub, mỗi máy năm lượt:
+
+| 50 tệp nhỏ | Số lần chờ đĩa cho chỉ mục | Thường mất | Lượt chậm nhất |
+|---|---|---|---|
+| Lưu sau từng tệp | 200 | 1,4 đến 2,4 giây | 10,3 giây |
+| Lưu một lần sau cả lượt | 8 | 0,2 đến 0,4 giây | 2,9 giây |
+
+Cùng mã, cùng máy, có lượt chậm gấp bốn lần các lượt kia vì đĩa đang bận, và lượt ấy vượt mốc 8 giây của ca kiểm. Càng chờ đĩa nhiều lần thì càng dễ
+gặp.
+
+**Cách sửa.** `Library.add` ghi tài liệu vào kho và cập nhật chỉ mục trong bộ nhớ; dịch vụ gọi `Library.save` một lần khi nạp xong cả lượt. Độ an toàn
+không đổi: tài liệu đã nằm trong kho ngay khi nạp, máy tắt giữa lượt thì lần mở sau lập chỉ mục bù, nhờ cơ chế có từ chặng 9.
+
+**Bằng chứng.** `tests/test_api.py` đếm số lần lưu khi nạp chín tài liệu mẫu: một lần cho mỗi chỉ mục, nạp lại toàn tệp trùng thì không lần nào.
+`tests/test_library.py` dừng giữa lượt rồi mở lại, đòi tìm thấy đủ bài. Tổng số ca vẫn là 864, đều đạt.
+
+**Ý nghĩa.** Một ca lúc đạt lúc hỏng thường được chữa bằng cách chờ lâu hơn. Ở đây làm vậy là giấu đi một chương trình bắt người dùng chờ gấp sáu lần.

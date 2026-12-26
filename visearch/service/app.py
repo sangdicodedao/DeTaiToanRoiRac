@@ -191,13 +191,13 @@ def create_app(kept: Path | Library, allowed_hosts: Sequence[str] = LOCAL_HOSTS)
         """Nạp nhiều tệp; tệp nào lỗi thì báo lỗi riêng tệp đó, các tệp khác vẫn được nạp."""
         if len(files) > MAX_FILES:
             raise HTTPException(413, TOO_MANY_FILES)
-        return [_ingest(library, f.filename or "", f.file.read(loaders.MAX_BYTES + 1)) for f in files]
+        return _ingest_all(library, ((f.filename or "", f.file.read(loaders.MAX_BYTES + 1)) for f in files))
 
     @app.post("/api/documents/samples")
     def add_samples() -> list[dict[str, Any]]:
         """Nạp bộ tài liệu mẫu đi kèm chương trình."""
         paths = sorted(p for p in SAMPLES.iterdir() if p.suffix in loaders.READERS)
-        return [_ingest(library, path.name, path.read_bytes()) for path in paths]
+        return _ingest_all(library, ((path.name, path.read_bytes()) for path in paths))
 
     @app.delete("/api/documents/{doc_id}", status_code=204)
     def delete(doc_id: int) -> None:
@@ -306,6 +306,14 @@ def create_app(kept: Path | Library, allowed_hosts: Sequence[str] = LOCAL_HOSTS)
 
     app.mount("/", StaticFiles(directory=STATIC, html=True))
     return app
+
+
+def _ingest_all(library: Library, files: Iterable[tuple[str, bytes]]) -> list[dict[str, Any]]:
+    """Nạp từng tệp rồi mới lưu chỉ mục, một lần cho cả lượt: mỗi lần lưu phải chờ đĩa ghi xong."""
+    answers = [_ingest(library, filename, data) for filename, data in files]
+    if any(answer["ok"] for answer in answers):
+        library.save()
+    return answers
 
 
 def _ingest(library: Library, filename: str, data: bytes) -> dict[str, Any]:

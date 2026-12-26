@@ -366,6 +366,10 @@ Dừng ở bước nào thì `manifest.json` cũng trỏ tới một bộ tệp 
 Thiếu `fsync` thì hệ điều hành có thể đổi tên trước khi nội dung kịp xuống đĩa; mất điện đúng lúc đó để lại một tệp đúng tên
 nhưng rỗng.
 
+Mỗi `fsync` phải chờ đĩa ghi xong, nên `Library.add` không lưu chỉ mục. Dịch vụ gọi `Library.save` một lần sau cả lượt nạp:
+50 tệp cần 8 lần `fsync` cho chỉ mục thay vì 200. Máy tắt giữa lượt cũng không mất gì, vì tài liệu đã nằm trong kho và lần mở
+sau sẽ lập chỉ mục bù.
+
 ---
 
 ## 7. `textproc.py`: tiếng Việt thành dãy âm tiết

@@ -85,6 +85,7 @@ def fill(folder: Path) -> None:
     library.add(long_name, "Lúa đã gặt xong.", f"{long_name}.txt")
     library.store.add_topic("lúa", "")
     library.store.add_topic('lúa 14" gió', "")
+    library.save()
     library.close()
 
 
