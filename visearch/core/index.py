@@ -29,7 +29,6 @@ from typing import Any
 import numpy as np
 
 from .bitset import BitSet, keep_members, union_many
-from .elias_fano import ef_intersect
 from .files import write_whole
 from .segment import Segment, SegmentBuilder, merge_segments
 from .textproc import tokenize
@@ -66,10 +65,10 @@ class Snapshot:
     @cached_property
     def n_terms(self) -> int:
         """|T|: số từ còn xuất hiện trong ít nhất một tài liệu."""
-        if len(self.segments) == 1:
-            size = len(self.segments[0].terms)
-        else:
-            size = len(set().union(*(segment.vocab for segment in self.segments)))
+        size = 0
+        for i, segment in enumerate(self.segments):  # đoạn lớn đứng trước, nên phần lớn từ không phải tra lại
+            earlier = [other.vocab for other in self.segments[:i]]
+            size += sum(1 for t in segment.terms if not any(t in v for v in earlier)) if earlier else len(segment.terms)
         return size - sum(1 for term in self.deleted_df if self.df(term) == 0)
 
     def df(self, term: str) -> int:
@@ -111,12 +110,7 @@ class Snapshot:
             if tid is not None:
                 low, high = np.searchsorted(docs, (segment.base, segment.base + segment.span))
                 if low < high:
-                    parts.append(
-                        ef_intersect(
-                            segment.words, segment.offsets[tid], int(segment.df[tid]),
-                            segment.span, segment.base, docs[low:high],
-                        )
-                    )  # fmt: skip
+                    parts.append(segment.intersect(tid, docs[low:high]))
         if not parts:
             return np.empty(0, dtype=np.int32)
         return parts[0] if len(parts) == 1 else np.concatenate(parts)

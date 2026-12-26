@@ -97,6 +97,8 @@ class _Names:
 class Store:
     """Mỗi kết nối chỉ phục vụ một việc tại một thời điểm; chế độ WAL cho phép đọc trong lúc ghi."""
 
+    _judged_alive = "doc_id IN (SELECT id FROM documents)"  # nhãn này của một tài liệu còn trong kho
+
     def __init__(self, path: Path | str) -> None:
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -284,8 +286,8 @@ class Store:
         with self._connect() as db:
             topics = [dict(row) for row in db.execute("SELECT * FROM topics ORDER BY id")]
             counts = db.execute(
-                "SELECT topic_id, annotator, COUNT(*) AS n FROM judgments"
-                " JOIN documents ON documents.id = doc_id GROUP BY topic_id, annotator"
+                f"SELECT topic_id, annotator, COUNT(*) AS n FROM judgments WHERE {self._judged_alive}"
+                " GROUP BY topic_id, annotator"
             ).fetchall()
         for topic in topics:
             topic["judged"] = {c["annotator"]: c["n"] for c in counts if c["topic_id"] == topic["id"]}
@@ -304,8 +306,7 @@ class Store:
         """Mọi nhãn của các tài liệu còn trong kho."""
         with self._connect() as db:
             rows = db.execute(
-                "SELECT judgments.* FROM judgments JOIN documents ON documents.id = doc_id"
-                " ORDER BY topic_id, doc_id, annotator"
+                f"SELECT * FROM judgments WHERE {self._judged_alive} ORDER BY topic_id, doc_id, annotator"
             )
             return [dict(row) for row in rows]
 

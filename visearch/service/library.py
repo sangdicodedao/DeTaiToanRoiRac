@@ -51,7 +51,7 @@ class Library:
             if not has_machine_code():
                 log.info("Lần chạy đầu tiên: đang biên dịch phần tính toán ra mã máy, có thể mất tới một phút…")
             compile_kernels()
-            self.store = Store(folder / "documents.db")
+            self.store = self._open_store()
             undo.callback(self.store.close)
             self.engine = SearchEngine(
                 self._open_index(self.index_folder, self.store.iter_texts),
@@ -72,6 +72,9 @@ class Library:
         return self.folder / "titles"
 
     # ---- mở kho ------------------------------------------------------------------------
+
+    def _open_store(self) -> Store:
+        return Store(self.folder / "documents.db")
 
     def _open_index(self, folder: Path, texts: Texts) -> Index:
         index = Index()

@@ -27,7 +27,7 @@ from numba import njit
 
 from .bits import U, kernel, next_one, skip_ones
 from .bitset import union_many
-from .elias_fano import ef_bits, ef_decode, ef_low_width, ef_next_geq, ef_put, ef_value
+from .elias_fano import ef_bits, ef_decode, ef_intersect, ef_low_width, ef_next_geq, ef_put, ef_value
 from .files import write_whole
 from .setops import gallop_geq, union_merge
 from .textproc import TOKEN_RE, canonical, normalize_text, strip_diacritics
@@ -386,6 +386,10 @@ class Segment:
         else:
             joined = lists[0] if len(lists) == 1 else union_merge(*lists)
         return joined + np.int32(self.base)
+
+    def intersect(self, tid: int, docs: np.ndarray) -> np.ndarray:
+        """Các tài liệu của ``docs`` (docID toàn cục, thuộc đoạn này) có chứa từ, tìm ngay trên danh sách nén."""
+        return ef_intersect(self.words, self.offsets[tid], int(self.df[tid]), self.span, self.base, docs)
 
     def frequencies(self, tid: int) -> np.ndarray:
         return decode_tfs(self.words, self.offsets[tid], int(self.df[tid]), int(self.cf[tid]), self.span)

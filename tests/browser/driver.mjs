@@ -56,7 +56,7 @@ class Connection {
 /** Một thẻ của trình duyệt đang mở ứng dụng. */
 class Page {
   errors = []; // mọi lỗi và cảnh báo trong bảng điều khiển
-  #flying = new Set(); // các yêu cầu chưa có trả lời
+  #flying = new Map(); // các yêu cầu chưa có trả lời: số hiệu -> địa chỉ
   #gate = null; // giữ hay thả một yêu cầu, xem hold()
 
   static async open(connection, context, address, { width = 1280, height = 800, calm = false, setup } = {}) {
@@ -81,7 +81,7 @@ class Page {
 
   #notice(method, params) {
     if (method === "Network.requestWillBeSent" && !params.request.url.endsWith("/worker.js")) { // không báo lúc tải xong
-      this.#flying.add(params.requestId);
+      this.#flying.set(params.requestId, params.request.url);
     }
     if (method === "Network.loadingFinished" || method === "Network.loadingFailed") this.#flying.delete(params.requestId);
     if (method === "Fetch.requestPaused") this.#gate(params);
@@ -115,16 +115,18 @@ class Page {
   /** Chờ trang yên: không còn yêu cầu nào đang chạy, không còn gì đang chuyển động hay đang cuộn. */
   async quiet() {
     const end = Date.now() + PATIENCE;
-    let before = null;
+    let before;
     for (let still = 0; still < 3; await sleep(10)) {
-      if (Date.now() > end) throw new Error("Trang trống, hoặc không chịu yên.");
       const now = await this.run(async () => {
         await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve))); // việc đang chờ được làm trước
-        const moving = document.getAnimations().some((motion) => motion.animationName !== "fresh");
-        return moving || document.querySelector(".waiting") || !document.querySelector("main") ? null : scrollY;
-      }).catch(() => null); // trang cũ vừa bị thay
-      still = now !== null && now === before && !this.#flying.size ? still + 1 : 0;
+        const moving = document.getAnimations().filter((motion) => motion.animationName !== "fresh");
+        if (moving.length) return `còn ${moving.length} thứ đang chuyển động`;
+        if (document.querySelector(".waiting")) return "còn chờ trang mới";
+        return document.querySelector("main") ? scrollY : "chưa có nội dung";
+      }).catch((error) => error.message); // trang cũ vừa bị thay
+      still = Number.isFinite(now) && now === before && !this.#flying.size ? still + 1 : 0;
       before = now;
+      if (Date.now() > end) throw new Error(`Trang không chịu yên: ${now}; đang tải: ${[...this.#flying.values()]}`);
     }
   }
 

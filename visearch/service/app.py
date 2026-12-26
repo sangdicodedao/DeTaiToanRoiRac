@@ -67,9 +67,9 @@ class JudgmentIn(BaseModel):
     grade: int = Field(ge=0, le=2)
 
 
-def create_app(folder: Path, allowed_hosts: Sequence[str] = LOCAL_HOSTS) -> FastAPI:
-    """Ứng dụng trên kho dữ liệu ở ``folder``; chỉ trả lời các tên máy trong ``allowed_hosts``."""
-    library = Library(folder)
+def create_app(kept: Path | Library, allowed_hosts: Sequence[str] = LOCAL_HOSTS) -> FastAPI:
+    """Ứng dụng trên một kho đã mở hoặc thư mục của kho; chỉ trả lời các tên máy trong ``allowed_hosts``."""
+    library = kept if isinstance(kept, Library) else Library(kept)
     engine, store = library.engine, library.store
 
     @asynccontextmanager
@@ -222,7 +222,7 @@ def create_app(folder: Path, allowed_hosts: Sequence[str] = LOCAL_HOSTS) -> Fast
     # ---- đánh giá ----------------------------------------------------------------------
 
     def runs() -> dict[str, evaluation.System]:
-        return evaluation.systems(engine, folder / "runs")
+        return evaluation.systems(engine, library.folder / "runs")
 
     def topic_query(topic_id: int) -> str:
         for topic in store.topics():
