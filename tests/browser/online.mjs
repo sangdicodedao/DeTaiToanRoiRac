@@ -44,7 +44,7 @@ export async function everythingWorksWithoutAServer(open) {
   assert.equal(await saved, "visearch-judgments.csv");
 
   await visit(page, "#/tai-lieu", "Tài liệu");
-  await page.click("tbody button", "Xóa");
+  await page.click(".rows button", "Xóa");
   await page.click("dialog button", "Xóa tài liệu");
   await page.until(() => document.querySelector(".reports").innerText === "Đã xóa “Sổ gieo mạ” khỏi kho.");
   await visit(page, search("zirconitoba"), "zirconitoba");

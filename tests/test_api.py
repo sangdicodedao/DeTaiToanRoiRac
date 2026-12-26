@@ -294,6 +294,14 @@ def test_suggestions(filled: TestClient) -> None:
     assert filled.get("/api/suggest?q=sinh viênn").json() == {"suggestion": None}
 
 
+def test_titles_are_offered_while_typing(filled: TestClient) -> None:
+    answer = filled.get("/api/titles", params={"q": "quy"}).json()
+    assert [row["title"] for row in answer] == ["quyche"]
+    assert text_of(filled.get(f"/api/documents/{answer[0]['id']}").json()["text"]).startswith("Quy chế")
+    assert filled.get("/api/titles?q=không+có").json() == []
+    assert filled.get("/api/titles?q=quy&size=21").status_code == 422
+
+
 def test_a_known_word_is_questioned_only_on_strong_evidence(client: TestClient) -> None:
     """“chiến” có trong nhiều bài hơn “chiên” 25 lần, chưa đủ để coi “chiên” là gõ sai dấu."""
     upload(client, chiên_txt="chiên", **{f"{i}_txt": "chiến" for i in range(25)})
@@ -442,7 +450,7 @@ def test_the_web_page_needs_no_other_server() -> None:
     """Dùng được khi không có Internet: mọi tệp mà trang cần đều đi kèm."""
     for path in [STATIC / "index.html", *STATIC.glob("*.css"), *(STATIC / "js").glob("*.js")]:
         content = path.read_text(encoding="utf-8")
-        assert not re.search(r"""(?:src|href)=["']https?:|url\(["']?https?:|from ["']https?:""", content), path
+        assert not re.search(r"""(?:src|<link[^>]* href)=["']https?:|url\(["']?https?:|from ["']https?:""", content), path
         for name in re.findall(r"""(?:from|import) ["'](\.{1,2}/[^"']+)["']|url\(["']?([^"')]+)""", content):
             target = path.parent / (name[0] or name[1])
             assert target.exists(), f"{path.name} cần {target}"

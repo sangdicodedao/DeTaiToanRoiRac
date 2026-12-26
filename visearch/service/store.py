@@ -8,9 +8,11 @@ from __future__ import annotations
 
 import hashlib
 import sqlite3
+from bisect import bisect_right
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
+from itertools import accumulate
 from pathlib import Path
 from typing import Any
 
@@ -66,6 +68,32 @@ def _digest(title: str, text: str) -> str:
     return hashlib.sha256(f"{title}\n{text}".encode()).hexdigest()
 
 
+class _Names:
+    """Mọi tên bài, không dấu, nối thành một chuỗi: tìm một đoạn tên chỉ cần quét chuỗi đó một lượt."""
+
+    def __init__(self, rows: Iterable[tuple[int, str]]) -> None:
+        self.ids: list[int] = []
+        names = []
+        for doc_id, title in rows:
+            self.ids.append(doc_id)
+            names.append("\n" + _plain(title).replace("\n", " "))
+        self.text = "".join(names)
+        self.starts = list(accumulate(map(len, names), initial=0))
+
+    def find(self, part: str) -> Iterator[int]:
+        """Số thứ tự các tên có chứa ``part``. Mỗi tên đứng sau một dấu xuống dòng, nên ``"\\n" + chữ`` là tên bắt
+        đầu bằng chữ đó.
+        """
+        at = self.text.find(part)
+        while at >= 0:
+            i = bisect_right(self.starts, at) - 1
+            yield i
+            at = self.text.find(part, self.starts[i + 1])
+
+    def length(self, i: int) -> int:
+        return self.starts[i + 1] - self.starts[i]
+
+
 class Store:
     """Mỗi kết nối chỉ phục vụ một việc tại một thời điểm; chế độ WAL cho phép đọc trong lúc ghi."""
 
@@ -73,6 +101,8 @@ class Store:
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._idle: list[sqlite3.Connection] = []
+        self._version = object()  # sau mỗi lần thêm hay xóa tài liệu thì thay bằng một vật khác
+        self._names: tuple[object, _Names] | None = None  # danh sách tên, và phiên bản mà nó được đọc ra
         try:
             with self._connect() as db:
                 db.execute("PRAGMA journal_mode = WAL")
@@ -117,7 +147,8 @@ class Store:
                 (title, source, _now(), digest, text),
             )
             assert cursor.lastrowid is not None
-            return cursor.lastrowid
+        self._version = object()
+        return cursor.lastrowid
 
     def add_many(self, rows: Iterable[tuple[str, str, str]]) -> int:
         """Thêm hàng loạt (title, text, source) trong một giao dịch; bỏ qua bản trùng."""
@@ -129,11 +160,15 @@ class Store:
                 "INSERT OR IGNORE INTO documents (title, source, added_at, sha256, text) VALUES (?, ?, ?, ?, ?)",
                 ((title, source, now, _digest(title, text), text) for title, text, source in clean),
             )
-            return db.total_changes - before
+            added = db.total_changes - before
+        self._version = object()
+        return added
 
     def delete(self, doc_id: int) -> bool:
         with self._connect() as db:
-            return db.execute("DELETE FROM documents WHERE id = ?", (doc_id,)).rowcount > 0
+            deleted = db.execute("DELETE FROM documents WHERE id = ?", (doc_id,)).rowcount > 0
+        self._version = object()
+        return deleted
 
     def get(self, doc_id: int) -> dict[str, Any] | None:
         with self._connect() as db:
@@ -151,13 +186,12 @@ class Store:
     def list_page(self, offset: int, limit: int, title: str = "") -> tuple[int, list[dict[str, Any]]]:
         """(tổng số, một trang) tài liệu mới nhất trước, lọc theo tên nếu có.
 
-        Lọc không phân biệt dấu và hoa thường. Điều kiện lọc chỉ đọc chỉ mục ``documents_title``,
-        không mở nội dung các tài liệu.
+        Lọc không phân biệt dấu và hoa thường.
         """
         with self._connect() as db:
             if needle := _plain(title.strip()):
-                titles = db.execute("SELECT id, title FROM documents INDEXED BY documents_title")
-                found = sorted((row["id"] for row in titles if needle in _plain(row["title"])), reverse=True)
+                names = self._all_names(db)
+                found = sorted((names.ids[i] for i in names.find(needle)), reverse=True)
                 total, ids = len(found), found[offset : offset + limit]
             else:
                 total = self.count()
@@ -170,6 +204,33 @@ class Store:
                 ids,
             ).fetchall()
         return total, [dict(row) for row in rows]
+
+    def complete_title(self, text: str, limit: int) -> list[dict[str, Any]]:
+        """Các tài liệu có tên bắt đầu bằng ``text``, rồi tới tên có một từ bắt đầu như vậy; tên ngắn đứng trước."""
+        needle = _plain(text.strip())
+        if not needle:
+            return []
+        with self._connect() as db:
+            names = self._all_names(db)
+            found: dict[int, None] = {}
+            for part in ("\n" + needle, " " + needle):
+                if len(found) < limit:
+                    found |= dict.fromkeys(sorted(names.find(part), key=names.length))
+            ids = [names.ids[i] for i in found][:limit]
+            marks = ",".join("?" * len(ids))
+            titles = dict(db.execute(f"SELECT id, title FROM documents WHERE id IN ({marks})", ids).fetchall())
+        return [{"id": doc_id, "title": titles[doc_id]} for doc_id in ids if doc_id in titles]
+
+    def _all_names(self, db: sqlite3.Connection) -> _Names:
+        """Danh sách tên mới nhất. Phiên bản được ghi lại trước khi đọc, nên nếu có ai thêm hay xóa tài liệu trong lúc
+        đang đọc thì lần hỏi sau sẽ đọc lại.
+        """
+        version, kept = self._version, self._names
+        if kept is None or kept[0] is not version:
+            # Chỉ đọc chỉ mục documents_title, không mở nội dung các tài liệu.
+            rows = db.execute("SELECT id, title FROM documents INDEXED BY documents_title")
+            kept = self._names = (version, _Names((row["id"], row["title"]) for row in rows))
+        return kept[1]
 
     def count(self) -> int:
         with self._connect() as db:

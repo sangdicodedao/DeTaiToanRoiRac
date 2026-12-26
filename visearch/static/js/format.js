@@ -39,5 +39,8 @@ export function readable(source) {
   }
 }
 
-/** Nguồn viết gọn cho bảng: tên máy chủ của địa chỉ web, hoặc tên tệp. */
+/** Loại nguồn, đọc lướt danh sách là phân biệt được: WEB, hoặc đuôi tệp như PDF. */
+export const kind = (source) => (isLink(source) ? "WEB" : source.split(".").at(-1).toUpperCase());
+
+/** Nguồn viết gọn cho danh sách: tên máy chủ của địa chỉ web, hoặc tên tệp. */
 export const origin = (source) => (isLink(source) ? new URL(source).hostname : source);

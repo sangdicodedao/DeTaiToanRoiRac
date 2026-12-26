@@ -1,6 +1,6 @@
 import { computed, onMounted, onUnmounted, ref, watch } from "../vendor/vue.esm-browser.prod.js";
 import { get, send, upload } from "./api.js";
-import { count, day, isLink, origin, readable } from "./format.js";
+import { count, day, isLink, kind, origin, readable } from "./format.js";
 import { glideTo, settled } from "./motion.js";
 import { go, link, pageProps, remember, resume } from "./route.js";
 import { ConfirmDialog, Failure, Marked, Pager, say, useTask } from "./shared.js";
@@ -9,6 +9,9 @@ const BATCH = 50; // máy chủ nhận tối đa ngần này tệp mỗi lượt
 const LAST_PAGE = 1e6; // máy chủ không nhận số trang lớn hơn
 
 let lastList = {}; // trang và bộ lọc của danh sách xem gần nhất, để đọc xong một bài thì về đúng chỗ
+
+/** Tên tài liệu lấy từ chính tên tệp thì không cần ghi thêm tên tệp ở dưới. */
+const sameName = ({ title, source }) => source.replace(/\.\w+$/, "") === title;
 
 /** Số trang ghi trong địa chỉ; gõ tay không ra số thì coi là trang đầu. */
 const pageOf = ({ trang }) => Math.min(Math.max(1, Math.trunc(Number(trang)) || 1), LAST_PAGE);
@@ -187,60 +190,69 @@ export const DocumentsPage = {
     }
 
     return {
-      askDelete, busy, choose, count, day, dialog, doing, doomed, dragging, failure, filter, link, name, origin, page, remove,
-      report, samples, tally, turn,
+      askDelete, busy, choose, count, day, dialog, doing, doomed, dragging, failure, filter, kind, link, name, origin, page,
+      remove, report, sameName, samples, tally, turn,
     };
   },
   template: `
     <main class="page" tabindex="-1">
-      <h1>Tài liệu trong kho<span v-if="data" class="quiet">, {{ tally }}</span></h1>
-      <label :class="['drop', { over: dragging, busy }]" data-moves="cho-tha">
-        <input class="visually-hidden" type="file" multiple accept=".txt,.docx,.pdf" @change="choose">
-        <strong>{{ dragging ? "Thả tệp vào đây" : busy ? doing : "Chọn tệp để thêm" }}</strong>
-        <span v-if="busy" class="quiet">Chọn hay thả thêm tệp thì chúng được nạp tiếp sau đó.</span>
-        <span v-else class="quiet">hoặc kéo tệp vào đây. Nhận TXT, DOCX và PDF chọn được chữ, không phải ảnh quét. Mỗi tệp tối đa 50 MB.</span>
-      </label>
-      <Failure :text="failure" :error="error" />
-      <div class="reports">
-        <p v-if="report.added.length">Đã thêm {{ count(report.added.length) }} tài liệu, tìm được ngay.</p>
-        <p v-for="item in report.notes" :key="item.id"><strong>{{ item.name }}</strong> {{ item.note }}</p>
-        <p v-if="report.removed">Đã xóa “{{ report.removed }}” khỏi kho.</p>
-        <p v-for="(item, i) in report.problems" :key="i" class="bad">
-          <strong>{{ item.name }}</strong> {{ item.message }}
-          <a v-if="item.id" :href="link('tai-lieu', item.id)">Mở bản đã có</a>
-        </p>
+      <div>
+        <h1>Tài liệu trong kho</h1>
+        <p v-if="data" class="quiet">{{ tally }}</p>
       </div>
+      <Failure :text="failure" :error="error" />
+      <div class="columns">
+        <section class="side">
+          <label :class="['drop', { over: dragging, busy }]" data-moves="cho-tha">
+            <input class="visually-hidden" type="file" multiple accept=".txt,.docx,.pdf" @change="choose">
+            <strong>{{ dragging ? "Thả tệp vào đây" : busy ? doing : "Chọn tệp để thêm" }}</strong>
+            <span v-if="busy" class="quiet">Chọn hay thả thêm tệp thì chúng được nạp tiếp sau đó.</span>
+            <span v-else class="quiet">hoặc kéo tệp vào đây. Nhận TXT, DOCX và PDF chọn được chữ, không phải ảnh quét. Mỗi tệp tối đa 50 MB.</span>
+          </label>
+          <div class="reports">
+            <p v-if="report.added.length">Đã thêm {{ count(report.added.length) }} tài liệu, tìm được ngay.</p>
+            <p v-for="item in report.notes" :key="item.id"><strong>{{ item.name }}</strong> {{ item.note }}</p>
+            <p v-if="report.removed">Đã xóa “{{ report.removed }}” khỏi kho.</p>
+            <p v-for="(item, i) in report.problems" :key="i" class="bad">
+              <strong>{{ item.name }}</strong> {{ item.message }}
+              <a v-if="item.id" :href="link('tai-lieu', item.id)">Mở bản đã có</a>
+            </p>
+          </div>
+        </section>
 
-      <template v-if="data && (data.total || query.ten)">
-        <form class="inline" role="search" data-moves="o-loc" @submit.prevent="filter">
-          <label for="filter">Lọc theo tên</label>
-          <input id="filter" v-model="name" class="grow" type="search">
-          <button class="button">Lọc</button>
-        </form>
-        <p v-if="!data.total">Thử gõ ngắn hơn, có dấu hay không dấu đều được.</p>
-        <div v-else-if="!data.documents.length" class="empty">
-          <p>Danh sách không dài tới trang {{ count(page) }}.</p>
-          <button class="button" @click="turn(1)">Về trang đầu</button>
-        </div>
-        <template v-else>
-          <table class="wide">
-            <thead><tr><th>Tên</th><th class="extra">Nguồn</th><th class="extra">Ngày thêm</th><th class="number extra">Số ký tự</th><th></th></tr></thead>
-            <tbody>
-              <tr v-for="row in data.documents" :key="row.id" :class="{ fresh: report.added.includes(row.id) }" :data-moves="'dong-' + row.id">
-                <th scope="row"><a class="name" :href="link('tai-lieu', row.id)" :data-moves="'ten-' + row.id">{{ row.title }}</a></th>
-                <td class="origin extra">{{ origin(row.source) }}</td>
-                <td class="extra">{{ day(row.added_at) }}</td>
-                <td class="number extra">{{ count(row.n_chars) }}</td>
-                <td class="number"><button class="button small" :aria-disabled="busy" @click="askDelete(row)">Xóa<span class="visually-hidden"> {{ row.title }}</span></button></td>
-              </tr>
-            </tbody>
-          </table>
-          <Pager :page="page" :has-more="data.has_more" @go="turn" />
-        </template>
-      </template>
-      <div v-else-if="data" class="empty">
-        <p>Kho chưa có tài liệu nào. Thêm tệp của bạn ở trên, hoặc nạp bộ tài liệu mẫu để dùng thử.</p>
-        <button class="button primary" :disabled="busy" @click="samples">Nạp tài liệu mẫu</button>
+        <section v-if="data && (data.total || query.ten)" class="list">
+          <form class="inline" role="search" data-moves="o-loc" @submit.prevent="filter">
+            <label class="visually-hidden" for="filter">Lọc theo tên</label>
+            <input id="filter" v-model="name" class="grow" type="search" placeholder="Gõ một phần tên tài liệu">
+            <button class="button">Lọc</button>
+          </form>
+          <div v-if="!data.total" class="empty">
+            <p>Thử gõ ngắn hơn, hoặc xem lại cả danh sách.</p>
+            <a class="button" :href="link('tai-lieu')">Bỏ lọc</a>
+          </div>
+          <div v-else-if="!data.documents.length" class="empty">
+            <p>Danh sách không dài tới trang {{ count(page) }}.</p>
+            <button class="button" @click="turn(1)">Về trang đầu</button>
+          </div>
+          <template v-else>
+            <ul class="plain rows">
+              <li v-for="row in data.documents" :key="row.id" :class="{ fresh: report.added.includes(row.id) }" :data-moves="'dong-' + row.id">
+                <span class="kind">{{ kind(row.source) }}</span>
+                <a class="name" :href="link('tai-lieu', row.id)" :data-moves="'ten-' + row.id">{{ row.title }}</a>
+                <p class="origin facts">
+                  <span v-if="!sameName(row)">{{ origin(row.source) }}</span><span>{{ day(row.added_at) }}</span><span>{{ count(row.n_chars) }} ký tự</span>
+                </p>
+                <button class="button small bare" :aria-disabled="busy" @click="askDelete(row)">Xóa<span class="visually-hidden"> {{ row.title }}</span></button>
+              </li>
+            </ul>
+            <Pager :page="page" :has-more="data.has_more" @go="turn" />
+          </template>
+        </section>
+        <section v-else-if="data" class="list empty">
+          <h2>Kho chưa có tài liệu nào</h2>
+          <p>Thêm tệp của bạn, hoặc nạp bộ tài liệu mẫu để dùng thử.</p>
+          <button class="button primary" :disabled="busy" @click="samples">Nạp tài liệu mẫu</button>
+        </section>
       </div>
 
       <ConfirmDialog ref="dialog" title="Xóa tài liệu này?" action="Xóa tài liệu" @confirm="remove">
@@ -250,6 +262,30 @@ export const DocumentsPage = {
 };
 
 const BAR = 80; // chiều cao thanh nút dính ở đầu trang đọc, thêm một dòng chữ
+
+/** Chia toàn văn thành các khối, cách nhau bằng dòng trống. Khối nào mở đầu bằng một dòng ngắn không có dấu kết câu
+    và còn chữ ở dưới thì dòng đó là tiêu đề mục. Mỗi khối vẫn là danh sách mẩu có đánh dấu chỗ khớp. */
+function blocks(pieces) {
+  const lines = [[]];
+  for (const { text, hit } of pieces) {
+    text.split("\n").forEach((part, i) => {
+      if (i) lines.push([]);
+      if (part) lines.at(-1).push({ text: part, hit });
+    });
+  }
+  const plain = (line) => line.map((piece) => piece.text).join("").trim();
+  const groups = [[]];
+  for (const line of lines) {
+    if (plain(line)) groups.at(-1).push(line);
+    else if (groups.at(-1).length) groups.push([]);
+  }
+  const joined = (group) => group.flatMap((line, i) => (i ? [{ text: "\n", hit: false }, ...line] : line));
+  return groups.filter((group) => group.length).flatMap((group) => {
+    const [first, ...rest] = group;
+    const headed = rest.length && plain(first).length <= 80 && !/[.,;:!?…]$/.test(plain(first));
+    return headed ? [{ tag: "h2", pieces: first }, { tag: "p", pieces: joined(rest) }] : [{ tag: "p", pieces: joined(group) }];
+  });
+}
 
 /** Toàn văn một tài liệu, tô sáng các chỗ khớp; lề phải ghi vị trí của từng chỗ trong bài. */
 export const DocumentPage = {
@@ -308,12 +344,13 @@ export const DocumentPage = {
       passed.disconnect();
     });
 
+    const body = computed(() => blocks(props.data.text));
     const back = computed(() =>
       props.query.q
         ? { text: "Về kết quả", address: link("tim", "", props.query) }
         : { text: "Về danh sách", address: link("tai-lieu", "", lastList) },
     );
-    return { back, current, day, heading, isLink, pick, places, readable, resume, scrolled, select, tall, text };
+    return { back, body, current, day, heading, isLink, pick, places, readable, resume, scrolled, select, tall, text };
   },
   template: `
     <main class="page reading" tabindex="-1">
@@ -333,7 +370,9 @@ export const DocumentPage = {
           <a v-if="isLink(data.source)" :href="data.source" target="_blank" rel="noopener noreferrer">{{ readable(data.source) }}</a>
           <template v-else>{{ data.source }}</template>, thêm ngày {{ day(data.added_at) }}
         </p>
-        <div ref="text" class="full-text"><Marked :pieces="data.text" /></div>
+        <div ref="text" class="full-text">
+          <component :is="block.tag" v-for="(block, i) in body" :key="i"><Marked :pieces="block.pieces" /></component>
+        </div>
       </article>
       <div v-if="tall && places.length > 1" class="margin" title="Vị trí các chỗ khớp trong bài" @click="pick">
         <span v-for="(place, i) in places" :key="i" :class="{ current: i === current }" :style="{ top: place * 100 + '%' }"></span>

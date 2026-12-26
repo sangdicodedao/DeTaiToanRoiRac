@@ -147,6 +147,11 @@ def create_app(folder: Path, allowed_hosts: Sequence[str] = LOCAL_HOSTS) -> Fast
         ready = library.ready.is_set()
         return {"suggestion": engine.suggest(q, Options(fold=fold)) if ready else None}
 
+    @app.get("/api/titles")
+    def titles(q: str, size: Annotated[int, Query(ge=1, le=20)] = 6) -> list[dict[str, Any]]:
+        """Gợi ý trong lúc gõ: các tài liệu có tên khớp với phần đã gõ, không phân biệt dấu."""
+        return store.complete_title(q, size)
+
     # ---- tài liệu ----------------------------------------------------------------------
 
     @app.get("/api/documents")

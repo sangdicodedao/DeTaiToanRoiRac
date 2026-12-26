@@ -78,7 +78,7 @@ export async function filesDroppedWhileLoadingAreQueued(open) {
   await give(page, { "Sổ bón phân.txt": "Bón phân ngày rằm." });
   await give(page, { "Sổ gặt hái.txt": "Gặt hái cuối vụ." }, "thả");
   await page.until(() => document.querySelector(".drop strong").innerText.startsWith("Đang nạp 1 trên 2 tệp"));
-  await page.click("tbody button", "Xóa");
+  await page.click(".rows button", "Xóa");
   assert.equal(await page.run(() => document.querySelector("dialog").open), false);
   await gate.release();
   await page.until(() => document.querySelector(".reports").innerText.includes("Đã thêm 2 tài liệu"));
@@ -114,10 +114,10 @@ export async function aLostConnectionCountsTheFilesLeft(open) {
 export async function deletingIsReportedUntilThePageTurns(open) {
   const page = await open("#/tai-lieu");
   await give(page, { "Phiếu nháp.txt": "Phiếu này để xóa." });
-  await page.until(() => document.querySelector("tr.fresh"));
+  await page.until(() => document.querySelector("li.fresh"));
   await page.quiet();
   const gate = await page.hold("DELETE");
-  await page.click("tr.fresh button");
+  await page.click("li.fresh button");
   const asked = () => document.getElementById(document.querySelector("dialog").getAttribute("aria-describedby")).innerText;
   assert.match(await page.run(asked), /^“Phiếu nháp” sẽ bị bỏ khỏi kho/);
   await page.click("dialog button", "Xóa tài liệu");
@@ -231,11 +231,11 @@ export async function doubleClickOpensThePageAtItsTop(open) {
   assert.equal(await page.run(() => scrollY), 0);
 }
 
-/** Ô lọc luôn ghi đúng bộ lọc của danh sách đang hiện, và tiêu đề nói có bao nhiêu tài liệu khớp. */
+/** Ô lọc luôn ghi đúng bộ lọc của danh sách đang hiện, và dòng dưới tiêu đề nói có bao nhiêu tài liệu khớp. */
 export async function theFilterFollowsTheAddress(open) {
   const page = await open("#/tai-lieu");
   await submit(page, "#filter", "ruộng lúa");
-  assert.match(await page.text("h1"), /45 tài liệu có tên chứa “ruộng lúa”/);
+  assert.equal(await page.text("h1 + p"), "45 tài liệu có tên chứa “ruộng lúa”");
   await page.run(() => history.back());
   await page.quiet();
   assert.equal(await value(page, "#filter"), "");
@@ -273,7 +273,7 @@ export async function aFailedPageCanBeRetried(open) {
     await page.until(() => document.querySelector("[role=alert]"));
     await page.offline(false);
     await page.click(selector, text);
-    await page.until(() => document.querySelector("tbody tr"));
+    await page.until(() => document.querySelector(".rows li"));
   }
   page.errors.length = 0; // trình duyệt có ghi lại các lượt gọi hỏng ở trên
 }
@@ -302,7 +302,97 @@ export async function aNewTabStopsAtTheFirstMatch(open) {
   await seen(page, 1);
 }
 
+/** Dòng ngắn đứng đầu một khối là tiêu đề mục; khối chỉ có một dòng, hay mở đầu bằng một câu, thì là đoạn văn. */
+export async function theFullTextIsSetInSections(open) {
+  const page = await open("#/tai-lieu");
+  const text = "Chuẩn bị đất\nCày ải trước Tết.\nBừa kỹ hai lượt.\n\n\nGieo hạt\nNgâm hạt một đêm.\n\nHết phần một\n\nNhớ ba điều:\nđủ nước, đủ phân.";
+  await give(page, { "Sổ tay cấy.txt": text });
+  await page.until(() => document.querySelector("li.fresh"));
+  await page.visit(await page.run(() => `${document.querySelector("li.fresh a").hash}?q=${encodeURIComponent('"kỹ hai lượt"')}`));
+  const blocks = await page.run(() => [...document.querySelector(".full-text").children].map((one) => [one.localName, one.textContent]));
+  assert.deepEqual(blocks, [
+    ["h2", "Chuẩn bị đất"],
+    ["p", "Cày ải trước Tết.\nBừa kỹ hai lượt."],
+    ["h2", "Gieo hạt"],
+    ["p", "Ngâm hạt một đêm."],
+    ["p", "Hết phần một"],
+    ["p", "Nhớ ba điều:\nđủ nước, đủ phân."],
+  ]);
+  assert.equal(await page.text("mark"), "kỹ hai lượt");
+}
+
 // ---- tìm kiếm ----
+
+/** Đang gõ thì hiện các tài liệu có tên như vậy: chọn bằng phím hay bằng chuột đều mở thẳng tài liệu đó. */
+export async function typingOffersTitles(open) {
+  const page = await open("#/tim");
+  const names = () => [...document.querySelectorAll(".names li")].map((one) => one.innerText);
+  const expected = ["Hướng dẫn viết truy vấn", "Hướng dẫn an toàn phòng máy"];
+  const offered = async () => {
+    await page.type("huong dan");
+    await page.until(() => document.querySelector(".names li"));
+    assert.deepEqual(await page.run(names), expected);
+  };
+  await offered();
+  await page.press("Escape");
+  assert.deepEqual(await page.run(names), []);
+  await page.press("Enter");
+  await page.until(() => document.querySelector(".hit"));
+  assert.equal(await hash(page), "#/tim?q=huong+dan", "không chọn dòng nào thì tìm đúng chữ đã gõ");
+
+  await page.click("nav a", "Tìm kiếm");
+  await page.quiet();
+  await offered();
+  for (const key of ["ArrowDown", "ArrowDown", "ArrowDown", "ArrowUp"]) await page.press(key); // qua hết danh sách thì về ô nhập
+  assert.equal(await page.text(".names li[aria-selected=true]"), expected[1]);
+  await page.press("Enter");
+  await page.until(() => document.querySelector(".full-text"));
+  assert.equal(await page.text("h1"), expected[1]);
+  await page.quiet();
+
+  await page.click("nav a", "Tìm kiếm");
+  await page.quiet();
+  await offered();
+  await page.click(".names li", expected[0]);
+  await page.until(() => document.querySelector(".full-text"));
+  assert.equal(await page.text("h1"), expected[0]);
+  assert.match(await hash(page), /\?q=huong\+dan$/, "các chỗ khớp trong bài vẫn được tô sáng");
+}
+
+/** Ba ô điều kiện được viết thành truy vấn ngay trong ô tìm, người dùng không cần biết AND, OR, NOT. */
+export async function conditionsBecomeAQuery(open) {
+  const page = await open("#/tim");
+  await page.click("button", "Ghép điều kiện");
+  const fields = [["Phải có", " lúa,  gió nhẹ ,"], ["Có ít nhất một", 'thửa, "nắng"'], ["Không được có", "cối xay, or, ?"]];
+  for (const [label, text] of fields) {
+    await page.click(".panel label", label);
+    await page.type(text);
+  }
+  assert.equal(await value(page, "#q"), 'lúa AND "gió nhẹ" AND (thửa OR nắng) AND NOT "cối xay" AND NOT or');
+  await page.press("Enter");
+  await page.until(() => document.querySelector(".hit"));
+  assert.match(await page.text(".results h1"), /^44 tài liệu khớp/);
+}
+
+/** Những truy vấn vừa tìm có kết quả được nhắc lại ở trang đầu, mới nhất trước, cho tới khi người dùng xóa đi. */
+export async function recentSearchesAreOffered(open) {
+  const page = await open("#/tim");
+  assert.equal(await page.text(".recent"), null);
+  for (const query of ["lúa", "gió", "không từ nào như thế xyz", "lúa"]) await page.visit(search(query));
+  await page.visit(search("zyzyzy"));
+  await page.visit("#/tim");
+  await page.reload();
+  const offered = () => [...document.querySelectorAll(".recent a")].map((one) => one.innerText);
+  assert.deepEqual((await page.run(offered)).filter((query) => query.length < 5), ["lúa", "gió"]);
+  assert.ok(!(await page.run(offered)).includes("zyzyzy"), "không có kết quả thì không nhắc lại");
+  await page.click(".recent a", "gió");
+  await page.until(() => document.querySelector(".hit"));
+  assert.equal(await value(page, "#q"), "gió");
+  await page.visit("#/tim");
+  await page.click("button", "Xóa danh sách này");
+  await page.reload();
+  assert.equal(await page.text(".recent"), null);
+}
 
 /** Ví dụ nào ở trang đầu cũng có kết quả, và kết quả đều nằm trong bộ tài liệu mẫu. */
 export async function everyExampleFindsASample(open) {
@@ -324,8 +414,8 @@ export async function theWorkloadAddsUp(open) {
   const page = await open(search("lúa gió"));
   const { scored, matched, postings } = await page.run(() => fetch("/api/search?q=lúa gió").then((reply) => reply.json()));
   assert.ok(matched < postings);
-  const said = await page.text(".work-body");
-  assert.ok(said.includes(`${matched} tài liệu có ít nhất một từ`), said);
+  const said = await page.text(".work");
+  assert.match(said, new RegExp(`Mục trong chỉ mục\\s+${postings}\\s+Tài liệu có ít nhất một từ\\s+${matched}\\s+Tài liệu phải chấm trọn điểm\\s+${scored}\\s`));
   const share = (scored / matched) * 100;
   assert.ok(said.includes(share < 100 ? `${share.toFixed(1).replace(".", ",")}%` : "phải chấm hết"), said);
 }
@@ -368,11 +458,11 @@ export async function theMistakeIsSelected(open) {
 
 // ---- đánh giá ----
 
-/** Mở trang Đánh giá là thấy ngay chỗ bắt đầu gán nhãn và phần Kết quả, bảng truy vấn dài đứng sau. */
+/** Mở trang Đánh giá là thấy ngay chỗ bắt đầu gán nhãn và phần Kết quả, danh sách truy vấn dài đứng sau. */
 export async function theEvaluationPageStartsWithWhatMatters(open) {
   const page = await open("#/danh-gia");
   const headings = await page.run(() => [...document.querySelectorAll("main h2")].map((one) => one.textContent.split(",")[0]));
-  assert.deepEqual(headings.slice(0, 2), ["Kết quả", "Truy vấn"]);
+  assert.deepEqual(headings.slice(0, 3), ["Gán nhãn", "Kết quả", "Truy vấn"]);
   await page.click("#annotator");
   await page.type("An");
   await page.click("button", "Bắt đầu gán nhãn");
@@ -487,8 +577,8 @@ export async function longNamesStayInside(open) {
   for (const width of [320, 1280]) {
     const page = await open(`#/tai-lieu?ten=${name}`, { width });
     assert.ok(await page.run(fits, "html"), `danh sách ở ${width} px`);
-    const address = await page.run(() => document.querySelector("tbody a").hash);
-    await page.click("tbody button", "Xóa");
+    const address = await page.run(() => document.querySelector(".rows a").hash);
+    await page.click(".rows button", "Xóa");
     await page.quiet();
     assert.ok(await page.run(fits, "dialog"), `hộp hỏi lại ở ${width} px`);
     await page.press("Escape");
@@ -510,29 +600,40 @@ export async function theFocusIsAlwaysVisible(open) {
   assert.equal(await judging.run(outline, ".pool li:focus"), "solid");
 }
 
-/** Màn hình hẹp: kết quả đứng trước phần giải thích, đúng như thứ tự phím Tab. */
-export async function resultsComeFirstOnNarrowScreens(open) {
-  const page = await open(search("lúa"), { width: 640 });
-  assert.ok((await box(page, ".results")).top < (await box(page, ".work")).top);
+/** Màn hình hẹp: phần giải thích khép lại thành một dòng nên kết quả nằm ngay trong màn hình đầu; bấm thì nó mở ra. */
+export async function theExplanationIsFoldedOnNarrowScreens(open) {
+  const page = await open(search("lúa AND gió"), { width: 640 });
+  const hit = await box(page, ".hit");
+  assert.ok(hit.bottom < hit.screen, `kết quả đầu tiên kết thúc ở ${hit.bottom} trên màn hình cao ${hit.screen}`);
+  assert.equal(await page.run(() => document.querySelector(".fold").open), false);
+  await page.click(".fold summary", "Xem cây truy vấn");
+  await page.quiet();
+  const work = await box(page, ".work");
+  assert.ok(work.top > 0 && work.bottom > work.top + 100);
+  assert.ok((await box(page, ".hit")).top > work.bottom, "đọc và đi bằng phím Tab đều gặp phần giải thích trước");
 }
 
-/** Tắt hiệu ứng: đổi trang chỉ còn mờ dần. Bật lại cho riêng ViSearch thì lần sau vẫn nhớ. */
+/** Máy đặt chế độ giảm chuyển động: đổi trang chỉ còn mờ dần, dấu ở tiêu đề không điền dần. */
 export async function calmModeOnlyFades(open) {
   const page = await open(search("lúa"), { calm: true });
-  const watched = page.run(async () => {
-    const changing = new Set();
-    for (const end = performance.now() + 500; performance.now() < end; await new Promise(requestAnimationFrame)) {
-      for (const { effect } of document.getAnimations()) {
-        for (const frame of effect.getKeyframes()) Object.keys(frame).forEach((name) => changing.add(name));
+  const moving = (duration) =>
+    page.run(async (duration) => {
+      const changing = new Set();
+      for (const end = performance.now() + duration; performance.now() < end; await new Promise(requestAnimationFrame)) {
+        for (const { effect } of document.getAnimations()) {
+          for (const frame of effect.getKeyframes()) Object.keys(frame).forEach((name) => changing.add(name));
+        }
       }
-    }
-    return ["transform", "opacity"].filter((name) => changing.has(name));
-  });
+      return ["transform", "opacity"].filter((name) => changing.has(name));
+    }, duration);
+  const watched = moving(500);
   await page.click(".hit h2 a");
   assert.deepEqual(await watched, ["opacity"]);
-  await page.click(".bottom input");
-  await page.reload();
-  assert.equal(await page.run(() => document.documentElement.classList.contains("calm")), false);
+  await page.quiet();
+  const home = moving(500);
+  await page.click(".wordmark");
+  assert.ok(!(await home).includes("transform"));
+  assert.equal(await page.run(() => getComputedStyle(document.querySelector(".motto .accent")).animationName), "none");
 }
 
 /** Trình duyệt cấm lưu trữ: mọi thứ vẫn chạy, tên người gán nhãn được nhớ tới lúc đóng trang. */
@@ -548,16 +649,25 @@ export async function blockedStorageIsNotFatal(open) {
   await page.until(() => document.querySelector("#annotator")?.value === "Dung");
 }
 
+/** Danh sách vừa tìm mà trình duyệt giữ bị hỏng thì trang vẫn mở, chỉ là không nhắc lại gì. */
+export async function brokenMemoryIsForgotten(open) {
+  for (const kept of ["{hỏng", '{"a": 1}', "null"]) {
+    const page = await open("#/tim", { setup: `() => localStorage.setItem("visearch.recent", ${JSON.stringify(kept)})` });
+    assert.equal(await page.text(".recent"), null, kept);
+    assert.ok(await page.text(".examples"), kept);
+  }
+}
+
 /** Trang nào cũng mở được, có tiêu đề đúng, và không ghi lỗi nào vào bảng điều khiển. */
 export async function everyPageOpensCleanly(open) {
   const page = await open("");
   assert.equal(await page.text("[role=status]"), "", "vùng đọc cho trình đọc màn hình phải có sẵn từ đầu");
   const pages = {
-    "#/tim": /^Cách viết truy vấn/,
+    "#/tim": /^Gõ không dấu, tìm ra có dấu/,
     [search("lúa")]: /^10 tài liệu sát nhất, trả lời trong/,
     [search("lúa AND (gió OR nắng) AND NOT cối")]: /^\d+ tài liệu khớp/,
     [search("NOT lúa")]: /^\d+ tài liệu khớp/,
-    "#/tai-lieu": /^Tài liệu trong kho, \d+ tài liệu/,
+    "#/tai-lieu": /^Tài liệu trong kho/,
     "#/tai-lieu?trang=999": /^Tài liệu trong kho/,
     "#/tai-lieu/1": /^./,
     "#/danh-gia": /^Đánh giá chất lượng tìm kiếm/,

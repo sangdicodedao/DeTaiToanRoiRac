@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from visearch.service import store as store_module
 from visearch.service.store import DuplicateDocument, Store, indexed_text
 
 
@@ -67,6 +68,53 @@ def test_listing_filters_by_title_without_diacritics(store: Store) -> None:
         total, rows = store.list_page(0, 10, needle)
         assert total == len(expected)
         assert [row["title"] for row in rows] == expected, needle
+
+
+def complete(store: Store, text: str, limit: int = 6) -> list[str]:
+    return [row["title"] for row in store.complete_title(text, limit)]
+
+
+def test_titles_are_completed_while_typing(store: Store) -> None:
+    for title in ("Cầu Rồng ở Đà Nẵng", "Đà Nẵng về đêm", "Đà Nẵng", "Đa năng", "Quốc lộ 1A"):
+        store.add(title, "nội dung " + title, "")
+    names = ["Đa năng", "Đà Nẵng", "Đà Nẵng về đêm", "Cầu Rồng ở Đà Nẵng"]  # tên ngắn trước, rồi tới tên có từ như vậy
+    assert complete(store, "da n") == names
+    assert complete(store, "  ĐÀ N") == names, "không phân biệt dấu và hoa thường"
+    assert complete(store, "da n", 3) == names[:3]
+    assert complete(store, "nang") == names
+    assert complete(store, "ang") == [], "chỉ nhận chỗ bắt đầu một từ"
+    assert complete(store, "1a") == ["Quốc lộ 1A"]
+    assert complete(store, " ") == []
+
+
+def test_the_list_of_titles_follows_every_change(store: Store) -> None:
+    store.add("Hà Nội", "một", "")
+    assert complete(store, "ha") == ["Hà Nội"]
+    store.add("Hà Nam", "hai", "")
+    assert complete(store, "ha") == ["Hà Nam", "Hà Nội"]
+    store.add_many([("Hà Giang", "ba", "")])
+    assert complete(store, "ha g") == ["Hà Giang"]
+    store.delete(1)
+    assert complete(store, "ha") == ["Hà Nam", "Hà Giang"]
+    another = Store(store.path)  # chương trình khác xóa thì kho này không được báo
+    another.delete(2)
+    another.close()
+    assert complete(store, "ha") == ["Hà Giang"]
+
+
+def test_titles_added_while_the_list_is_being_read(store: Store, monkeypatch: pytest.MonkeyPatch) -> None:
+    store.add("Cũ", "một", "")
+    read = store_module._Names
+
+    def slow(rows: Iterator[tuple[int, str]]) -> store_module._Names:
+        names = read(rows)
+        store.add("Mới", "hai", "")
+        return names
+
+    with monkeypatch.context() as patch:
+        patch.setattr(store_module, "_Names", slow)
+        assert complete(store, "moi") == []
+    assert complete(store, "moi") == ["Mới"]
 
 
 def test_failed_writes_are_rolled_back(store: Store) -> None:

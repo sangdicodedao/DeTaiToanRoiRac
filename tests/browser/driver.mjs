@@ -12,7 +12,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 const [executable, profile, base, file] = process.argv.slice(2);
 const { PATIENCE, ...scenarios } = await import(`./${file}`);
 const LIMIT = 4 * PATIENCE; // cho cả một tình huống
-const KEYS = { Enter: [13, "\r"], Tab: [9], Escape: [27], 1: [49, "1"], 2: [50, "2"] };
+const KEYS = { Enter: [13, "\r"], Tab: [9], Escape: [27], ArrowUp: [38], ArrowDown: [40], 1: [49, "1"], 2: [50, "2"] };
 
 function within(limit, work, message) {
   let timer;

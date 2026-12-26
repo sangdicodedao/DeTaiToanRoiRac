@@ -1,25 +1,14 @@
 // Chuyển động chỉ dùng để chỉ ra cái gì vừa đổi chỗ, vừa hiện ra hay vừa mất đi. Khi hiệu ứng tắt, hình
 // không dời chỗ nữa mà chỉ mờ dần (lớp "calm" trong style.css).
 
-import { computed, onUnmounted, ref, shallowRef, watch, watchEffect } from "../vendor/vue.esm-browser.prod.js";
-import { storage } from "./storage.js";
+import { onUnmounted, shallowRef, watch } from "../vendor/vue.esm-browser.prod.js";
 
-const KEY = "visearch.motion";
-const system = matchMedia("(prefers-reduced-motion: reduce)");
-const systemOff = ref(system.matches);
-const choice = ref(storage.getItem(KEY)); // "on", "off", hoặc null: theo hệ điều hành
-system.addEventListener("change", () => (systemOff.value = system.matches));
-
-/** Có cho hình dời chỗ hay không: theo người dùng nếu họ đã chọn, còn không thì theo cài đặt của máy. */
-export const lively = computed({
-  get: () => (choice.value ? choice.value === "on" : !systemOff.value),
-  set: (on) => {
-    choice.value = on ? "on" : "off";
-    storage.setItem(KEY, choice.value);
-  },
-});
-export const mutedBySystem = computed(() => !choice.value && systemOff.value);
-watchEffect(() => document.documentElement.classList.toggle("calm", !lively.value));
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+/** Có cho hình dời chỗ hay không, theo cài đặt của máy. */
+const lively = () => !reduced.matches;
+const follow = () => document.documentElement.classList.toggle("calm", reduced.matches);
+reduced.addEventListener("change", follow);
+follow();
 
 /** Gọi `draw(t)` ở mỗi khung hình, t đi từ 0 đến 1, chậm ở hai đầu. Trả về hàm để dừng giữa chừng. */
 function play(duration, draw) {
@@ -49,7 +38,7 @@ export function glideTo(element, topMargin = 0) {
     return Math.max(0, Math.min(scrollY + box.top + (box.height - innerHeight) / 2, end));
   };
   const distance = Math.max(-innerHeight, Math.min(goal() - scrollY, innerHeight));
-  if (lively.value) stopGliding = play(400, (t) => scrollTo(0, goal() - distance * (1 - t)));
+  if (lively()) stopGliding = play(400, (t) => scrollTo(0, goal() - distance * (1 - t)));
   else scrollTo(0, goal());
 }
 
@@ -88,7 +77,7 @@ export async function change(update, fresh) {
     if (!old || kept.some((one) => one.contains(element))) continue;
     const [x, y, zoom] = [old.left - left, old.top - top, Math.min(1, old.size / size)];
     const still = Math.hypot(x, y) < 1;
-    if (!still && !lively.value) continue;
+    if (!still && !lively()) continue;
     kept.push(element);
     if (still) continue;
     const frames = { transform: [`translate(${x}px, ${y}px) scale(${zoom})`, "none"], transformOrigin: ["0 0", "0 0"] };
@@ -110,7 +99,7 @@ export function useTween(target, blend, duration = 360) {
   let stop = () => {};
   watch(target, (next) => {
     stop();
-    if (!lively.value) {
+    if (!lively()) {
       shown.value = next;
       return;
     }

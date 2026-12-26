@@ -5,10 +5,12 @@ Máy tìm kiếm văn bản tiếng Việt với chỉ mục ngược. Đề tà
 Dùng thử ngay trong trình duyệt, không cần cài: <https://sangdicodedao.github.io/DeTaiToanRoiRac/>
 
 - Nạp tệp PDF, DOCX, TXT; thêm hoặc xóa tài liệu là chỉ mục cập nhật ngay.
-- Tìm có dấu hoặc không dấu, tìm khi gõ sai một hai chữ, tìm đúng cụm từ.
-- Truy vấn AND, OR, NOT có ngoặc, kèm cây truy vấn và từng bước tính.
+- Tìm có dấu hoặc không dấu, tìm khi gõ sai một hai chữ, tìm đúng cụm từ; đang gõ thì gợi ý tên tài liệu.
+- Truy vấn AND, OR, NOT có ngoặc, kèm cây truy vấn và từng bước tính. Không quen viết thì điền vào ba ô "Phải có", "Có ít
+  nhất một", "Không được có".
 - Xếp hạng BM25 hoặc TF-IDF, có trích đoạn tô sáng và lời giải thích điểm.
 - Trang đánh giá chất lượng (Precision@k, MAP, nDCG@k, kappa) và trang quản trị (dung lượng chỉ mục, thời gian truy vấn).
+- Dùng được trên điện thoại, bằng bàn phím và bằng trình đọc màn hình; có giao diện tối theo cài đặt của máy.
 
 Mọi thuật toán của đề tài được tự cài đặt trong `visearch/core` và có chứng minh trong báo cáo.
 

@@ -100,74 +100,79 @@ export const EvaluationPage = {
     <main class="page" tabindex="-1">
       <h1>Đánh giá chất lượng tìm kiếm</h1>
       <p>
-        Hai người gán nhãn độc lập cho cùng một bộ truy vấn. Mỗi người chỉ thấy nhãn của chính mình.
-        Với mỗi truy vấn, danh sách cần gán gồm 10 kết quả đầu của mọi hệ thống, đã xáo trộn.
+        Hai người gán nhãn độc lập cho cùng một bộ truy vấn, mỗi người chỉ thấy nhãn của chính mình. Với mỗi truy vấn, danh sách
+        cần gán gồm 10 kết quả đầu của mọi hệ thống, đã xáo trộn.
       </p>
       <Failure :text="failure" :error="error" />
-      <template v-if="data">
-        <form v-if="data.topics.length" class="inline" @submit.prevent="begin">
+      <div v-if="data" class="columns">
+        <form v-if="data.topics.length" class="board side sheet" @submit.prevent="begin">
+          <h2>Gán nhãn</h2>
           <label for="annotator">Tên người gán nhãn</label>
-          <input id="annotator" ref="nameField" v-model="name" class="grow" maxlength="50" autocomplete="off" placeholder="Ví dụ: An">
+          <input id="annotator" ref="nameField" v-model="name" class="paper" maxlength="50" autocomplete="off" placeholder="Ví dụ: An">
           <button v-if="left.length" class="button primary">Bắt đầu gán nhãn</button>
-          <span v-if="person" class="quiet">{{
+          <p v-if="person" class="quiet">{{
             left.length ? "Còn " + count(left.length) + " truy vấn " + person + " chưa gán." : person + " đã gán đủ các truy vấn."
-          }}</span>
+          }}</p>
         </form>
 
-        <h2>Kết quả</h2>
-        <p v-if="!data.report.n_topics">Chưa truy vấn nào có tài liệu được gán là liên quan, nên chưa tính được độ đo.</p>
-        <template v-else>
-          <div class="scroll">
-            <table class="wide">
-              <thead>
-                <tr><th>Hệ thống</th><th class="number">Precision@10</th><th class="number">MAP</th>
-                    <th class="number">nDCG@10</th><th class="number">Top 10 đã có nhãn</th></tr>
-              </thead>
-              <tbody>
-                <tr v-for="row in data.report.systems" :key="row.system">
-                  <th scope="row">{{ row.system }}<small v-if="row.missing" class="bad">Thiếu kết quả của {{ count(row.missing) }} truy vấn nên bị tính 0 điểm ở đó. Hãy chạy lại trên đủ bộ truy vấn.</small></th>
-                  <td class="number">{{ fixed(row.precision, 3) }}</td>
-                  <td class="number">{{ fixed(row.map, 3) }}</td>
-                  <td class="number">{{ fixed(row.ndcg, 3) }}</td>
-                  <td class="number">{{ percent(row.judged_ratio) }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <p class="quiet">
-            Trung bình trên {{ data.report.n_topics }} truy vấn, {{ count(data.report.n_judgments) }} nhãn. Tài liệu chưa có nhãn bị tính là không liên quan.
-          </p>
-          <p v-for="pair in data.report.agreement" :key="pair.a + pair.b">
-            Kappa của {{ pair.a }} và {{ pair.b }}: <strong>{{ fixed(pair.kappa, 3) }}</strong>
-            trên {{ count(pair.count) }} tài liệu cùng gán, mức đồng thuận {{ verdict(pair.kappa) }}.
-          </p>
-          <p v-if="!data.report.agreement.length" class="quiet">Cần nhãn của người thứ hai để tính kappa.</p>
-          <a class="button" href="/api/judgments.csv" download>Tải bảng nhãn (CSV)</a>
-        </template>
+        <div class="list">
+          <section>
+            <h2>Kết quả</h2>
+            <p v-if="!data.report.n_topics">Chưa truy vấn nào có tài liệu được gán là liên quan, nên chưa tính được độ đo.</p>
+            <template v-else>
+              <div class="scroll">
+                <table class="wide">
+                  <thead>
+                    <tr><th>Hệ thống</th><th class="number">Precision@10</th><th class="number">MAP</th>
+                        <th class="number">nDCG@10</th><th class="number">Top 10 đã có nhãn</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="row in data.report.systems" :key="row.system">
+                      <th scope="row">{{ row.system }}<small v-if="row.missing" class="bad">Thiếu kết quả của {{ count(row.missing) }} truy vấn nên bị tính 0 điểm ở đó. Hãy chạy lại trên đủ bộ truy vấn.</small></th>
+                      <td class="number">{{ fixed(row.precision, 3) }}</td>
+                      <td class="number">{{ fixed(row.map, 3) }}</td>
+                      <td class="number">{{ fixed(row.ndcg, 3) }}</td>
+                      <td class="number">{{ percent(row.judged_ratio) }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p class="quiet">
+                Trung bình trên {{ data.report.n_topics }} truy vấn, {{ count(data.report.n_judgments) }} nhãn. Tài liệu chưa có nhãn bị tính là không liên quan.
+              </p>
+              <p v-for="pair in data.report.agreement" :key="pair.a + pair.b">
+                Kappa của {{ pair.a }} và {{ pair.b }}: <strong>{{ fixed(pair.kappa, 3) }}</strong>
+                trên {{ count(pair.count) }} tài liệu cùng gán, mức đồng thuận {{ verdict(pair.kappa) }}.
+              </p>
+              <p v-if="!data.report.agreement.length" class="quiet">Cần nhãn của người thứ hai để tính kappa.</p>
+              <a class="button" href="/api/judgments.csv" download>Tải bảng nhãn (CSV)</a>
+            </template>
+          </section>
 
-        <h2>Truy vấn<span class="quiet">, đang có {{ count(data.topics.length) }}{{ data.topics.length < ENOUGH ? ", nên có ít nhất " + ENOUGH : "" }}</span></h2>
-        <div v-if="data.topics.length" class="scroll">
-          <table class="wide">
-            <thead><tr><th>Truy vấn</th><th>Số nhãn đã gán</th><th></th></tr></thead>
-            <tbody>
-              <tr v-for="topic in data.topics" :key="topic.id">
-                <th scope="row"><a class="name" :href="link('danh-gia', topic.id)">{{ topic.query }}</a></th>
-                <td>
-                  <template v-for="(n, person, i) in topic.judged" :key="person">{{ i ? ", " : "" }}{{ person }}: {{ n }}</template>
-                  <span v-if="!Object.keys(topic.judged).length" class="quiet">chưa có</span>
-                </td>
-                <td class="number"><button class="button small" @click="askDelete(topic)">Xóa<span class="visually-hidden"> {{ topic.query }}</span></button></td>
-              </tr>
-            </tbody>
-          </table>
+          <section>
+            <div>
+              <h2>Truy vấn</h2>
+              <p class="quiet">Đang có {{ count(data.topics.length) }}{{ data.topics.length < ENOUGH ? ", nên có ít nhất " + ENOUGH + " để điểm trung bình ổn định" : "" }}.</p>
+            </div>
+            <ul v-if="data.topics.length" class="plain rows">
+              <li v-for="topic in data.topics" :key="topic.id">
+                <a class="name" :href="link('danh-gia', topic.id)">{{ topic.query }}</a>
+                <p class="origin facts">
+                  <span v-for="(n, person) in topic.judged" :key="person">{{ person }}: {{ n }} nhãn</span>
+                  <span v-if="!Object.keys(topic.judged).length">chưa có nhãn</span>
+                </p>
+                <button class="button small bare" @click="askDelete(topic)">Xóa<span class="visually-hidden"> {{ topic.query }}</span></button>
+              </li>
+            </ul>
+            <form class="field add-topics" @submit.prevent="add">
+              <label for="draft">Thêm truy vấn, mỗi dòng một truy vấn. Có thể thêm mô tả sau dấu gạch đứng ( | ).</label>
+              <textarea id="draft" ref="draftField" v-model="draft" rows="3" placeholder="cách trồng lúa nước | Bài phải nói về kỹ thuật trồng, không chỉ nhắc tên cây lúa"></textarea>
+              <button class="button" :aria-disabled="busy">Thêm truy vấn</button>
+              <p v-if="outcome">{{ outcome }}</p>
+            </form>
+          </section>
         </div>
-        <form class="field add-topics" @submit.prevent="add">
-          <label for="draft">Thêm truy vấn, mỗi dòng một truy vấn. Có thể thêm mô tả sau dấu gạch đứng ( | ).</label>
-          <textarea id="draft" ref="draftField" v-model="draft" rows="3" placeholder="cách trồng lúa nước | Bài phải nói về kỹ thuật trồng, không chỉ nhắc tên cây lúa"></textarea>
-          <button class="button" :aria-disabled="busy">Thêm truy vấn</button>
-          <p v-if="outcome">{{ outcome }}</p>
-        </form>
-      </template>
+      </div>
 
       <ConfirmDialog ref="dialog" title="Xóa truy vấn này?" action="Xóa truy vấn" @confirm="remove">
         “{{ doomed?.query }}” và mọi nhãn đã gán cho nó sẽ mất. Việc này không hoàn tác được.

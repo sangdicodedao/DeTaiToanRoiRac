@@ -1,6 +1,6 @@
 // Các mảnh giao diện dùng ở nhiều trang.
 
-import { nextTick, onUnmounted, ref } from "../vendor/vue.esm-browser.prod.js";
+import { computed, nextTick, onUnmounted, ref } from "../vendor/vue.esm-browser.prod.js";
 import { refresh } from "./route.js";
 
 /** Lời báo dành cho trình đọc màn hình; main.js giữ sẵn chỗ hiện, vì chỗ vừa mới dựng thì có thể không được đọc. */
@@ -28,15 +28,34 @@ export function useTask() {
   return { busy, failure, run };
 }
 
-/** Trạng thái mở của một khung gập: mở sẵn khi màn hình khớp `query`, người dùng vẫn mở, khép được. */
-export function useFold(query) {
+/** Màn hình có khớp điều kiện `query` hay không, theo dõi cả khi người dùng đổi cỡ cửa sổ hay xoay máy. */
+export function useMedia(query) {
   const media = matchMedia(query);
-  const open = ref(media.matches);
-  const follow = () => (open.value = media.matches);
+  const matches = ref(media.matches);
+  const follow = () => (matches.value = media.matches);
   media.addEventListener("change", follow);
   onUnmounted(() => media.removeEventListener("change", follow));
-  return open;
+  return matches;
 }
+
+/** Chữ viết trên bảng với dấu tiếng Việt tô vàng: phần mà ViSearch tự hiểu khi người dùng gõ không dấu. */
+export const Accents = {
+  props: { text: { type: String, required: true } },
+  setup(props) {
+    const bare = (letter) => {
+      const base = letter.normalize("NFD")[0].replace("đ", "d").replace("Đ", "D");
+      return base === "i" && letter !== "ị" ? "ı" : base; // dấu thanh thế chỗ dấu chấm của chữ i
+    };
+    const letters = computed(() =>
+      [...props.text].map((letter) => ({ letter, bare: /[đĐ]|\p{M}/u.test(letter.normalize("NFD")) ? bare(letter) : "" })),
+    );
+    return { letters };
+  },
+  template: `<span><template v-for="({ letter, bare }, i) in letters" :key="i"
+    ><span v-if="bare" class="accent" :data-bare="bare" :style="{ '--i': i }">{{ letter }}</span
+    ><template v-else>{{ letter }}</template
+  ></template></span>`,
+};
 
 /** Văn bản đã chia thành mẩu, mẩu khớp được tô sáng. */
 export const Marked = {
@@ -73,6 +92,24 @@ export const Switch = {
       <button v-for="([value, text], i) in options" :key="i" type="button" :aria-pressed="i === at"
               @click="$emit('update:modelValue', value)">{{ text }}</button>
     </div>`,
+};
+
+/** Các thanh ngang cùng một thang đo. Mỗi dòng có tên, số, ghi chú và `size` từ 0 đến 1; nếu có `whole` thì phần nền
+    nhạt dài tới đó, để so `size` với cỡ ban đầu. */
+export const Bars = {
+  props: { rows: { type: Array, required: true } },
+  setup: () => ({ long: (part) => ({ width: `${part * 100}%` }) }),
+  template: `
+    <ul class="plain bars">
+      <li v-for="row in rows" :key="row.name">
+        <strong>{{ row.name }}</strong><span class="number">{{ row.value }}</span>
+        <span class="bar">
+          <span class="track" :style="long(row.whole ?? 1)"></span>
+          <span v-if="row.size" class="fill" :style="long(row.size)"></span>
+        </span>
+        <span v-if="row.note" class="quiet">{{ row.note }}</span>
+      </li>
+    </ul>`,
 };
 
 /** Hộp hỏi lại trước khi làm việc không hoàn tác được. */
