@@ -120,7 +120,7 @@ Phần so với Lucene cần một môi trường riêng, cách dựng nằm ở
 
 | Tệp | Nội dung |
 |---|---|
-| [docs/bao-cao.docx](docs/bao-cao.docx), [docs/bao-cao.pdf](docs/bao-cao.pdf) | báo cáo |
+| [docs/bao-cao.docx](docs/bao-cao.docx), [docs/bao-cao.pdf](docs/bao-cao.pdf) | báo cáo; Phụ lục D đối chiếu từng yêu cầu của đề tài với kết quả và nơi kiểm chứng |
 | [docs/giai-thich-ma.md](docs/giai-thich-ma.md) | giải thích từng tệp mã của lõi |
 | [docs/nhat-ky.md](docs/nhat-ky.md) | nhật ký tiến độ |
 

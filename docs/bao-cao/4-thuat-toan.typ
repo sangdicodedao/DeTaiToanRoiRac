@@ -111,7 +111,7 @@ Giao nhảy đạt cận dưới này sai khác một hằng số nhân, nên t�
 
 #chung-minh[Từ xâu bit đọc lại được tập nên ánh xạ là song ánh. $x in A inter B$ khi và chỉ khi $x in A$ và $x in B$, tức khi cả hai bit bằng 1; hai phép còn lại tương tự. Mỗi từ máy chứa 64 bit, và mỗi phép trên hai từ máy là một lệnh.]
 
-Danh sách số 32 bit chiếm $32 abs(A)$ bit còn xâu bit luôn chiếm $N$ bit, nên xâu bit gọn hơn khi mật độ $abs(A)\/N > 1\/32$. ViSearch dùng xâu bit ở ba chỗ chắc chắn có lợi: tập tài liệu còn dùng, phần bù ở gốc kế hoạch, và hợp của từ ba danh sách trở lên.
+Danh sách số 32 bit chiếm $32 abs(A)$ bit còn xâu bit luôn chiếm $N$ bit, nên xâu bit gọn hơn khi mật độ $abs(A)\/N > 1\/32$. ViSearch dùng xâu bit ở ba chỗ: tập tài liệu còn dùng, phần bù ở gốc kế hoạch, và hợp của từ ba danh sách trở lên.
 
 _Cụm từ là một phép giao._ Xếp các tài liệu nối tiếp trên một trục số: từ thứ $i$ của tài liệu $d$ có _địa chỉ_ $sigma(d) + i$, với $sigma(d) = sum_(d' < d) (abs(d') + 1)$. Số 1 cộng thêm để lại một ô trống sau mỗi tài liệu. Gọi $A_r$ là tập địa chỉ của mọi chỗ xuất hiện của các biến thể trong $V(t_r)$, và $A_r - r = {p - r : p in A_r}$.
 
@@ -153,7 +153,7 @@ NOT là phép duy nhất đụng tới những tài liệu không chứa từ n�
   Chương trình còn gỡ lồng, bỏ vế trùng và đổi thứ tự các vế; những việc này chỉ dùng tính kết hợp, lũy đẳng và giao hoán của $inter$ và $union$.
 ]
 
-#menh-de("3.2", ten: [nhiều nhất một phần bù])[Khi tính một kế hoạch, phép lấy phần bù được thực hiện nhiều nhất một lần, ở gốc. Mọi tập trung gian khác đều nằm trong hợp các danh sách của những từ có trong truy vấn.]
+#menh-de("3.2", ten: [nhiều nhất một phần bù])[Khi tính một kế hoạch, phép lấy phần bù được thực hiện nhiều nhất một lần, ở gốc. Mọi tập trung gian khác đều nằm trong hợp các danh sách của những từ và biến thể có trong truy vấn.]
 
 #chung-minh[$p$ không chứa NOT nên phần bù chỉ xuất hiện ở gốc, khi $c = 1$. Mỗi lá là tập con của hợp các danh sách ấy, và giao, hợp, hiệu của các tập con của một tập vẫn là tập con của tập đó.]
 

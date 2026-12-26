@@ -32,7 +32,7 @@ trong đó $A$ là độ dài trung bình của các tài liệu, $k_1 = "1,2"$ 
 
 _Thứ tự kết quả._ Viết $d prec d'$ ($d$ đứng trước $d'$) nếu $S(d) > S(d')$, hoặc $S(d) = S(d')$ và $d < d'$. Đây là thứ tự toàn phần nghiêm ngặt (Định nghĩa 4) vì hai tài liệu khác nhau có số hiệu khác nhau. Do đó $"top"_k$ được xác định duy nhất, và câu "thuật toán cắt tỉa cho đúng kết quả của vét cạn" có nghĩa chính xác.
 
-_Điểm thưởng tên bài._ Trong kho lớn, bài chính, vốn dài, hay thua một mẩu tin ngắn nhắc tới cùng tên. Vì vậy điểm cuối cùng là $F(d) = S(d) + S'(d)$ nếu riêng tên bài đã thỏa truy vấn, và $F(d) = S(d)$ nếu không, với $S'(d)$ là điểm cùng công thức tính trên một chỉ mục riêng gồm các tên bài.
+_Điểm thưởng tên bài._ Trong kho lớn, bài chính, vốn dài, hay thua một mẩu tin ngắn nhắc tới cùng tên. Vì vậy điểm cuối cùng là $F(d) = S(d) + S'(d)$ nếu riêng tên bài đã thỏa truy vấn, và $F(d) = S(d)$ nếu không, với $S'(d)$ là điểm cùng công thức tính trên một chỉ mục riêng gồm các tên bài. Tên trùng khít truy vấn, tức là gồm đúng các từ ấy theo đúng thứ tự, thì được cộng $2 S'(d)$: $S'$ không biết thứ tự nên cho "Hoa Kỳ" và "Kỳ Hoa" cùng một điểm.
 
 == Phát biểu các bài toán
 

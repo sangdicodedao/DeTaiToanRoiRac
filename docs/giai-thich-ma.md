@@ -395,16 +395,14 @@ Việc thứ tư là phần đặc thù của tiếng Việt:
     marked = [i for i in range(start, end) if letters[i] in _MARKED_VOWELS]
     if marked:
         return marked[-1]
-    if end - start == 1:
-        return start
     if end < n:
         return end - 1
     return start + (1 if end - start == 3 else 0)
 ```
 
 `start` và `end` bao quanh cụm nguyên âm. Có chữ mang dấu phụ (ă â ê ô ơ ư) thì dấu thanh ở chữ như vậy cuối cùng: "thuở",
-"khuyến". Một nguyên âm thì ở đó. Có phụ âm cuối thì ở nguyên âm cuối: "toán", "hoàng". Âm tiết mở thì ở nguyên âm đầu nếu
-có hai ("hòa", "thúy"), ở giữa nếu có ba ("khoái").
+"khuyến". Có phụ âm cuối thì ở nguyên âm cuối: "toán", "hoàng". Âm tiết mở thì ở giữa nếu có ba nguyên âm ("khoái"), còn lại
+ở nguyên âm đầu ("hòa", "thúy", "là").
 
 Hai trường hợp dễ sai nằm ngay trên đoạn này:
 
@@ -672,6 +670,21 @@ k bài đầu có còn tìm được không? Mệnh đề 5.4 trả lời có: c
     ranked = best_first(candidates, scores, k)
 ```
 
+Điểm tên bài chỉ biết tên có những từ nào, không biết thứ tự, nên "Hoa Kỳ" và "Kỳ Hoa" được cộng như nhau. Vì vậy tên trùng khít
+truy vấn được cộng hai lần. Muốn biết tên có trùng khít không thì chẳng cần đọc lại tên: tên dài đúng m từ mà chứa cụm gồm m từ
+thì tên chính là cụm ấy, và cả hai điều đều có sẵn trong chỉ mục.
+
+```python
+# titles.py
+    same = doc_lengths(resolver.snapshot, docs) == len(words)
+    if same.any():
+        held = [found for found, _ in resolver.places(Phrase(tuple(words)), docs[same])]
+        same[:] = False
+        same[np.searchsorted(docs, np.concatenate(held))] = True
+```
+
+Chứng minh Mệnh đề 5.4 chỉ dùng một điều về điểm thưởng là nó không âm, nên nhân đôi vẫn đúng.
+
 ---
 
 ## 11. `snippet.py`: đoạn trích
@@ -688,9 +701,25 @@ tự âm tiết sang vị trí ký tự, và lượt quét ấy làm trên cả 
 `inside[i]` cho biết ký tự có thuộc một âm tiết hay không. Âm tiết bắt đầu và kết thúc đúng ở những chỗ hai ký tự kề nhau khác
 loại, nên các chỗ đổi ở vị trí chẵn là đầu, ở vị trí lẻ là cuối.
 
-`_densest` chọn cửa sổ 45 âm tiết chứa nhiều từ khóa khác nhau nhất. Dời một cửa sổ sang trái tới khi mép phải chạm chỗ khớp
-cuối cùng bên trong thì không mất chỗ khớp nào, nên chỉ cần thử các cửa sổ kết thúc ở một chỗ khớp. Hai con trỏ cùng đi tiến,
-vì vậy chi phí theo số chỗ khớp chứ không theo độ dài văn bản.
+`_best_window` chọn cửa sổ 45 âm tiết chứa nhiều từ khóa khác nhau nhất, rồi tới chỗ các từ ấy nối liền nhau đúng thứ tự gõ,
+rồi tới chỗ sớm nhất. Dời một cửa sổ sang trái tới khi mép phải chạm chỗ khớp cuối cùng bên trong thì không mất chỗ khớp nào,
+nên chỉ cần thử các cửa sổ kết thúc ở một chỗ khớp:
+
+```python
+# snippet.py
+        streak = streak + 1 if first == reached and leaf > previous else 1
+        reached, previous = first + length, leaf
+        last[leaf] = first
+        starts = [start for start in last.values() if start >= reached - width]
+        found = len(starts), streak >= len(starts)
+```
+
+`last` giữ chỗ bắt đầu gần mép phải nhất của từng từ khóa, nên `min(starts)` là chỗ bắt đầu muộn nhất mà cửa sổ vẫn còn đủ các
+từ ấy. `streak` đếm các chỗ khớp cuối đang nối đuôi nhau theo thứ tự gõ. Nó bằng số từ khóa trong cửa sổ đúng khi cửa sổ là
+nguyên văn các từ ấy.
+
+Bản trước ưu tiên nơi có nhiều chỗ khớp nhất. Quy tắc ấy hay chọn trúng danh sách và mục liên kết ở cuối bài: gõ "hoa kỳ" thì
+đoạn trích là một dãy đường dẫn thay vì câu đầu tiên nói Hoa Kỳ là gì.
 
 Chỗ khớp được đặt gần giữa đoạn trích để người đọc thấy cả phần trước lẫn phần sau. Gần đó có đầu câu thì bắt đầu ở đầu câu.
 
@@ -720,6 +749,15 @@ Người dùng gõ `học AND NOT (đại OR rạc)` trên ba tài liệu mẫu 
 vấn: "chiên tranh" bị sửa thành "chiến tranh" vì cụm thứ hai có trong nhiều tài liệu gấp bội, còn "chiên" đứng một mình thì được
 để yên vì là một từ có thật. Các ngưỡng 30 và 300 lần chọn từ thí nghiệm E12, thiên về im lặng: gợi ý sai làm phiền hơn không
 gợi ý.
+
+Mỗi lần chỉ được thay bằng từ sai một chữ, mà "dicj" vừa mất dấu vừa nhầm một chữ. Vì vậy cả câu được sửa hết lượt này tới lượt
+khác cho tới khi đứng yên: lượt đầu ra "dich", lượt sau ra "dịch". Vòng lặp chắc chắn dừng, vì mỗi lần thay thì một trong hai
+điều xảy ra. Hoặc từ cũ không có trong kho còn từ mới thì có, nên số từ vắng mặt giảm đi một. Hoặc từ cũ có trong kho, khi đó số
+tài liệu làm bằng chứng cho từ mới phải lớn hơn hẳn của từ cũ, nên tổng bằng chứng của cả câu tăng lên. Số từ vắng mặt không bao
+giờ tăng lại, và tổng bằng chứng không vượt quá số tài liệu nhân với số cặp từ kề nhau, nên chỉ có hữu hạn lần thay.
+
+Quên bật bộ gõ thì câu được giải mã phím trước, rồi chỉ những chữ chưa có dấu thanh mới được sửa tiếp. Đã gõ "quaanj" thì người gõ
+đã tự chọn dấu nặng, nên "quận" được giữ nguyên dù "quân" hay gặp hơn; còn "ddai" chưa có dấu thanh thì có thể là gõ sót phím.
 
 ### `metrics.py`
 

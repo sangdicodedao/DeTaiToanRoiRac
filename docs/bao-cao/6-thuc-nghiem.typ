@@ -10,6 +10,8 @@
 #let cn = ket-qua("updates")
 #let thu-tu = ket-qua("order")
 #let ten-bai = ket-qua("title_bonus")
+#let trung-tu = ten-bai.permuted_names
+#let dang-dung = "đủ từ mới cộng, trùng khít thì hệ số 2.0"
 #let biet = ket-qua("known_item")
 #let goi-y = ket-qua("suggest")
 #let ich = ket-qua("features")
@@ -74,7 +76,7 @@ Chứng minh nói về thuật toán, còn thứ chạy trên máy là mã ngu�
 
 *Dữ liệu.* 100.000 bài đầu tiên có từ 300 ký tự trở lên của Wikipedia tiếng Việt, bản kết xuất ngày 1/11/2023 @wikipedia: #so(cn.build.steps.last().tokens / 1e6, le: 1) triệu âm tiết, #so(ds.compression.all.lists) từ khác nhau, #so(ds.compression.all.postings / 1e6, le: 1) triệu cặp (từ, tài liệu). Truy vấn gồm 1.000 truy vấn xếp hạng, một nửa là tên bài, một nửa là đoạn 2 đến 6 âm tiết liền nhau trong thân bài, và 2.000 truy vấn Boole ngẫu nhiên có 2 đến 6 lá. Từ và cụm từ đều lấy từ văn bản thật nên tỷ lệ từ hiếm và từ phổ biến cũng thật.
 
-*Cách đo.* Máy đo thời gian: #may.cpu.split(" @").first().replace("11th Gen Intel(R) Core(TM)", "Intel Core"), 4 nhân, #so(may.ram_gb, le: 1) GB bộ nhớ, Windows 10, Python #may.python, NumPy #may.numpy, Numba #may.numba. Riêng E15 tới E17 làm sau, trên máy Linux có Intel Xeon 2,1 GHz, 4 nhân. Mỗi truy vấn được đo nhiều lượt và lấy trung vị; bộ nhớ đệm bị xóa trước từng truy vấn nên không truy vấn nào hưởng phần mà truy vấn trước đã tính. Bảng ghi trung vị, khoảng tứ phân vị trong ngoặc, và p95. Các số liệu được đọc tự động từ `experiments/results/`, và `run_all.py` chạy lại tất cả với hạt giống ngẫu nhiên cố định.
+*Cách đo.* Máy đo thời gian: #may.cpu.split(" @").first().replace("11th Gen Intel(R) Core(TM)", "Intel Core"), 4 nhân, #so(may.ram_gb, le: 1) GB bộ nhớ, Windows 10, Python #may.python, NumPy #may.numpy, Numba #may.numba. Riêng E15 tới E17 đo trên máy Linux có Intel Xeon 2,1 GHz, 4 nhân; N2 và E11 chạy lại trên máy này cho đúng các số đã có. Mỗi truy vấn được đo nhiều lượt và lấy trung vị; bộ nhớ đệm bị xóa trước từng truy vấn nên không truy vấn nào hưởng phần mà truy vấn trước đã tính. Bảng ghi trung vị, khoảng tứ phân vị trong ngoặc, và p95. Các số liệu được đọc tự động từ `experiments/results/`, và `run_all.py` chạy lại tất cả với hạt giống ngẫu nhiên cố định.
 
 == Cấu trúc dữ liệu
 
@@ -86,7 +88,7 @@ Chứng minh nói về thuật toán, còn thứ chạy trên máy là mã ngu�
 #let xau-bit = ds.compression.all.lists * cn.build.steps.last().documents / 8
 #hinh("mat-do", [E2. Giao hai tập ngẫu nhiên cùng mật độ trong tập nền 100.000 phần tử.]) <hinh-e2>
 
-*E2. Danh sách hay xâu bit.* Thời gian của xâu bit không phụ thuộc mật độ (Mệnh đề 2.1), còn thời gian của danh sách tỷ lệ với số phần tử (@hinh-e2). Nếu đã có sẵn hai xâu bit thì chúng thắng từ mật độ khoảng $1\/256$. Nhưng chỉ mục không thể giữ sẵn: mỗi xâu dài $N$ bit, nên #so(ds.compression.all.lists) từ cần #so(xau-bit / 1e9, le: 1) GB, gấp #so(xau-bit / lu.bytes.ViSearch, le: 0) lần cả chỉ mục nén. Vì vậy xâu bit chỉ dùng cho tập tài liệu còn sống, phép bù, và phép hợp từ ba danh sách trở lên.
+*E2. Danh sách hay xâu bit.* Thời gian của xâu bit không phụ thuộc mật độ (Mệnh đề 2.1), còn thời gian của danh sách tỷ lệ với số phần tử (@hinh-e2). Nếu đã có sẵn hai xâu bit thì phép giao trên chúng thắng từ mật độ khoảng $1\/512$, phép hợp và phép hiệu từ khoảng $1\/256$. Nhưng chỉ mục không thể giữ sẵn: mỗi xâu dài $N$ bit, nên #so(ds.compression.all.lists) từ cần #so(xau-bit / 1e9, le: 1) GB, gấp #so(xau-bit / lu.bytes.ViSearch, le: 0) lần cả chỉ mục nén. Vì vậy xâu bit chỉ dùng cho tập tài liệu còn sống, phép bù, và phép hợp từ ba danh sách trở lên.
 
 #let b = ds.compression.all.bits_per_posting
 #let dong-nen(ten, h) = (ten, so(h.lists), ..("elias_fano", "vbyte", "roaring", "entropy").map(k => so(h.bits_per_posting.at(k), le: 2)))
@@ -156,7 +158,7 @@ Chứng minh nói về thuật toán, còn thứ chạy trên máy là mã ngu�
 #let cham = tre.optimizer.at("mọi truy vấn")
 *E5. Bộ tối ưu Boole.* Cùng 1.000 truy vấn được tính theo hai cách: đi thẳng theo cây người dùng viết, và theo kế hoạch đã tối ưu. Với truy vấn có NOT, kế hoạch tối ưu nhanh gấp #so(tre.optimizer.at("có NOT").speedup.median, le: 1) lần (trung vị) và #so(tre.optimizer.at("có NOT").speedup.p95, le: 1) lần (p95). Ở #phan-tram(cham.slower_share) truy vấn, kế hoạch chậm hơn trên 10%, nhưng nhiều nhất chỉ mất thêm #so(cham.slower_loss_ms.max, le: 1) ms.
 
-*E6. Thời gian trả lời.* Cả hai chỉ tiêu N3 đều đạt (@bang-e6\; @hinh-e6, trái). Truy vấn Boole chậm hơn xếp hạng vì phải tính trọn tập kết quả rồi chấm điểm mọi tài liệu trong đó, còn WAND bỏ qua phần lớn tài liệu. Gõ không dấu chậm hơn gõ đủ dấu vì phải gộp danh sách của mọi dạng có dấu. Tìm chịu lỗi với $delta = 2$ chậm nhất vì mỗi từ ngắn có hàng nghìn biến thể.
+*E6. Thời gian trả lời.* Cả hai chỉ tiêu N3 đều đạt (@bang-e6\; @hinh-e6, trái). Truy vấn Boole chậm hơn xếp hạng vì phải tính trọn tập kết quả rồi chấm điểm mọi tài liệu trong đó, còn WAND bỏ qua phần lớn tài liệu. Gõ không dấu chậm hơn gõ đủ dấu vì phải gộp danh sách của mọi dạng có dấu. Tìm chịu lỗi với $delta = 2$ chậm nhất vì mỗi từ ngắn có hàng nghìn biến thể. Bước nhận ra tên bài trùng khít được thêm sau lần đo này; so hai bản mã trên máy Linux, nó tốn thêm khoảng 0,06 ms mỗi truy vấn.
 
 #hai-hinh("do-tre", "lucene", [Trái (E6): phân bố thời gian truy vấn; hai đường đứt là trung vị tối đa mà đề tài cho phép với Boole và với xếp hạng. Phải (E8): thời gian trung vị theo số âm tiết của truy vấn, so với Lucene.]) <hinh-e6>
 
@@ -228,7 +230,7 @@ Với chi phí trộn, thứ tự tham lam chỉ tốn hơn tối ưu #phan-tram
 #let hieu = biet.ndcg_minus_lucene
 #let khong-cong = hieu.at("ViSearch BM25, không cộng điểm tên bài")
 #let chung(ten) = so(biet.systems.at(ten).ndcg10, le: 3)
-*E10, E11. Tìm lại bài đã biết.* Phép thử này không cần người gán nhãn: lấy một bài ngẫu nhiên, tạo truy vấn từ chính bài đó theo năm kiểu mô phỏng cách người ta nhớ về một bài, rồi xem bài đứng thứ mấy. Công thức cộng điểm tên bài được chọn trên một nửa số bài; trên nửa còn lại, nó nâng MRR\@10, tức trung bình của nghịch đảo thứ hạng, từ #so(ten-bai.halves.kiểm.at("không cộng").mean_mrr10, le: 3) lên #so(ten-bai.halves.kiểm.at("đủ từ mới cộng, hệ số 1.0").mean_mrr10, le: 3) (E10). Trên #so(biet.queries) truy vấn của E11, nDCG\@10 @jarvelin là #chung("ViSearch BM25, không cộng điểm tên bài") khi không cộng điểm tên bài và #chung("Lucene BM25") với Lucene: hiệu #so(khong-cong.mean, le: 4), khoảng tin cậy 95% từ #so(khong-cong.low, le: 4) tới #so(khong-cong.high, le: 4), đúng như phải có khi hai bên cùng công thức. Cộng điểm tên bài thì lên #chung("ViSearch BM25"), nhưng phần hơn này đến hoàn toàn từ các truy vấn dựng từ tên bài.
+*E10, E11. Tìm lại bài đã biết.* Phép thử này không cần người gán nhãn: lấy một bài ngẫu nhiên, tạo truy vấn từ chính bài đó theo năm kiểu mô phỏng cách người ta nhớ về một bài, rồi xem bài đứng thứ mấy. Công thức cộng điểm tên bài được chọn trên một nửa số bài; trên nửa còn lại, nó nâng MRR\@10, tức trung bình của nghịch đảo thứ hạng, từ #so(ten-bai.halves.kiểm.at("không cộng").mean_mrr10, le: 3) lên #so(ten-bai.halves.kiểm.at(dang-dung).mean_mrr10, le: 3) (E10). Mẫu ngẫu nhiên hầu như không gặp hai tên bài chỉ khác nhau thứ tự từ, nên cả #trung-tu.queries bài có tên như vậy trong kho được thử riêng: gõ đúng tên thì bài ấy đứng đầu ở #phan-tram(trung-tu.first.at("đủ từ mới cộng, hệ số 1.0")) trường hợp nếu chỉ cộng $S'$ một lần, và ở #phan-tram(trung-tu.first.at(dang-dung), le: 0) trường hợp khi cộng hai lần cho tên trùng khít. Trên #so(biet.queries) truy vấn của E11, nDCG\@10 @jarvelin là #chung("ViSearch BM25, không cộng điểm tên bài") khi không cộng điểm tên bài và #chung("Lucene BM25") với Lucene: hiệu #so(khong-cong.mean, le: 4), khoảng tin cậy 95% từ #so(khong-cong.low, le: 4) tới #so(khong-cong.high, le: 4), đúng như phải có khi hai bên cùng công thức. Cộng điểm tên bài thì lên #chung("ViSearch BM25"), nhưng phần hơn này đến hoàn toàn từ các truy vấn dựng từ tên bài.
 
 #let he = ("ViSearch BM25", "Lucene BM25", "ViSearch BM25, câu hỏi gõ không dấu", "ViSearch TF-IDF")
 #let bo = ("XQuAD", "MKQA").map(ten => hoi.sets.at(ten))
@@ -254,7 +256,7 @@ Với chi phí trộn, thứ tự tham lam chỉ tốn hơn tối ưu #phan-tram
 
 #let day-du = goi-y.collections.full
 #let dung-loi(ten) = phan-tram(day-du.typos.at(ten).right, le: 0)
-*E12. Gợi ý chính tả.* Thà im lặng còn hơn sửa oan. Trên kho 100.000 bài, chỉ #phan-tram(day-du.wrongly_corrected.native) câu tiếng Việt và #phan-tram(day-du.wrongly_corrected.foreign) câu có chữ nước ngoài bị sửa oan. Câu gõ sai được sửa đúng ở #dung-loi("sai dấu thanh") trường hợp sai dấu thanh, #dung-loi("thiếu một chữ") khi thiếu, #dung-loi("thừa một chữ") khi thừa, #dung-loi("nhầm một chữ") khi nhầm một chữ, #dung-loi("đảo hai chữ") khi đảo hai chữ và #dung-loi("quên bật bộ gõ") khi quên bật bộ gõ. Kho nhỏ hơn thì có ít ngữ cảnh làm bằng chứng nên sửa được ít hơn, nhưng tỷ lệ sửa oan vẫn dưới 2%.
+*E12. Gợi ý chính tả.* Thà im lặng còn hơn sửa oan. Trên kho 100.000 bài, chỉ #phan-tram(day-du.wrongly_corrected.native) câu tiếng Việt và #phan-tram(day-du.wrongly_corrected.foreign) câu có chữ nước ngoài bị sửa oan. Câu gõ sai được sửa đúng ở #dung-loi("sai dấu thanh") trường hợp sai dấu thanh, #dung-loi("thiếu một chữ") khi thiếu, #dung-loi("thừa một chữ") khi thừa, #dung-loi("nhầm một chữ") khi nhầm một chữ, #dung-loi("đảo hai chữ") khi đảo hai chữ và #dung-loi("quên bật bộ gõ") khi quên bật bộ gõ. Quên bật bộ gõ mà còn sót một phím dấu thanh thì #dung-loi("quên bật bộ gõ và sót một dấu thanh") câu được sửa đúng. Kho nhỏ hơn thì có ít ngữ cảnh làm bằng chứng nên sửa được ít hơn, nhưng tỷ lệ sửa oan vẫn dưới 2%.
 
 #let dong(go, ten) = ich.rows.find(h => h.typed == go and h.feature == ten)
 #let khong-dau = dong("không dấu", "tìm cả từ có dấu")

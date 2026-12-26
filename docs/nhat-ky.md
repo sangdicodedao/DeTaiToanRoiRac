@@ -38,6 +38,8 @@ dùng để so trước với sau.
 | 25 | Bản trực tuyến đủ 100 000 bài | 26/12 |
 | 26 | Báo cáo theo khung của đề, và những con số lệch nhau | 26/12 |
 | 27 | Một ca kiểm thử hỏng đúng một lần | 26/12 |
+| 28 | Phần mở rộng, câu hỏi của người thật, và ba kết quả đẹp hơn sự thật | 26/12 |
+| 29 | Đúng điều đã định, mà người dùng vẫn thấy sai | 26/12 |
 
 ---
 
@@ -1356,3 +1358,119 @@ làm.
 
 **Ý nghĩa.** Ba kết quả của chặng này lúc đầu đều đẹp hơn sự thật: vectơ, phần hơn Lucene, dung lượng trang web. Kiểm thử không bắt được cái nào: một
 cái là lỗi trong tập lệnh thử, hai cái kia thì mã chạy đúng mà con số bị hiểu sai. Chúng chỉ lộ ra khi phải trả lời câu hỏi: vì sao lại đẹp thế?
+
+---
+
+## Chặng 29. Đúng điều đã định, mà người dùng vẫn thấy sai
+
+**Mục tiêu.** Gõ thử như người chưa đọc tài liệu: khoảng 170 truy vấn, có cả gõ sai, gõ dở dang và gõ nghịch. Không truy vấn nào làm chương trình sập.
+Nhưng có những chỗ chương trình làm đúng điều đã định mà kết quả vẫn khó coi. Kiểm thử im lặng, vì chính điều đã định mới là thứ phải sửa.
+
+### Câu gợi ý còn sai chính tả
+
+Gõ "chiến dicj điện biên phủ" thì được hỏi có phải muốn tìm "chiến dich điện biên phủ". Mỗi từ chỉ được thay một lần, bằng một từ khác nó một chữ, mà
+"dicj" sai hai chỗ. Nay cả câu được sửa hết lượt này tới lượt khác cho tới khi đứng yên. Vòng lặp chắc chắn dừng: mỗi lần thay thì hoặc bớt đi một từ
+không có trong kho, hoặc tổng bằng chứng của cả câu tăng lên, và cả hai thứ đều có giới hạn.
+
+Sửa tới cùng cũng có cái giá của nó. Người quên bật bộ gõ nhưng gõ đúng phím thì câu giải mã ra đã đúng, sửa tiếp chỉ có thể làm hỏng. Vì vậy bốn cách
+được đo trên cùng các truy vấn của E13. Mỗi ô là tỷ lệ bài cần tìm nằm trong mười kết quả đầu khi bấm vào câu gợi ý:
+
+| Sau khi giải mã phím | Gõ đúng phím | Sót một phím dấu thanh |
+|---|---|---|
+| Dừng luôn | 90,0% | 65,8% |
+| Sửa tiếp mọi chữ | 89,7% | 71,7% |
+| Chỉ sửa chữ mà phép giải mã không đổi | 90,3% | 67,6% |
+| Chỉ sửa chữ chưa có dấu thanh | 90,1% | 72,1% |
+
+Cách cuối được chọn. Đã gõ phím dấu thanh thì người gõ đã tự chọn dấu; chữ chưa có dấu thanh mới có thể là chữ gõ sót.
+
+### Gõ "hoa kỳ" thì ra xã Kỳ Hoa
+
+Điểm tên bài chỉ biết tên gồm những từ nào, không biết thứ tự. "Hoa Kỳ" và "Kỳ Hoa" được cộng như nhau, và bài về một xã ở Hà Tĩnh thắng vì ngắn hơn.
+Mẫu ngẫu nhiên của E10 không lộ ra chuyện này, vì trong 100 000 bài chỉ có 406 bài mang tên là hoán vị của tên một bài khác. Thử riêng 406 bài ấy: gõ
+đúng tên thì bài đứng đầu ở 49,8% trường hợp, như tung đồng xu.
+
+Nay tên trùng khít truy vấn, đúng từ và đúng thứ tự, được cộng hai lần. Cả 406 bài đều đứng đầu, và không kiểu truy vấn nào của E10 kém đi. Mệnh đề 5.4
+vẫn đứng vững, vì chứng minh chỉ cần điểm cộng thêm không âm. Cũng không phải đọc lại tên bài:
+
+```python
+# titles.py
+    same = doc_lengths(resolver.snapshot, docs) == len(words)
+```
+
+Tên dài đúng m từ mà chứa cụm gồm m từ thì tên chính là cụm ấy, và cả hai điều đều có sẵn trong chỉ mục. Bước này tốn thêm khoảng 0,06 ms mỗi truy vấn,
+đo xen kẽ bản cũ và bản mới trên cùng một máy.
+
+Một lối tắt đã thử rồi phải bỏ: tên chỉ có một từ thì khỏi tra vị trí. Phép đối chứng vét cạn bắt được ngay. Với `án~1`, tên "An" chỉ gần giống chứ không
+trùng khít.
+
+### Đoạn trích rơi vào mục liên kết ở cuối bài
+
+Quy tắc cũ chọn 45 âm tiết chứa nhiều từ khóa nhất, rồi nhiều chỗ khớp nhất. Nghe hợp lý, nhưng nơi nhắc "Hoa Kỳ" dày nhất trong bài Hoa Kỳ lại là dãy
+đường dẫn ở cuối: "… cập nhật hoàn toàn bởi Cục Thống Kê Dân số Hoa Kỳ. Bản đồ Quốc gia Hoa Kỳ …". Người tìm cần câu đầu tiên: "Hợp chúng quốc Hoa Kỳ,
+gọi tắt là Hoa Kỳ …".
+
+Quy tắc mới không đếm số chỗ khớp nữa: nhiều từ khóa khác nhau nhất, rồi chỗ các từ ấy nối liền nhau đúng thứ tự gõ, rồi chỗ sớm nhất. Bảy quy tắc được
+so trên 4 669 đoạn trích của 1 560 truy vấn. Quy tắc được chọn giảm số đoạn rơi vào phần chú thích và liên kết từ 8,5% còn 4,5%. Tài liệu nào có nguyên
+văn truy vấn thì đoạn trích luôn chỉ đúng chỗ ấy; trước đây là 92,6%. Chọn "chỗ sớm nhất" mà không đòi nối liền thì tránh phần cuối bài còn tốt hơn,
+nhưng ở 60 truy vấn dùng để gán nhãn lại bỏ lỡ hơn một phần tư số chỗ nguyên văn.
+
+Bản viết đầu tiên lâu gấp rưỡi bản cũ, vì cứ tới một chỗ khớp lại xếp thứ tự các từ khóa từ đầu. Đếm luôn trong lúc quét xem các chỗ khớp cuối đang nối
+tiếp nhau bao nhiêu thì thời gian trở về ngang bản cũ.
+
+### Truy vấn gõ dở
+
+Gõ `toán AND` rồi bấm tìm thì được trả lời "Truy vấn kết thúc đột ngột". Đúng, nhưng không giúp được gì. Nay là: Sau “AND” còn thiếu một từ.
+
+### Đột biến ở cả tám mô-đun
+
+Chỉ mục FM trở thành mô-đun thứ tám được làm hỏng có chủ ý. 1 125 trên 1 213 đột biến bị phát hiện. Đọc từng cái còn sống thì thấy ba loại:
+
+- *Kiểm thử hở.* Mẫu mà hậu tố khớp nằm ở hàng cuối cùng của chỉ mục FM; nhiều dãy dài, nhiều dãy kín đặc, và con trỏ đã đi hết dãy của Elias–Fano; hàm
+  `has_tone`; từ khóa ba âm tiết trong đoạn trích. Mỗi chỗ nay có ca kiểm riêng.
+- *Mã thừa.* Bỏ nhánh `end - start == 1` khi đặt dấu thanh và tham số `initial=0` của chỉ mục FM thì không gì thay đổi, nên cả hai đã bị xóa.
+- *Vô hại.* Phần còn lại chỉ thêm một từ đệm, đổi cỡ bộ nhớ đệm, hoặc đổi giá trị khởi tạo không bao giờ được dùng tới.
+
+### Một ca kiểm mạnh yếu dần mà không ai thấy
+
+Số nhánh của lõi chưa có ca kiểm nào đi qua tăng từ 6 lên 9. Ba nhánh mới hụt không nằm trong mã mới: đó là chỗ ước lượng cỡ của một phép giao lồng
+trong phép hợp, chỗ bộ tối ưu nhận lại chính kế hoạch của nó, và chỗ `Resolver.docs` trả về danh sách đã tính, thứ được dùng mỗi khi một từ có mặt ở hai
+nhánh của truy vấn.
+
+Nguyên nhân nằm ở bộ sinh truy vấn ngẫu nhiên. Từ lúc có thêm mẫu dấu `*`, số lá khác nhau tăng vọt, nên hai lá của một truy vấn hiếm khi
+trùng nhau nữa. Ca kiểm vẫn xanh, chỉ là nó thôi thử những truy vấn đáng thử nhất. Nay lá của mỗi truy vấn rút từ một nhóm hai tới bốn lá, và phần lớn
+truy vấn có phép toán ở gốc:
+
+| Trong 200 truy vấn ngẫu nhiên | Trước | Sau |
+|---|---|---|
+| Kế hoạch có một lá đứng ở hai chỗ | 14 | 90 |
+| Kế hoạch có phép hiệu | 43 | 84 |
+| Phép giao chứa phép hợp chứa phép giao | 0 | 5 |
+
+Các hình dạng cây đáng nhớ còn có thêm ví dụ dựng sẵn, để độ phủ không phụ thuộc vào may rủi. Cũng nhờ lần theo các nhánh chưa phủ mà thấy một điều kiện
+luôn đúng trong hạt nhân đọc vị trí của `segment.py`: con trỏ vừa được đưa tới i − 1 rồi lại hỏi nó có bằng i − 1 không. Điều kiện ấy đã bị xóa.
+
+Lần sửa đầu tiên làm ca kiểm trượt mất gần 30 giây, nên phép đo đột biến tính nhiều chỗ là "quá giờ". Thủ phạm không phải ca kiểm mà là bước in phản ví
+dụ: Hypothesis in lại từng lần `map` lồng nhau, thời gian tăng theo hàm mũ của chiều sâu cây. Viết bộ sinh thành một hàm `composite` thì còn nửa giây.
+
+### Chạy lại trên một máy khác
+
+Công thức điểm tên bài đổi thì N2, E10, E11, E13 và E16 phải chạy lại, lần này trên máy Linux thay cho máy Windows của các lần trước. N2 vẫn trùng vét cạn
+ở cả 2 000 truy vấn Boole và cả 1 000 truy vấn xếp hạng, trong đó 559 truy vấn có tên bài khớp và 509 có tên trùng khít. Mọi số của E11, kể cả của Lucene,
+trùng bản đo cũ tới chữ số cuối cùng.
+
+### Ba câu báo cáo nói quá
+
+- *E2* viết rằng xâu bit thắng từ mật độ 1/256. Số đo cho thấy phép giao đã thắng từ 1/512.
+- *Mục 4.2* viết rằng xâu bit được dùng ở ba chỗ "chắc chắn có lợi". Ngưỡng "từ ba danh sách trở lên" của phép hợp là một lựa chọn theo số đo, không phải
+  điều chắc chắn.
+- *Mệnh đề 3.2* viết rằng mọi tập trung gian nằm trong hợp các danh sách của những từ trong truy vấn. Tìm không dấu hay chịu lỗi thì phải kể thêm danh
+  sách của các biến thể.
+
+**Bằng chứng.** 944 ca kiểm thử đều đạt, phủ 903 trên 908 nhánh của lõi. Năm nhánh còn lại: một nhánh chỉ chạy trên Windows; bốn nhánh không tới được theo
+thiết kế, là phép NOT đã bị khử trước khi tính, lượt thử cuối cùng luôn kết thúc bằng thành công hoặc ngoại lệ, và chỗ cuối của hai câu `match` đã kể đủ
+mọi loại nút. Lean và Python vẫn trả lời giống nhau ở cả 18 200 ca.
+
+**Ý nghĩa.** Kiểm thử cho biết chương trình có làm đúng điều đã định hay không, chứ không cho biết điều đã định có đúng hay không. Các lỗi của chặng này chỉ
+lộ ra khi đọc kết quả bằng mắt của người đi tìm. Sửa định nghĩa xong thì vai trò lại đổi: chính phép đối chứng vét cạn giữ cho mã mới khớp với định nghĩa
+mới, và nó đã bắt được một lối tắt sai ngay trong chặng này.
