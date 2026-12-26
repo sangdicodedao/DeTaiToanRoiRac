@@ -1,7 +1,7 @@
 // So hai kiểu tải khoảng byte trên link thật: qua bộ nhớ đệm (default) và không qua (no-store), xen kẽ nhau.
 const done = arguments[arguments.length - 1];
 (async () => {
-  const root = /\d{14}\//.exec(await (await fetch("./")).text())[0];
+  let root = "";
   const middle = (list) => [...list].sort((a, b) => a - b)[list.length >> 1];
   const lines = [];
   const round = async (cache, file, first) => {
@@ -15,6 +15,7 @@ const done = arguments[arguments.length - 1];
     return Math.round(Math.max(...ends));
   };
   try {
+    root = "/DeTaiToanRoiRac/" + /\d{14}\//.exec(await (await fetch("/DeTaiToanRoiRac/")).text())[0];
     await round("no-store", 0, 0); // mở sẵn đường nối
     const found = { default: [], "no-store": [] };
     for (let k = 1; k <= 12; k++)

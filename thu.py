@@ -42,7 +42,7 @@ try:
     here, got = f"/session/{session['sessionId']}", session["capabilities"]
     about = " ".join(str(got[key]) for key in got if "ersion" in key or "ame" in key)
     call("POST", here + "/timeouts", {"script": 600000, "pageLoad": 120000})
-    call("POST", here + "/url", {"url": SITE})
+    call("POST", here + "/url", {"url": SITE + "khong-co" * (len(sys.argv) > 4)})
     if len(sys.argv) > 4:
         note(about + "\n" + call("POST", here + "/execute/async", {"script": Path(sys.argv[4]).read_text("utf-8"), "args": []}))
         call("DELETE", here)
