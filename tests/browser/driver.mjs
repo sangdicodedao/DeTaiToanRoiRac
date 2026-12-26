@@ -75,7 +75,12 @@ class Page {
     });
     if (setup) await page.send("Page.addScriptToEvaluateOnNewDocument", { source: `(${setup})()` });
     await page.send("Page.navigate", { url: address });
-    await page.quiet();
+    await page.quiet().catch(async (error) => {
+      // Máy ảo của CI có lúc làm hỏng một lượt tải từ chính nó. Đó không phải điều cần kiểm ở đây, nên mở lại một lần.
+      if (!page.errors.some((text) => text?.includes("net::ERR_"))) throw error;
+      page.errors = [];
+      await page.reload();
+    });
     return page;
   }
 
@@ -126,7 +131,9 @@ class Page {
       }).catch((error) => error.message); // trang cũ vừa bị thay
       still = Number.isFinite(now) && now === before && !this.#flying.size ? still + 1 : 0;
       before = now;
-      if (Date.now() > end) throw new Error(`Trang không chịu yên: ${now}; đang tải: ${[...this.#flying.values()]}`);
+      if (Date.now() > end) {
+        throw new Error(`Trang không chịu yên: ${now}; đang tải: ${[...this.#flying.values()]}; lỗi: ${this.errors}`);
+      }
     }
   }
 
