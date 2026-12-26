@@ -2,6 +2,7 @@ name: Thử link bằng nhiều trình duyệt
 on:
   push:
     branches: [thu-trinh-duyet]
+    paths: [viec.js]
 permissions:
   contents: write
 jobs:

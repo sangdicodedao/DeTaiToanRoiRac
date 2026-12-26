@@ -43,6 +43,10 @@ try:
     about = " ".join(str(got[key]) for key in got if "ersion" in key or "ame" in key)
     call("POST", here + "/timeouts", {"script": 600000, "pageLoad": 120000})
     call("POST", here + "/url", {"url": SITE})
+    if len(sys.argv) > 4:
+        note(about + "\n" + call("POST", here + "/execute/async", {"script": Path(sys.argv[4]).read_text("utf-8"), "args": []}))
+        call("DELETE", here)
+        sys.exit()
     script = Path("viec.js").read_text("utf-8")
     note(about + "\n" + call("POST", here + "/execute/async", {"script": script, "args": ["đầu"]}))
     call("POST", here + "/refresh", {})
