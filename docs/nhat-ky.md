@@ -34,6 +34,9 @@ dùng để so trước với sau.
 | 21 | Lên GitHub, và một lỗi mà 33 kịch bản bỏ sót | 25/12 |
 | 22 | Slide, lời nói và báo cáo Word: ba tệp, một nguồn số | 25/12 |
 | 23 | Bản trực tuyến: đưa cả máy chủ vào trình duyệt | 26/12 |
+| 24 | Giao diện: thiết kế lại cho người mới gặp lần đầu | 26/12 |
+| 25 | Bản trực tuyến đủ 100 000 bài | 26/12 |
+| 26 | Báo cáo theo khung của đề, và những con số lệch nhau | 26/12 |
 
 ---
 
@@ -1103,3 +1106,155 @@ tải 20 MB, 8,9 giây sau thì dùng được; tệp 120 trang nạp mất 2,2 
 
 **Ý nghĩa.** Ứng dụng không biết mình đang chạy ở đâu, vì từ đầu lõi không đụng tới mạng, còn giao diện chỉ nói chuyện qua một tệp `api.js`. Chỗ
 nối càng hẹp thì càng dễ thay cả nửa bên kia.
+
+---
+
+## Chặng 24. Giao diện: thiết kế lại cho người mới gặp lần đầu
+
+**Mục tiêu.** Giao diện ở chặng 10 chạy đúng nhưng nhìn khô, và đòi người dùng biết sẵn nhiều thứ: phải thuộc AND, OR, NOT mới hỏi được câu có điều
+kiện, phải tìm rồi lựa mới mở được một bài đã biết tên, mở lại trang thì gõ lại từ đầu.
+
+**Đã đổi.**
+
+| Trước | Nay |
+|---|---|
+| Phải viết AND, OR, NOT và dấu ngoặc | Điền ba ô "Phải có", "Có ít nhất một", "Không được có". Truy vấn hiện ra ngay trong ô tìm, dùng vài lần là quen cú pháp |
+| Muốn mở một bài phải tìm rồi lựa | Đang gõ đã thấy tên các bài khớp, chọn là mở thẳng |
+| Mở lại trang là trống | Nhắc những câu vừa tìm có kết quả, xóa được |
+| Trên điện thoại phải cuộn hết kết quả mới tới phần giải thích | Phần giải thích là một dòng ngay trên kết quả, bấm thì mở ra |
+| Toàn văn hiện nguyên một khối chữ | Dòng ngắn đứng đầu khối được trình bày thành tiêu đề mục |
+| Ô "Hiệu ứng chuyển động" ở chân trang, chỉ có nền sáng | Bỏ ô ấy: hiệu ứng, nền sáng hay nền tối đều theo cài đặt của máy |
+
+**Gợi ý trong 100 000 tên bài mà không cần cây tiền tố.** Nối mọi tên đã bỏ dấu thành một chuỗi, mỗi tên đứng sau một dấu xuống dòng. Tên bắt đầu
+bằng "da n" là chỗ có `"\nda n"`, tên có một từ bắt đầu như vậy là chỗ có `" da n"`; chỉ cần quét chuỗi ấy hai lượt:
+
+```python
+for part in ("\n" + needle, " " + needle):
+    if len(found) < limit:
+        found |= dict.fromkeys(sorted(names.find(part), key=names.length))
+```
+
+Lần hỏi đầu mất 0,3 giây để đọc tên từ SQLite, các lần sau trung vị 4 ms. Danh sách tên phải đọc lại khi kho đổi, nên nó mang theo phiên bản của
+kho, ghi **trước** khi bắt đầu đọc. Ghi sau khi đọc xong thì bài nào được thêm đúng lúc đang đọc sẽ không bao giờ hiện ra trong gợi ý. Có một ca
+kiểm dựng lại đúng tình huống đó.
+
+**Ba ô điều kiện cũng phải hiểu người gõ.** Gõ `cối xay, or, ?` vào ô "Không được có" thì được `NOT "cối xay" AND NOT or`: cụm nhiều tiếng vào ngoặc
+kép, chữ `or` viết thường là một từ như mọi từ, còn dấu `?` không phải từ nào nên bị bỏ.
+
+**Lỗi chỉ thấy khi xem lại đoạn quay.** Quay màn hình một lượt dùng thử rồi xem từng khung thì lộ ra ba chỗ mà không kịch bản nào báo: ba ô điều
+kiện còn giữ chữ của câu trước sau khi ô tìm đã sang câu khác, dòng "giao" trong bảng "Từng bước tính" để trống cột "Cách tính", và một thanh cuộn xám
+nằm lạc trên nền xanh ở Windows và Linux. Cả ba đã sửa, hai chỗ đầu nay có kiểm thử.
+
+**Bằng chứng.** Năm kịch bản mới trên trình duyệt thật, tổng cộng 39. GitHub Actions hai lần báo trang trắng ở hai kịch bản khác nhau, chỉ trên máy
+Windows, lượt chạy sau lại đạt. Lời báo khi ấy chỉ nói trang trống nên không kết luận được gì. Trình điều khiển nay ghi kèm lỗi mạng của trình
+duyệt, và chỉ khi có lỗi mạng mới mở lại trang một lần.
+
+**Còn chưa ai kiểm.** Chưa có người ngoài nhóm dùng thử, và chưa ai dùng trình đọc màn hình thật để đi hết các trang.
+
+**Ý nghĩa.** Người dùng không cần biết mình đang viết biểu thức Boole mới viết được nó. Ba ô điều kiện chính là phép giao, phép hợp và phép hiệu,
+chỉ khác là gọi bằng tiếng của người hỏi.
+
+---
+
+## Chặng 25. Bản trực tuyến đủ 100 000 bài
+
+**Mục tiêu.** Bản ở chặng 23 chỉ có phần đầu của 2 000 bài, chậm hơn bản cài, và tệp người dùng thêm thì mất khi tải lại trang. Bản này phải ngang
+bản cài: đủ kho, chạy bằng mã máy, giữ được dữ liệu của người dùng.
+
+**Không ai chờ tải 253 MB.** Danh sách của mỗi từ vốn được nén riêng, và chỗ của nó tính được từ ba con số trong từ điển, nên một truy vấn chỉ cần
+vài trang của chỉ mục. Khó ở chỗ mã lõi đọc mảng như thể đã có đủ, nó không biết chờ mạng. Cách làm: gặp phần chưa tải thì bỏ dở phép đọc, tải phần
+ấy, rồi chạy lại từ đầu.
+
+```python
+try:
+    result = work()
+except Missing as stopped:
+    self.lacking += stopped.parts
+...
+await asyncio.gather(*map(self._bring, lacking))
+```
+
+Chạy lại được là nhờ quyết định ở chặng 3: trạng thái của chỉ mục không bao giờ bị sửa, nên phép đọc không để lại dấu vết. Để không mất một lượt
+mạng cho từng từ, từ nào thiếu thì tạm trả một kết quả thay thế cho phép đọc đi tiếp và gom hết những phần cần tải; kết quả của lượt chạy ấy bị bỏ
+đi.
+
+**Mã máy từ chính Numba.** Trình duyệt không chạy được Numba, nhưng LLVM, bộ dịch nằm dưới Numba, sinh được WebAssembly. `pages/kernels.py` để Numba
+dịch tới mã trung gian như thường lệ, rồi bảo LLVM sinh WebAssembly thay cho mã máy: 61 hàm, 49 KB. Bốn hàm phải viết riêng ở chặng 23 bỏ được, hai
+bản lại chung một mã nguồn. Gặp kiểu dữ liệu chưa dịch thì báo lỗi ngay, vì lặng lẽ chạy bằng Python thường vẫn ra đúng mà chậm hàng trăm lần, sẽ
+không ai biết vì sao.
+
+**Giữ dữ liệu của người dùng.** Tệp thêm vào, truy vấn và nhãn được chép xuống bộ nhớ của trình duyệt sau mỗi lần ghi. Hai thẻ cùng ghi thì thẻ lưu
+sau xóa mất phần của thẻ lưu trước, nên thẻ mở sau chỉ tìm và đọc được, và nói rõ vì sao.
+
+**Bằng chứng.** Mảng chưa tải chứa rác chứ không chứa số 0, nên quên tải một trang thì kết quả sai mà không có lỗi nào. Kho lớn lại không chạy nổi
+trong kiểm thử. Vì vậy kho thử gồm 193 bài được cắt thành những mảnh bé tí, trang 4 từ máy thay cho 512, để nó cũng có hàng trăm trang như kho thật.
+Cùng 117 yêu cầu được gửi cho bản cài, bản trực tuyến chạy bằng Python thường và bản trong trình duyệt; bỏ các số đo ra, ba bên phải trả lời giống
+nhau từng ký tự.
+
+**Lỗi chỉ thấy trên link thật.** Máy chủ dùng để kiểm thử trả lời tức thì nên không cho thấy hai lỗi sau.
+
+1. *Xin cùng lúc mà về lần lượt.* Truy vấn đầu tiên có lượt mất 4,5 giây. Ghi giờ từng lượt tải thì thấy sáu khoảng byte của tệp từ điển được xin
+   cùng lúc nhưng về nối đuôi nhau: bộ nhớ đệm của Chrome chỉ cho một lượt tải của mỗi tệp đi qua một lúc. Nay các khoảng byte bỏ qua bộ nhớ đệm, tám
+   khoảng trên link thật giảm từ 1 024 ms còn 230 ms.
+2. *Một lượt tải kẹt kéo cả truy vấn chờ theo.* Safari có lần mất 11,2 giây cho một câu, Chrome cũng có lần 11,1 giây. Chạy 225 phiên mới có đồng hồ
+   ở từng lượt tải thì không gặp lại đúng những lần ấy, nhưng bắt được các lượt 2,2, 3,2 và 4,9 giây trong một phiên mà trung vị là 139 ms. Cả ba đều
+   rơi vào tệp mà máy chủ gần người dùng chưa có và phải lấy từ gốc về. Một truy vấn cần chừng 20 khoảng byte, nên chỉ một lượt kẹt là đủ làm cả câu
+   phải chờ.
+
+   Cách chữa quen thuộc là quá một giây thì hỏi thêm một lần, câu trả lời nào tới trước thì dùng. Thử mới biết hỏi lại đúng địa chỉ cũ là vô ích: 27
+   trong 29 cặp dính chung một lượt lấy ở gốc. Viết chữ cuối bằng mã số, `026.bi%6e` thay cho `026.bin`, thì theo chuẩn vẫn là tệp ấy mà không cặp
+   nào dính nhau. Ngay sau khi đưa lên, bốn lượt kẹt ở hai nơi trả lời khác nhau đã được vượt qua ở mốc 1,1 giây.
+
+Máy chủ thử nay giữ mỗi khoảng byte 20 ms, giữ riêng một tệp 20 giây, và kiểm thử đòi cả hai điều trên: các khoảng phải tải chồng lên nhau, bài nằm
+trong tệp bị giữ vẫn phải hiện ra trong 5 giây. Bỏ một trong hai chỗ sửa thì kiểm thử báo lỗi.
+
+**Thử trên link thật**, bản sau cùng, mỗi phiên là một trình duyệt chưa từng mở trang này và hỏi chín câu khác nhau:
+
+| Trình duyệt | Số phiên | Mở kho | Một truy vấn, trung vị | p95 | Lâu nhất |
+|---|---|---|---|---|---|
+| Chrome 159 trên Linux | 40 | 3,0 đến 4,8 giây | 0,15 giây | 0,90 giây | 2,3 giây |
+| Firefox 162 trên Linux | 24 | 3,4 đến 5,3 giây | 0,22 giây | 1,25 giây | 1,4 giây |
+| Safari 27.2 trên macOS 15 | 12 | 3,0 đến 5,1 giây | 0,28 giây | 1,52 giây | 1,8 giây |
+
+Cũng phép đo ấy trước khi sửa lỗi thứ hai, 79 phiên: trung vị và p95 gần như vậy, nhưng câu lâu nhất mất 11,1 giây. Hai iPhone giả lập, iOS 18.5 và iOS
+26.2, mở kho sau 7,8 và 8,2 giây. Trên cả năm, mọi việc của người dùng đều đạt: tìm, gõ sai, thêm tệp, gán nhãn, tải lại trang rồi xóa.
+
+**Còn chưa ai kiểm.** iPhone mới là máy giả lập, và chưa thử trên máy yếu ít bộ nhớ. Các máy đo đều ở Mỹ, gần máy chủ gốc; mở từ Việt Nam thì mỗi lượt
+tải lần đầu sẽ lâu hơn.
+
+**Ý nghĩa.** Đưa kho lên lớn gấp 50 lần mà lúc mở trang lại nhanh hơn, vì câu hỏi đã đổi: không phải "tải kho nhanh thế nào" mà là "truy vấn này cần
+những byte nào". Mã nén của chặng 2 trả lời được câu ấy từ trước khi có ai định làm bản trực tuyến.
+
+---
+
+## Chặng 26. Báo cáo theo khung của đề, và những con số lệch nhau
+
+**Mục tiêu.** Viết lại báo cáo theo đúng tám chương của Phụ lục A, không quá 40 trang, mọi con số lấy thẳng từ tệp kết quả.
+
+**Một mệnh đề còn thiếu.** Bộ tối ưu giao từ danh sách ngắn tới danh sách dài. Đó có phải thứ tự tốt nhất không? Không, nhưng Mệnh đề 3.5 chứng minh
+nó không bao giờ tốn quá `2 - 2/m` lần thứ tự tốt nhất, với `m` danh sách và chi phí của phép giao trộn. `experiments/run_order.py` thử mọi thứ tự
+cho 623 truy vấn của bộ đo: trung bình chỉ tốn hơn 0,19%, tệ nhất 8,28%. Chương trình còn được phép nhảy, khi ấy cận trên không áp dụng nữa và đo được
+trường hợp tệ nhất là 2,34 lần. Giữ nguyên thứ tự người dùng gõ thì có câu tốn gấp 1 960 lần.
+
+**Lỗi tìm thấy.**
+
+1. *Bản PDF không có công thức nào.* Bản dựng bằng LibreOffice thiếu gói `libreoffice-math`, chương trình bỏ mọi công thức mà không báo. Phép kiểm
+   cũ chỉ đếm trang và tìm chữ nên vẫn đạt. Nay `docs/build.py` tìm trong PDF những ký tự chỉ có ở công thức, không thấy thì dừng.
+2. *Một đại lượng, ba con số.* Số tài liệu WAND phải chấm điểm được ghi là 99 ở chương này, 328 và 329 ở chương khác. Không số nào sai: một là trung
+   vị, hai là trung bình của hai lần đo. Nay cả báo cáo dùng trung bình của cùng một lần đo, và bảng nói rõ đó là trung bình.
+3. *Kết quả cũ hơn mã.* Lõi đã đổi sau hôm đo chính thức. Đột biến của `fuzzy.py` được chạy lại, 127 trên 154 bị diệt; 27 cái còn sống được đọc hết,
+   đều cho kết quả tương đương hoặc chỉ đổi chi phí. Tốc độ thì so mã hôm đo với mã hiện tại trên cùng máy, cùng truy vấn, bốn lượt xen kẽ: trung vị
+   BM25 bằng 0,97 lần, Boole bằng 0,99 lần. Sau hai lượt đầu, mã mới tưởng chậm hơn 25% ở vài phép đo; hai lượt sau cho thấy đó là một lượt bị
+   nhiễu.
+4. *Ví dụ tính tay không ai kiểm lại.* Ví dụ bốn văn bản ở chương 3 nay được `tests/test_docs.py` tính bằng chính chương trình: chỉ mục, truy vấn
+   Boole, cụm từ, điểm BM25 và khoảng cách gõ sai. Sửa sai một con số trong ví dụ là kiểm thử báo lỗi.
+
+**Bằng chứng.** 864 ca kiểm thử, phủ 858 trên 864 nhánh của lõi. Báo cáo 39 trang, 27 tài liệu tham khảo đều được nhắc tới trong bài; thiếu một là
+không dựng được.
+
+**Slide, lời nói và video demo** được giữ riêng, không nằm trong kho mã.
+
+**Còn chưa ai kiểm.** Phần đo chất lượng N4 vẫn chờ hai người gán nhãn 60 truy vấn.
+
+**Ý nghĩa.** Báo cáo cũng là một chương trình: có đầu vào, có bước dựng, và hỏng theo cách mà không lời báo nào nói ra. Phần nào không có phép kiểm
+thì phải nhìn tận mắt, và nhìn thấy lỗi rồi thì viết phép kiểm cho nó.

@@ -150,7 +150,7 @@ Chứng minh nói về thuật toán, còn thứ chạy trên máy là mã ngu�
 
 #hinh("do-tre", [E6. Phân bố thời gian truy vấn trong thư viện lõi. Đường đứt: trung vị tối đa mà đề tài cho phép.]) <hinh-e6>
 
-*Bản trực tuyến* được chạy thử tự động ngày 26/12/2026 trên link công khai bằng Chrome và Firefox trên Linux, Safari trên macOS và một iPhone giả lập iOS 18. Mọi thao tác đều đạt. Mở kho 100.000 bài mất 4,6 đến 9,4 giây; truy vấn đầu tiên, phải tải phần chỉ mục của nó, mất 0,1 đến 1,8 giây; hỏi lại câu đó mất không quá 0,1 giây.
+*Bản trực tuyến* được chạy thử tự động ngày 26/12/2026 trên link công khai bằng Chrome và Firefox trên Linux, Safari trên macOS và hai iPhone giả lập (iOS 18, iOS 26). Mọi thao tác đều đạt. Trong 76 phiên mở mới bằng ba trình duyệt đầu, từ các máy đặt tại Mỹ, kho 100.000 bài mở xong sau 3,0 đến 5,3 giây. Một truy vấn phải tải phần chỉ mục của nó qua mạng, mất trung vị 0,22 giây, p95 1,2 giây, lâu nhất 2,3 giây. Hai iPhone giả lập mở kho sau chừng 8 giây.
 
 == Chất lượng nghiệm (M4)
 
