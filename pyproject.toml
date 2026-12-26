@@ -24,7 +24,7 @@ dependencies = { file = ["requirements.txt"] }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["."]
+pythonpath = [".", "pages"]
 addopts = "-ra --strict-markers"
 filterwarnings = [
     "error",
@@ -43,7 +43,7 @@ exclude_also = ["raise AssertionError", "if __name__ == .__main__.:"]
 
 [tool.mypy]
 python_version = "3.12"
-files = ["visearch", "tests", "experiments", "run.py"]
+files = ["visearch", "tests", "experiments", "pages", "run.py"]
 strict = true
 # Hạt nhân Numba không ghi kiểu (Numba tự suy) nên trả về Any, nhưng thân hàm vẫn được kiểm tra.
 disallow_untyped_defs = false

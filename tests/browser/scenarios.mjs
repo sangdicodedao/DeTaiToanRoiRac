@@ -5,8 +5,10 @@
 
 import assert from "node:assert/strict";
 
+export const PATIENCE = 8_000; // chờ một điều kiện trong trang, mili giây
+
 const FAR = '"cối xay"';
-const search = (q, more = {}) => `#/tim?${new URLSearchParams({ q, ...more })}`;
+export const search = (q, more = {}) => `#/tim?${new URLSearchParams({ q, ...more })}`;
 
 const hash = (page) => page.run(() => location.hash);
 const value = (page, selector) => page.run((selector) => document.querySelector(selector).value, selector);
@@ -18,7 +20,7 @@ const box = (page, selector) =>
   }, selector);
 
 /** Chọn tệp ở trang Tài liệu, hoặc thả tệp trượt ra ngoài khung; `files` là cặp tên tệp và nội dung. */
-const give = (page, files, way = "chọn") =>
+export const give = (page, files, way = "chọn") =>
   page.run((files, way) => {
     const dataTransfer = new DataTransfer();
     for (const [name, text] of Object.entries(files)) dataTransfer.items.add(new File([text], name));

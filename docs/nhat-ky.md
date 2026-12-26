@@ -33,6 +33,7 @@ dùng để so trước với sau.
 | 20 | Soạn slide, và hai lỗi trong cách đo | 24/12 |
 | 21 | Lên GitHub, và một lỗi mà 33 kịch bản bỏ sót | 25/12 |
 | 22 | Slide, lời nói và báo cáo Word: ba tệp, một nguồn số | 25/12 |
+| 23 | Bản trực tuyến: đưa cả máy chủ vào trình duyệt | 26/12 |
 
 ---
 
@@ -1055,3 +1056,45 @@ tiết một phút, chưa ai nói thử bằng đồng hồ.
 
 **Ý nghĩa.** Tài liệu cũng là một phép thử. Bốn lỗi trên không ca kiểm thử nào bắt được, vì chỉ khi phải giải thích sản phẩm cho người khác, hoặc
 đem chính tệp của mình thả vào, mới có người đi con đường ấy.
+
+---
+
+## Chặng 23. Bản trực tuyến: đưa cả máy chủ vào trình duyệt
+
+**Mục tiêu.** Một đường link mở ra là dùng được, không cài gì, không cần mật khẩu.
+
+**Vì sao không thuê máy chủ.** Gói miễn phí thường chỉ có 512 MB bộ nhớ. Chạy thử trong Docker với đúng giới hạn ấy: 10 000 bài chiếm 448 MB,
+30 000 bài thì hết bộ nhớ. Máy miễn phí còn ngủ khi vắng khách. Và ứng dụng này cho người dùng xóa tài liệu, đưa lên mạng cho mọi người thì phải
+thêm đăng nhập. Chạy ngay trong trình duyệt của người xem thì cả ba chuyện đều hết: mỗi người có một kho riêng, xóa cũng không ảnh hưởng ai.
+
+**Cách làm.** Pyodide là Python dịch sang WebAssembly. `pages/worker.js` mở nó trong một luồng riêng, `pages/server.py` nạp đúng ứng dụng FastAPI
+đang có rồi đưa từng yêu cầu của giao diện vào thẳng đó. Giao diện vẫn gọi `fetch("/api/...")` như cũ; `pages/page.js` chuyển lời gọi ấy sang
+luồng kia thay vì ra mạng. Thư mục `visearch` không phải sửa dòng nào.
+
+**Bù lại phần mã máy.** Trình duyệt không có Numba nên lõi chạy như Python thường, một truy vấn khó mất tới 3 giây. Đo từng hàm thì hơn nửa thời
+gian nằm ở bốn phép toán bit viết theo kiểu mã máy. Viết lại bốn hàm ấy bằng số nguyên của Python thì nhanh hơn 3 đến 5 lần:
+
+```python
+def read_bits(words, pos, width):
+    pair = int(words[pos >> 6]) | int(words[(pos >> 6) + 1]) << 64
+    return pair >> (pos & 63) & (1 << width) - 1
+```
+
+Hai cây BK của phần chịu lỗi gõ thì dựng sẵn rồi gửi kèm: trang mở trong 7,4 giây thay vì 73 giây, chưa kể lúc tải. Với 2 009 tài liệu, trung vị
+thời gian trả lời là 22 ms cho truy vấn Boole, 111 ms cho cụm từ, 148 ms khi gõ không dấu, 0,8 giây khi cho sai hai chữ.
+
+**Lỗi tìm thấy.**
+
+1. *Thêm tệp thì báo "không đọc được yêu cầu".* JavaScript đưa nội dung sang Python dưới dạng `memoryview`, còn bộ đọc biểu mẫu đòi `bytes`. Tìm
+   và đọc không có nội dung gửi kèm nên vẫn chạy, chỉ lộ khi thử đúng việc thêm tệp.
+2. *Hỏng mà không báo.* Cho hỏng lần lượt từng tệp mà trang phải tải thì có một tệp làm trang chờ mãi: mã máy của Python. Pyodide gặp lỗi ở đó chỉ
+   ghi một dòng cảnh báo. Trình duyệt đời cũ, không dịch được tệp này, sẽ rơi đúng vào cảnh ấy. Nay cả mười kiểu hỏng đã thử đều có lời báo.
+
+**Bằng chứng.** `tests/test_pages.py` dựng một kho rồi gửi cùng 24 yêu cầu tới cả hai bản, từ tìm kiếm, nạp tệp, xóa, gộp đoạn tới gán nhãn. Bỏ số
+đo thời gian ra, mọi câu trả lời giống nhau từng ký tự. Một kịch bản khác mở trang đã dựng bằng Chrome, đặt trong thư mục con như trên GitHub, và
+làm trọn các việc của người dùng. GitHub chạy cả hai trước mỗi lần thay trang; không đạt thì trang cũ giữ nguyên.
+
+**Còn chưa ai kiểm.** Mới thử bằng Chrome trên máy tính. Firefox, Safari và điện thoại thật thì chưa.
+
+**Ý nghĩa.** Ứng dụng không biết mình đang chạy ở đâu, vì từ đầu lõi không đụng tới mạng, còn giao diện chỉ nói chuyện qua một tệp `api.js`. Chỗ
+nối càng hẹp thì càng dễ thay cả nửa bên kia.

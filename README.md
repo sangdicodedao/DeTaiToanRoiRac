@@ -2,6 +2,8 @@
 
 Máy tìm kiếm văn bản tiếng Việt với chỉ mục ngược. Đề tài 04, học phần Toán rời rạc, Trường Đại học Việt Nhật, ĐHQGHN.
 
+Dùng thử ngay trong trình duyệt, không cần cài: <https://sangdicodedao.github.io/DeTaiToanRoiRac/>
+
 - Nạp tệp PDF, DOCX, TXT; thêm hoặc xóa tài liệu là chỉ mục cập nhật ngay.
 - Tìm có dấu hoặc không dấu, tìm khi gõ sai một hai chữ, tìm đúng cụm từ.
 - Truy vấn AND, OR, NOT có ngoặc, kèm cây truy vấn và từng bước tính.
@@ -54,6 +56,22 @@ python experiments/prepare_corpus.py      # tải 278 MB, chiếm khoảng 1 GB 
 python run.py --data data/viwiki
 ```
 
+## Bản trực tuyến
+
+Trang <https://sangdicodedao.github.io/DeTaiToanRoiRac/> chạy trọn ViSearch trong trình duyệt của người xem bằng
+[Pyodide](https://pyodide.org), không có máy chủ nào phía sau. Mã nguồn vẫn là một, chỉ khác bản cài trên máy ở ba điểm:
+
+- Kho gồm phần đầu của 2 000 bài Wikipedia và 9 tài liệu mẫu. Lần mở đầu tiên phải tải khoảng 30 MB.
+- Tìm chậm hơn, thường 0,02 đến 0,2 giây, vì trình duyệt không chạy được mã máy của Numba.
+- Tệp thêm vào và nhãn đã gán không rời khỏi máy người xem, tải lại trang là mất.
+
+```
+python pages/build.py                     # dựng trang vào dist/
+pytest tests/test_pages.py                # so câu trả lời với bản cài trên máy, dùng thử trang vừa dựng bằng Chrome
+```
+
+Mã mới lên nhánh `main` thì GitHub tự làm hai bước đó, đạt mới thay trang đang chạy (`.github/workflows/pages.yml`).
+
 ## Kiểm thử và thực nghiệm
 
 ```
@@ -77,6 +95,7 @@ Phần so với Lucene cần một môi trường riêng, cách dựng nằm ở
 | `visearch/core` | lõi: tách từ, danh sách nén, chỉ mục, truy vấn Boole, xếp hạng, tìm gần đúng, trích đoạn |
 | `visearch/service` | đọc tệp, kho SQLite, dịch vụ REST, trang đánh giá |
 | `visearch/static` | giao diện |
+| `pages` | bản trực tuyến: phần thay cho máy chủ và tập lệnh dựng trang |
 | `tests` | kiểm thử đơn vị, đối chứng vét cạn, kiểm thử trên trình duyệt |
 | `experiments` | thực nghiệm, truy vấn dùng để đo và kết quả |
 | `lean` | chứng minh Lean 4 và phép so mô hình với mã Python |
@@ -102,5 +121,5 @@ Phần so với Lucene cần một môi trường riêng, cách dựng nằm ở
 ## Nguồn và giấy phép
 
 Kho thử lấy từ Wikipedia tiếng Việt, bản 1/11/2023 (CC BY-SA 3.0 và GFDL), không kèm trong kho mã này. Giao diện dùng
-Vue 3 (MIT) và phông Be Vietnam Pro (SIL OFL 1.1), biểu tượng trong slide lấy từ Lucide (ISC, MIT). Danh sách đầy đủ nằm
-ở phụ lục của báo cáo.
+Vue 3 (MIT) và phông Be Vietnam Pro (SIL OFL 1.1), bản trực tuyến dùng thêm Pyodide (MPL 2.0), biểu tượng trong slide lấy
+từ Lucide (ISC, MIT). Danh sách đầy đủ nằm ở phụ lục của báo cáo.

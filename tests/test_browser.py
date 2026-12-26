@@ -18,6 +18,7 @@ import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -120,11 +121,10 @@ def wait_for(address: str, server: subprocess.Popen[bytes]) -> None:
     raise TimeoutError("máy chủ không trả lời")
 
 
-@pytest.fixture(scope="module")
-def play(address: str, tmp_path_factory: pytest.TempPathFactory) -> Iterator[Callable[[str], str | None]]:
-    """Hàm chạy một tình huống theo tên và trả về lời báo lỗi, hoặc None khi đạt."""
-    profile = tmp_path_factory.mktemp("trinh-duyet")
-    command = ["node", str(HERE / "driver.mjs"), str(find_browser()), str(profile), address]
+@contextmanager
+def driving(profile: Path, address: str, file: str) -> Iterator[Callable[[str], str | None]]:
+    """Mở trình duyệt; đưa ra hàm chạy một tình huống theo tên và trả về lời báo lỗi, hoặc None khi đạt."""
+    command = ["node", str(HERE / "driver.mjs"), str(find_browser()), str(profile), address, file]
     with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding="utf-8") as driver:
         assert driver.stdin and driver.stdout
         commands, answers = driver.stdin, driver.stdout
@@ -132,13 +132,19 @@ def play(address: str, tmp_path_factory: pytest.TempPathFactory) -> Iterator[Cal
 
         def play(name: str) -> str | None:
             assert driver.poll() is None, "trình duyệt đã dừng từ tình huống trước"
-            watchdog = threading.Timer(60, driver.kill)
+            watchdog = threading.Timer(150, driver.kill)
             watchdog.start()
             print(name, file=commands, flush=True)
             answer = answers.readline()
             watchdog.cancel()
             return json.loads(answer)["error"] if answer else "trình duyệt dừng giữa chừng"
 
+        yield play
+
+
+@pytest.fixture(scope="module")
+def play(address: str, tmp_path_factory: pytest.TempPathFactory) -> Iterator[Callable[[str], str | None]]:
+    with driving(tmp_path_factory.mktemp("trinh-duyet"), address, "scenarios.mjs") as play:
         yield play
 
 

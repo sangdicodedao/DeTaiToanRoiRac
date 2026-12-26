@@ -1,7 +1,7 @@
 // Điều khiển Chrome hoặc Edge qua giao thức gỡ lỗi (CDP), chỉ bằng những thứ có sẵn trong Node 22.
-// tests/test_browser.py chạy tệp này: node driver.mjs <trình duyệt> <thư mục hồ sơ> <địa chỉ ứng dụng>.
-// Trình duyệt mở xong thì ghi ra dòng "sẵn sàng". Từ đó mỗi dòng đọc vào là tên một tình huống trong
-// scenarios.mjs, và mỗi dòng ghi ra là JSON {"error": lời báo lỗi hoặc null}.
+// tests/test_browser.py chạy tệp này: node driver.mjs <trình duyệt> <thư mục hồ sơ> <địa chỉ ứng dụng> <tệp tình huống>.
+// Trình duyệt mở xong thì ghi ra dòng "sẵn sàng". Từ đó mỗi dòng đọc vào là tên một tình huống trong tệp đã cho,
+// và mỗi dòng ghi ra là JSON {"error": lời báo lỗi hoặc null}.
 
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -9,10 +9,9 @@ import path from "node:path";
 import { createInterface } from "node:readline";
 import { setTimeout as sleep } from "node:timers/promises";
 
-import * as scenarios from "./scenarios.mjs";
-
-const PATIENCE = 8_000; // chờ một điều kiện trong trang, mili giây
-const LIMIT = 30_000; // cho cả một tình huống
+const [executable, profile, base, file] = process.argv.slice(2);
+const { PATIENCE, ...scenarios } = await import(`./${file}`);
+const LIMIT = 4 * PATIENCE; // cho cả một tình huống
 const KEYS = { Enter: [13, "\r"], Tab: [9], Escape: [27], 1: [49, "1"], 2: [50, "2"] };
 
 function within(limit, work, message) {
@@ -81,7 +80,9 @@ class Page {
   }
 
   #notice(method, params) {
-    if (method === "Network.requestWillBeSent") this.#flying.add(params.requestId);
+    if (method === "Network.requestWillBeSent" && !params.request.url.endsWith("/worker.js")) { // không báo lúc tải xong
+      this.#flying.add(params.requestId);
+    }
     if (method === "Network.loadingFinished" || method === "Network.loadingFailed") this.#flying.delete(params.requestId);
     if (method === "Fetch.requestPaused") this.#gate(params);
     if (method === "Runtime.exceptionThrown") this.errors.push(params.exceptionDetails.exception?.description);
@@ -240,7 +241,6 @@ async function play(connection, base, scenario) {
   return report.join("\n") || null;
 }
 
-const [executable, profile, base] = process.argv.slice(2);
 const { child, connection } = await launch(executable, profile);
 console.log("sẵn sàng");
 for await (const name of createInterface({ input: process.stdin })) {

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
+    <meta name="description" content="Máy tìm kiếm văn bản tiếng Việt với chỉ mục ngược, chạy thử ngay trong trình duyệt.">
+    <title>ViSearch</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="fonts.css">
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <div id="app">
+      <div class="waiting"></div>
+      <header class="top"><span class="wordmark">ViSearch</span></header>
+      <main class="page" style="flex: 1">
+        <p role="status">
+          Đang mở ViSearch ngay trong trình duyệt của bạn. Lần đầu phải tải khoảng 30 MB nên có thể mất vài chục giây,
+          các lần sau nhanh hơn.
+        </p>
+      </main>
+    </div>
+    <footer class="bottom" style="margin-top: 0">
+      <p style="max-width: none">
+        Bản chạy thử, tìm trong phần đầu của 2.000 bài <a href="https://vi.wikipedia.org">Wikipedia tiếng Việt</a>
+        (<a href="https://creativecommons.org/licenses/by-sa/3.0/deed.vi">CC BY-SA 3.0</a>) và 9 tài liệu mẫu. Tệp bạn
+        thêm không rời khỏi máy bạn, tải lại trang là mất.
+        <a href="https://github.com/sangdicodedao/DeTaiToanRoiRac">Bản cài trên máy</a> nhanh hơn nhiều và tìm được trong
+        100.000 bài.
+      </p>
+    </footer>
+    <noscript>ViSearch cần JavaScript để chạy.</noscript>
+    <script type="module" src="page.js"></script>
+  </body>
+</html>
