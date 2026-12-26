@@ -1,4 +1,4 @@
-"""Đo một lượt nạp 50 tệp nhỏ: tổng thời gian, phần lưu chỉ mục, số lần fsync."""
+"""Đo một lượt nạp 50 tệp nhỏ: tổng thời gian, phần lưu chỉ mục, số lần fsync, trên từng bản."""
 import os, shutil, sys, tempfile, time
 from pathlib import Path
 from visearch.core import files

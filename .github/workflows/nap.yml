@@ -12,6 +12,7 @@ jobs:
       matrix:
         lan: [1, 2, 3]
     steps:
+      - run: git config --global core.autocrlf false
       - uses: actions/checkout@v7
         with: { path: thu }
       - uses: actions/checkout@v7
