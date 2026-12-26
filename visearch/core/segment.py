@@ -27,9 +27,10 @@ import numpy as np
 from numba import njit
 
 from .bits import U, kernel, next_one, skip_ones
-from .bitset import union_many
+from .bitset import BitSet
 from .elias_fano import ef_bits, ef_decode, ef_intersect, ef_low_width, ef_next_geq, ef_put, ef_value
 from .files import write_whole
+from .fm_index import FMIndex, matches
 from .setops import gallop_geq, union_merge
 from .textproc import TOKEN_RE, canonical, normalize_text, strip_diacritics
 from .vbyte import decode_numbers, encode_numbers
@@ -145,14 +146,27 @@ def decode_tfs(words, offset, df, cf, span):
 
 
 @njit(cache=True)
-def _add_frequencies(words, offset, df, cf, span, factor, counts, best):
-    """counts[d] += factor * tf và best[d] = max(best[d], factor) trên danh sách của một từ."""
-    docs = decode_docs(words, offset, df, span, 0)
-    tfs = decode_tfs(words, offset, df, cf, span)
-    for i in range(df):
-        d = docs[i]
-        counts[d] += factor * tfs[i]
-        best[d] = max(best[d], factor)
+def _union_docs(words, offsets, df, span, tids):
+    """Xâu bit tập các tài liệu (tính từ base) chứa ít nhất một từ trong ``tids``."""
+    marks = np.zeros((span + 63) >> 6, dtype=np.uint64)
+    for t in tids:
+        docs = decode_docs(words, offsets[t], np.int64(df[t]), span, 0)
+        for i in range(docs.size):
+            marks[docs[i] >> 6] |= U(1) << U(docs[i] & 63)
+    return marks
+
+
+@njit(cache=True)
+def _add_frequencies(words, offsets, df, cf, span, tids, factors, counts, best):
+    """Với mỗi từ: counts[d] += hệ số * tf và best[d] = max(best[d], hệ số) trên mọi tài liệu d chứa nó."""
+    for k in range(tids.size):
+        t = tids[k]
+        docs = decode_docs(words, offsets[t], np.int64(df[t]), span, 0)
+        tfs = decode_tfs(words, offsets[t], np.int64(df[t]), cf[t], span)
+        for i in range(docs.size):
+            d = docs[i]
+            counts[d] += factors[k] * tfs[i]
+            best[d] = max(best[d], factors[k])
 
 
 @kernel
@@ -368,6 +382,30 @@ class Segment:
         return result
 
     @cached_property
+    def patterns(self) -> tuple[FMIndex, np.ndarray]:
+        """Chỉ mục FM trên dạng bỏ dấu của các từ, kèm số hiệu của từ đứng ở từng chỗ trong chỉ mục ấy."""
+        bare = [strip_diacritics(term) for term in self.terms]
+        order = sorted(range(len(bare)), key=bare.__getitem__)
+        return FMIndex.of([bare[tid] for tid in order]), np.array(order, dtype=np.int32)
+
+    def candidates(self, pattern: str) -> list[str]:
+        """Một nhóm từ có đủ mọi từ mà dạng bỏ dấu khớp ``pattern``."""
+        index, tids = self.patterns
+        return [self.terms[tid] for tid in tids[index.candidates(pattern)].tolist()]
+
+    def matching(self, pattern: str, unaccented: bool) -> list[str]:
+        """Các từ khớp một mẫu có dấu *; ``unaccented`` thì chỉ so dạng bỏ dấu.
+
+        Từ khớp mẫu thì dạng bỏ dấu của nó khớp mẫu bỏ dấu (Mệnh đề 8.4), nên một chỉ mục dùng cho cả hai cách so.
+        """
+        found = self.candidates(strip_diacritics(pattern))
+        return [term for term in found if matches(pattern, strip_diacritics(term) if unaccented else term)]
+
+    def warm_up(self) -> None:
+        """Dựng trước bảng bỏ dấu, chỉ mục FM và địa chỉ."""
+        _ = self.fold_map, self.patterns, self.token_start
+
+    @cached_property
     def token_start(self) -> np.ndarray:
         """Địa chỉ của âm tiết đầu mỗi tài liệu; giữa hai tài liệu chừa một ô trống.
 
@@ -392,13 +430,11 @@ class Segment:
 
     def docs_of_any(self, tids: list[int]) -> np.ndarray:
         """Hợp danh sách tài liệu của nhiều từ, tính trong phạm vi đoạn."""
-        words = self.words_for(tids)
-        lists = [decode_docs(words, self.offsets[t], int(self.df[t]), self.span, 0) for t in tids]
-        if len(lists) > 2:
-            joined = union_many(lists, self.span)
-        else:
-            joined = lists[0] if len(lists) == 1 else union_merge(*lists)
-        return joined + np.int32(self.base)
+        if len(tids) <= 2:
+            lists = [self.docs(tid) for tid in tids]
+            return lists[0] if len(lists) == 1 else union_merge(*lists)
+        marks = _union_docs(self.words_for(tids), self.offsets, self.df, self.span, np.array(tids, dtype=np.int64))
+        return BitSet(self.span, marks).to_sorted() + np.int32(self.base)
 
     def intersect(self, tid: int, docs: np.ndarray) -> np.ndarray:
         """Các tài liệu của ``docs`` (docID toàn cục, thuộc đoạn này) có chứa từ, tìm ngay trên danh sách nén."""
@@ -430,12 +466,9 @@ class Segment:
         """Gộp nhiều từ (tid, hệ số): theo từng tài liệu, tổng hệ số * tf và hệ số lớn nhất."""
         counts = np.zeros(self.span, dtype=np.int32)
         best = np.zeros(self.span, dtype=np.int32)
-        words = self.words_for([tid for tid, _ in members])
-        for tid, factor in members:
-            _add_frequencies(
-                words, self.offsets[tid], int(self.df[tid]), int(self.cf[tid]), self.span,
-                factor, counts, best,
-            )  # fmt: skip
+        tids, factors = np.array(members, dtype=np.int64).reshape(-1, 2).T.copy()
+        words = self.words_for(tids.tolist())
+        _add_frequencies(words, self.offsets, self.df, self.cf, self.span, tids, factors, counts, best)
         return counts, best
 
     def make_block(self, docs: np.ndarray, tfs: np.ndarray) -> Block:

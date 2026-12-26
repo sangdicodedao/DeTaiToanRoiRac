@@ -28,7 +28,7 @@ from typing import Any
 
 import numpy as np
 
-from .bitset import BitSet, keep_members, union_many
+from .bitset import BitSet, keep_members
 from .files import write_whole
 from .segment import Segment, SegmentBuilder, merge_segments
 from .textproc import tokenize
@@ -87,10 +87,8 @@ class Snapshot:
 
     def docs_of_any(self, terms: list[str]) -> np.ndarray:
         """Hợp của I(t) với mọi t trong ``terms``."""
-        if len(terms) == 1:
-            return self.docs(terms[0])
-        parts = [s.docs(s.vocab[t]) for s in self.segments for t in terms if t in s.vocab]
-        return self._finish([union_many(parts, self.universe)] if parts else [])
+        held = [(s, [tid for t in terms if (tid := s.vocab.get(t)) is not None]) for s in self.segments]
+        return self._finish([s.docs_of_any(tids) for s, tids in held if tids])
 
     def _finish(self, parts: list[np.ndarray]) -> np.ndarray:
         if not parts:
@@ -121,6 +119,13 @@ class Snapshot:
         for segment in self.segments:
             found.update(dict.fromkeys(segment.fold_map.get(bare, ())))
         return [term for term in found if self.df(term) > 0]
+
+    def matching(self, pattern: str, unaccented: bool) -> list[str]:
+        """Các từ khớp một mẫu có dấu *, kể cả từ không còn tài liệu nào."""
+        found: dict[str, None] = {}
+        for segment in self.segments:
+            found.update(dict.fromkeys(segment.matching(pattern, unaccented)))
+        return list(found)
 
 
 class Index:

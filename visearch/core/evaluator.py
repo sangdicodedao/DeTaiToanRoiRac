@@ -100,5 +100,5 @@ def _leaf_trace(node: Term | Phrase, resolver: Resolver) -> Trace:
     if isinstance(node, Phrase):
         return Trace("CỤM TỪ", " ".join(node.words), "giao địa chỉ")
     count = len(resolver.variants(node))
-    method = "giải nén" if count == 1 else f"hợp {count} biến thể"
+    method = "giải nén" if count == 1 else f"hợp {count} từ"
     return Trace("TỪ", node.text, method)

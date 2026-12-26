@@ -31,17 +31,28 @@ export async function everyAnswerMatchesTheInstalledVersion(open) {
   }
 }
 
-/** Mở trang là gõ được ngay, và cả năm truy vấn ví dụ đều ra kết quả. */
+/** Mở trang là gõ được ngay, và truy vấn ví dụ nào cũng ra kết quả. */
 export async function theExamplesFindSomething(open) {
   const page = await open("#/tim");
   assert.equal(await page.run(() => document.querySelector("#q").placeholder), "Tìm trong 100.009 tài liệu");
   const examples = await page.run(() => [...document.querySelectorAll(".example")].map((button) => button.innerText));
-  assert.equal(examples.length, 5);
+  assert.equal(examples.length, 6);
   for (const example of examples) {
     await visit(page, search(example), example);
     assert.ok(await page.text(".hit"), `${example} không có kết quả`);
   }
   await page.until(() => document.querySelector(".strip").innerText === "");
+}
+
+/** Mẫu mở đầu bằng dấu * phải tải thêm một tệp chỉ mục. Mẫu khớp quá nhiều từ thì bị từ chối, kèm lời chỉ cách sửa. */
+export async function patternsReachTheMiddleOfAWord(open) {
+  const page = await open("#/tim");
+  await visit(page, search("*egger"), "*egger");
+  assert.match(await page.text(".variants"), /heidegger/);
+  assert.ok(await page.text(".hit"));
+  await page.visit(search("*a*"));
+  await says(page, "[role=alert]", "“*a*” khớp quá nhiều từ. Hãy gõ thêm vài chữ.");
+  page.errors.length = 0; // trình duyệt có thể ghi lại câu trả lời 400
 }
 
 /** Tệp và nhãn còn nguyên sau khi tải lại trang; thẻ mở sau không ghi đè lên thẻ mở trước; tải được bảng nhãn; xóa được. */

@@ -20,7 +20,7 @@ from .ranking import Model, Unit, best_first, doc_lengths, idf, score_all, score
 from .resolver import FuzzyIndex, Memo, Resolver, Variant, intersect_all
 from .setops import GALLOP_RATIO, intersect
 from .snippet import Hit
-from .textproc import canonical, decode_keys, is_syllable, strip_diacritics, tokenize
+from .textproc import canonical, decode_keys, is_syllable, query_words, strip_diacritics, tokenize
 from .titles import TitleBonus, top_k_with_bonus
 from .vbyte import decode_numbers, encode_numbers
 
@@ -98,7 +98,7 @@ class SearchEngine:
         """Top-k của truy vấn coi như tập từ; dùng WAND."""
         options = options or Options()
         started = perf_counter()
-        words = list(dict.fromkeys(tokenize(text)))
+        words = list(dict.fromkeys(query_words(text)))
         if not words:
             raise QueryError("Hãy nhập ít nhất một từ.", 0)
         if len(words) > MAX_RANKED_TERMS:
@@ -128,7 +128,7 @@ class SearchEngine:
         options = options or Options()
         started = perf_counter()
         query = parse(text)
-        words = tokenize(text)
+        words = query_words(text)
         resolver = self._resolver(options, words)
         plan = optimize(query, resolver.size_bound)
         docs, trace = evaluate(plan, resolver)
@@ -158,7 +158,7 @@ class SearchEngine:
 
     def match(self, text: str, options: Options | None = None) -> np.ndarray:
         """Chỉ tập kết quả của truy vấn Boole (không tính điểm)."""
-        resolver = self._resolver(options or Options(), tokenize(text))
+        resolver = self._resolver(options or Options(), query_words(text))
         return evaluate(optimize(parse(text), resolver.size_bound), resolver)[0]
 
     def _resolver(self, options: Options, words: Iterable[str], titles: bool = False, ranked: bool = False) -> Resolver:
@@ -332,10 +332,10 @@ class SearchEngine:
         return list(rows.values())
 
     def warm_up(self) -> None:
-        """Dựng trước các cấu trúc tính lười (bảng bỏ dấu, địa chỉ, cây BK) để truy vấn đầu không chờ."""
+        """Dựng trước các cấu trúc tính lười để truy vấn đầu không chờ."""
         for snapshot in (self.index.snapshot, self.titles.snapshot):
             for segment in snapshot.segments:
-                _ = segment.fold_map, segment.token_start
+                segment.warm_up()
             self.fuzzy.sync(snapshot)
 
 
@@ -358,6 +358,7 @@ def compile_kernels() -> None:
         '"đại học" AND (học~1 OR toan)',
         "(toán OR rời OR nội) AND NOT đại",
         "NOT toán",
+        "*o*",
     ):
         result = probe.search(query)
         probe.explain(result)

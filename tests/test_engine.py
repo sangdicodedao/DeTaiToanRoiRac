@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib
 import pkgutil
+from collections import Counter
 
 import pytest
 from hypothesis import given
@@ -12,6 +13,7 @@ from hypothesis import strategies as st
 import visearch.core
 from visearch.core.engine import MAX_RANKED_TERMS, Options, SearchEngine, compile_kernels
 from visearch.core.evaluator import Trace
+from visearch.core.fm_index import FMIndex
 from visearch.core.index import Index
 from visearch.core.query import And, Node, Not, Or, Phrase, QueryError, Term, positive_leaves, to_text
 from visearch.core.ranking import Model
@@ -20,7 +22,7 @@ from visearch.core.snippet import Hit
 
 from .conftest import JIT_ENABLED
 from .oracle import Oracle, unaccented, without
-from .strategies import corpora, queries, without_accents, words
+from .strategies import corpora, patterns, queries, without_accents, words
 
 options = st.builds(
     Options,
@@ -91,7 +93,7 @@ def test_boolean_search_equals_brute_force(
     assert pairs == sorted(pairs, key=lambda pair: (-pair[0], pair[1]))
 
 
-several_words = st.lists(words, min_size=1, max_size=4, unique=True)
+several_words = st.lists(st.one_of(words, words, patterns), min_size=1, max_size=4, unique=True)
 bare_words = several_words.map(lambda query: list(dict.fromkeys(without(word, None) for word in query)))
 
 
@@ -183,6 +185,7 @@ def big_engine() -> SearchEngine:
         ("toán AND hòa AND của", 0, "vế trước đã rỗng"),
         ("NOT của", 0, "xâu bit"),
         ('"của học"', 5, "giao địa chỉ"),
+        ("*a", 2000, "hợp 3 từ"),
     ],
 )
 def test_the_evaluator_picks_the_expected_algorithm(query: str, count: int, method: str) -> None:
@@ -194,9 +197,9 @@ def test_the_evaluator_picks_the_expected_algorithm(query: str, count: int, meth
 
 def test_mode_is_detected_from_the_text() -> None:
     engine = make_engine({1: "toán học", 2: "tin học and not"})
-    for text in ("toán AND học", "NOT toán", '"toán học"', "“toán học”", "toán~1", "toán OR(học)"):
+    for text in ("toán AND học", "NOT toán", '"toán học"', "“toán học”", "toán~1", "toán OR(học)", "t*n học"):
         assert engine.search(text).mode == "boolean", text
-    for text in ("toán học", "ANDROID", "and not", "(toán)", "a~b", "toán (rời rạc", 'màn hình 24" và 27"'):
+    for text in ("toán học", "ANDROID", "and not", "(toán)", "a~b", "toán (rời rạc", 'màn hình 24" và 27"', "2 * 3"):
         assert engine.search(text).mode == "ranked", text
     assert engine.search('"toán học" 24"').mode == "ranked", "ngoặc lẻ trong câu thường không phải là lỗi"
     assert engine.search("toán", mode="boolean").mode == "boolean"
@@ -231,6 +234,64 @@ def test_fold_and_fuzzy_options() -> None:
     assert found("trươnng", delta=2) == [1, 2]
     assert found('"truong hoc"', delta=2) == [1], "cụm trong ngoặc kép không chịu lỗi chữ"
     assert found('"trưởng học"', delta=2) == []
+
+
+def test_patterns() -> None:
+    engine = make_engine({1: "trường học", 2: "trưởng thành", 3: "truong", 4: "đại học 한국", 5: "đại hội"}, 2)
+
+    def found(text: str, **chosen: object) -> list[int]:
+        return engine.match(text, Options(**chosen)).tolist()  # type: ignore[arg-type]
+
+    assert found("tr*ng") == [1, 2, 3]
+    assert found("tr*ng", fold=False) == [1, 2, 3], "chữ không dấu trong mẫu chỉ thay cho chính nó"
+    assert found("*ường") == [1]
+    assert found("*uong") == [1, 2, 3]
+    assert found("*uong", fold=False) == [3]
+    assert found("*uong AND học") == [], "câu có dấu thì mẫu không dấu cũng tìm đúng như gõ"
+    assert found("한*") == [4]
+    assert found('"đại h*"') == [4, 5]
+    assert found('"đại *c"') == [4]
+    assert found("tr*ng", delta=2) == [1, 2, 3], "mẫu không chịu lỗi chữ"
+    assert found("trường*") == [1], "dấu * thay được cho dãy rỗng"
+    assert found("q* OR NOT đ*") == [1, 2, 3]
+    assert engine.expansions(engine.search("*uong"))[0]["count"] == 3
+
+
+def test_a_pattern_scores_every_word_it_matches() -> None:
+    """Mọi từ khớp mẫu đều ngang nhau, nên tìm xếp hạng không được bỏ bớt như với các từ viết gần giống."""
+    engine = crowded_engine()
+    found = engine.match("b*").tolist()
+    assert len(found) > MAX_RANKED_VARIANTS
+    assert sorted(engine.ranked("b*", 1000).docs) == found
+
+
+def test_a_pattern_may_be_too_broad(monkeypatch: pytest.MonkeyPatch) -> None:
+    engine = make_engine({1: "trường học", 2: "trưởng thành", 3: "truong"})
+    monkeypatch.setattr(FMIndex.candidates, "__defaults__", (2,))
+    assert engine.match("h*").tolist() == [1]
+    for text, chosen in (("NOT tr*", "boolean"), ("học tr*", "ranked"), ('"tr* h*"', "auto")):
+        with pytest.raises(QueryError, match="“tr\\*” khớp quá nhiều từ") as caught:
+            engine.search(text, mode=chosen)  # type: ignore[arg-type]
+        assert caught.value.position is None
+
+
+def test_a_query_never_looks_up_a_word_twice(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Kể cả khi lớp nhớ dùng chung nhỏ tới mức quên ngay những gì vừa nhớ."""
+    engine = make_engine({1: "toán học", 2: "tin học"})
+    asked: list[tuple[str, int]] = []
+    find = Resolver._find_variants
+
+    def counted(self: Resolver, word: str, delta: int) -> object:
+        asked.append((word, delta))
+        return find(self, word, delta)
+
+    monkeypatch.setattr(Resolver, "_find_variants", counted)
+    monkeypatch.setattr("visearch.core.engine.Memo", lambda: Memo(1))
+    result = engine.boolean("t* AND h* AND NOT s*", 10)
+    engine.hits(result, result.docs)
+    engine.expansions(result)
+    assert set(asked) == {("t*", 0), ("h*", 0), ("s*", 0)}
+    assert max(Counter(asked).values()) <= 2, "một lần cho toàn văn, một lần cho tên bài"
 
 
 def test_bare_words_are_literal_once_the_query_has_accents() -> None:
@@ -369,7 +430,7 @@ def test_suggestions_work_on_a_tiny_collection() -> None:
 
 def test_queries_with_operators_get_no_suggestion(suggesting: SearchEngine) -> None:
     assert suggesting.suggest("trường đại hocj") == "trường đại học"
-    for query in ("trường AND hocj", "hocj~1", "NOT hocj"):
+    for query in ("trường AND hocj", "hocj~1", "NOT hocj", "tr* hocj"):
         assert suggesting.suggest(query) is None
 
 
@@ -425,7 +486,14 @@ def test_first_queries_do_not_wait_for_the_compiler() -> None:
     engine = big_engine()
     engine.index.delete(7, "của hòa bình")
     engine.warm_up()
-    for text in ("cua hoc", "học AND của", "(học OR hoa OR và) AND NOT bình", '"của học" OR toán~1', "NOT của"):
+    for text in (
+        "cua hoc",
+        "học AND của",
+        "(học OR hoa OR và) AND NOT bình",
+        '"của học" OR toán~1',
+        "NOT của",
+        '"*a h*c" OR *o*',
+    ):
         for delta in (0, 1, 2):
             result = engine.search(text, options=Options(delta=delta))
             engine.explain(result)

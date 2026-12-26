@@ -15,6 +15,7 @@ from visearch.core.textproc import (
     decode_keys,
     is_syllable,
     normalize_text,
+    query_words,
     strip_diacritics,
     symbol_codes,
     tokenize,
@@ -90,6 +91,28 @@ def test_tokenize() -> None:
 )
 def test_characters_nobody_can_type_into_a_search_box(text: str, tokens: list[str]) -> None:
     assert tokenize(text) == tokens
+
+
+@pytest.mark.parametrize(
+    ("text", "words"),
+    [
+        ("Công* Nghệ", ["công*", "nghệ"]),
+        ("TH*NG, *Egger!", ["th*ng", "*egger"]),
+        ("a**b*** * ** c", ["a*b*", "c"]),
+        ("đại-h*", ["đại", "h*"]),
+        ("tr\u01b0\u01a1\u0300* hoà", ["trườ*", "hòa"]),
+        ("hoà*", ["hoà*"]),  # chưa biết cả từ thì chưa dời được dấu thanh
+        ("m²*", ["m2*"]),
+        ("_*_", []),
+    ],
+)
+def test_query_words(text: str, words: list[str]) -> None:
+    assert query_words(text) == words
+
+
+@given(st.text())
+def test_query_words_are_tokens_when_there_is_no_star(text: str) -> None:
+    assert query_words(text.replace("*", " ")) == tokenize(text.replace("*", " "))
 
 
 @given(st.text(max_size=80))

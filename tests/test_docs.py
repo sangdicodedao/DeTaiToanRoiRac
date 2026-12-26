@@ -11,6 +11,7 @@ import pytest
 
 from visearch.core.bitset import BitSet
 from visearch.core.engine import Options, SearchEngine
+from visearch.core.fm_index import FMIndex
 from visearch.core.optimizer import Plan
 from visearch.core.query import Diff, Or, Phrase, Term
 from visearch.core.ranking import idf
@@ -120,3 +121,24 @@ def test_worked_example_typos(example: SearchEngine) -> None:
     assert [[v.text for v in bare.resolver.variants(Term(word))] for word in ("thu", "vien")] == [["thư"], ["viện"]]
     full = example.search("thư viện", options=Options(titles=False))
     assert (bare.docs, bare.scores) == (full.docs, full.scores)
+
+
+def test_worked_example_patterns() -> None:
+    """Bảng hậu tố và các phép tìm lùi trong phần 13 của giai-thich-ma.md."""
+    words = ["an", "ba", "ban", "lan"]
+    text = f"${'$'.join(words)}$#"
+    order = {"$": "\0", "#": "\uffff"}
+    rows = sorted(range(len(text)), key=lambda i: [order.get(c, c) for c in text[i:]])
+    table = re.findall(r"\| (\d+) \| `([^`]*#)` \| ?([^|\s]?)", GUIDE)
+    shown = {int(row): (suffix, before) for row, suffix, before in table}
+    assert shown == {row: (text[i:], text[i - 1] if i else "") for row, i in enumerate(rows)}
+
+    index = FMIndex.of(words)
+    values = [index._rows(piece, 1, 5) for piece in ("n", "an")]
+    assert values == [(12, 15), (6, 9)]
+    assert index._rows("\0b", 0, index.n_rows - 1) == (1, 3)
+    assert index._rows("n", 2, 4) == (13, 14)
+    assert index.candidates("b*n").tolist() == [2]
+    for letter, code in zip("$abln", index.letters.tolist(), strict=True):
+        held = [row for row, i in enumerate(rows) if i and order.get(text[i - 1], text[i - 1]) == chr(code)]
+        assert f"A({letter}) = {', '.join(map(str, held))}" in GUIDE

@@ -8,4 +8,6 @@ Ba phép toán AND, OR, NOT ứng với phép giao, phép hợp và phần bù c
 
 Khi không chắc chính tả, thêm ~1 hoặc ~2 vào sau từ. Truy vấn kiễm~1 vẫn tìm được "kiểm", vì hai từ chỉ khác nhau dấu thanh.
 
+Khi không nhớ hết một từ, thay phần chưa nhớ bằng dấu *. Truy vấn th*ng tìm được "tháng", "thông", "thống"; đặt trong ngoặc kép thì được cả cụm, như "phòng đ*".
+
 Mẹo: bắt đầu bằng ít từ, xem kết quả, rồi mới thêm từ để thu hẹp.

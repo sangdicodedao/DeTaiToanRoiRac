@@ -11,14 +11,15 @@ const BESIDE = "(min-width: 64rem)"; // đủ rộng để đặt bảng cạnh 
 const RECENT_KEY = "visearch.recent";
 const RECENT = 6; // số truy vấn gần đây được nhớ
 
-// Ví dụ nào cũng phải có kết quả trên bộ tài liệu mẫu. Phần đứng giữa hai dấu * là chỗ khớp.
+// Ví dụ nào cũng phải có kết quả trên bộ tài liệu mẫu. Phần đứng giữa hai dấu _ là chỗ khớp.
 const EXAMPLES = [
-  ["toan roi rac", "Gõ không dấu vẫn ra *toán rời rạc*. Đã gõ dấu thì tìm đúng dấu đó."],
-  ['"thư viện"', "Trong ngoặc kép: hai tiếng phải đứng liền nhau, như trong thẻ *thư viện*."],
-  ["sách AND (mượn OR trả)", "Phải có *sách*, và có *mượn* hoặc *trả*."],
-  ['thư AND NOT "thư viện"', "Có *thư* nhưng không có cụm “thư viện”."],
-  ["kiễm~1", "Thêm ~1 để chấp nhận sai một chữ: ra *kiểm*, *kiếm*."],
-].map(([query, meaning]) => [query, meaning.split("*").map((text, i) => ({ text, hit: i % 2 === 1 }))]);
+  ["toan roi rac", "Gõ không dấu vẫn ra _toán rời rạc_. Đã gõ dấu thì tìm đúng dấu đó."],
+  ['"thư viện"', "Trong ngoặc kép: hai tiếng phải đứng liền nhau, như trong thẻ _thư viện_."],
+  ["sách AND (mượn OR trả)", "Phải có _sách_, và có _mượn_ hoặc _trả_."],
+  ['thư AND NOT "thư viện"', "Có _thư_ nhưng không có cụm “thư viện”."],
+  ["kiễm~1", "Thêm ~1 để chấp nhận sai một chữ: ra _kiểm_, _kiếm_."],
+  ["th*ng", "Dấu * thay cho những chữ không nhớ: ra _tháng_, _thông_, _thống_."],
+].map(([query, meaning]) => [query, meaning.split("_").map((text, i) => ({ text, hit: i % 2 === 1 }))]);
 
 /** Mỗi từ góp bao nhiêu điểm cho bài này. Tên bài thỏa trọn truy vấn thì có thêm một dòng. */
 function shares({ reasons }) {
@@ -121,7 +122,7 @@ export const SearchPage = {
               <span><Marked :pieces="meaning" /></span>
             </li>
           </ul>
-          <p class="quiet small">AND, OR, NOT viết hoa. Hai từ đứng cạnh nhau trong truy vấn có toán tử được hiểu là AND.</p>
+          <p class="quiet small">AND, OR, NOT viết hoa. Khi có toán tử hoặc dấu *, hai từ đứng cạnh nhau được hiểu là AND.</p>
         </section>
         <section v-if="recent.length" class="recent">
           <h2>Bạn vừa tìm</h2>

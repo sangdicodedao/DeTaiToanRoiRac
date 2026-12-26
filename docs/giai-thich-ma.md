@@ -22,6 +22,7 @@ Tài liệu này đi qua từng tệp trong `visearch/core/` theo thứ tự nê
 | 10 | `ranking.py`, `titles.py` | BM25, TF-IDF, WAND, điểm tên bài | F3, T5 |
 | 11 | `snippet.py` | Đoạn trích và tô sáng | F3 |
 | 12 | `engine.py`, `metrics.py` | Ghép mọi thứ lại; gợi ý; độ đo | F2–F4, F6 |
+| 13 | `fm_index.py` | Từ nào khớp mẫu có dấu * | phần mở rộng |
 
 ## Năm quy ước dùng khắp nơi
 
@@ -245,8 +246,11 @@ Trước đoạn này hàm thử ngay phần tử kế tiếp. Với danh sách 
 
 `ef_next_geq` cần một con trỏ đang đi tiến. Lớp `EliasFano` cho phép nhảy tới chỗ bất kỳ nhờ một thư mục ghi số bit 1 đứng
 trước mỗi mốc 512 bit. Hai lần gọi `_count_below` cho biết nhóm phần tử có phần cao đúng bằng `target` bắt đầu và kết thúc
-ở đâu, rồi tìm nhị phân trong nhóm. Nhờ thế trường hợp xấu nhất là O(log n) (Mệnh đề 4.2). Chỉ mục không cần lớp này vì luôn
-duyệt tiến; nó phục vụ thí nghiệm T4 và làm đối chứng trong kiểm thử.
+ở đâu, rồi tìm nhị phân trong nhóm. Nhờ thế trường hợp xấu nhất là O(log n) (Mệnh đề 4.2). Danh sách tài liệu không cần lớp
+này vì luôn duyệt tiến; nó phục vụ thí nghiệm T4 và làm đối chứng trong kiểm thử.
+
+`EliasFanoLists` là cùng ý ấy cho nhiều dãy nối nhau, chung một thư mục. Chỉ mục FM ở phần 13 cần nó vì mỗi bước tìm lại nhảy tới
+một chỗ bất kỳ.
 
 ### `vbyte.py`
 
@@ -722,6 +726,99 @@ không liên quan; giao diện luôn ghi kèm tỷ lệ kết quả đã có nh�
 
 ---
 
+## 13. `fm_index.py`: từ nào khớp mẫu?
+
+`th*ng` hỏi những từ nào của kho bắt đầu bằng "th" và kết thúc bằng "ng". Từ điển xếp theo thứ tự chữ cái chỉ giúp được phần
+đầu; với `*egger` thì phải đọc hết các từ. Chỉ mục FM trả lời được mọi dạng mẫu bằng cùng một phép toán, và chiếm ít chỗ hơn
+chính từ điển.
+
+### Một ví dụ tính tay
+
+Từ điển có bốn từ: an, ba, ban, lan. Viết chúng nối nhau, mỗi từ kẹp giữa hai dấu $, rồi khép lại bằng #:
+`$an$ba$ban$lan$#`. Xếp mọi hậu tố tăng dần, dấu $ nhỏ hơn mọi chữ, dấu # lớn hơn mọi chữ:
+
+| Hàng | Hậu tố | Đứng ngay trước | Hàng | Hậu tố | Đứng ngay trước |
+|---|---|---|---|---|---|
+| 0 | `$an$ba$ban$lan$#` | | 8 | `an$#` | l |
+| 1 | `$ba$ban$lan$#` | n | 9 | `ba$ban$lan$#` | $ |
+| 2 | `$ban$lan$#` | a | 10 | `ban$lan$#` | $ |
+| 3 | `$lan$#` | n | 11 | `lan$#` | $ |
+| 4 | `$#` | n | 12 | `n$ba$ban$lan$#` | a |
+| 5 | `a$ban$lan$#` | b | 13 | `n$lan$#` | a |
+| 6 | `an$ba$ban$lan$#` | $ | 14 | `n$#` | a |
+| 7 | `an$lan$#` | b | 15 | `#` | $ |
+
+Các hậu tố cùng bắt đầu bằng một chuỗi luôn đứng liền nhau: "an" chiếm hàng 6, 7, 8. Các từ đã xếp tăng, nên dấu $ đứng trước
+từ thứ k (đếm từ 0) nằm đúng ở hàng k.
+
+Chỉ mục không giữ bảng này. Nó chỉ giữ cột "đứng ngay trước", viết thành một danh sách hàng cho mỗi ký hiệu:
+
+A($) = 6, 9, 10, 11, 15; A(a) = 2, 12, 13, 14; A(b) = 5, 7; A(l) = 8; A(n) = 1, 3, 4.
+
+Đó lại là một chỉ mục ngược, nên nén được bằng Elias–Fano như mọi danh sách khác.
+
+### Tìm lùi
+
+Tìm `*an`, tức mọi từ kết thúc bằng "an". Đọc mẫu từ phải sang trái:
+
+1. Các dấu $ đứng sau một từ nằm ở hàng [1, 5).
+2. Hậu tố nào là chữ n đứng trước một trong các hàng ấy? A(n) có 0 phần tử nhỏ hơn 1 và 3 phần tử nhỏ hơn 5. Các hậu tố bắt
+   đầu bằng n đứng từ hàng 12. Vậy "n$" chiếm hàng [12 + 0, 12 + 3) = [12, 15).
+3. Làm lại với chữ a: A(a) có 1 phần tử nhỏ hơn 12 và 4 phần tử nhỏ hơn 15, các hậu tố bắt đầu bằng a đứng từ hàng 5. Vậy "an$"
+   chiếm hàng [6, 9): có ba từ như thế.
+
+Mỗi chữ của mẫu chỉ tốn hai phép đếm "có bao nhiêu phần tử nhỏ hơn x" ngay trên danh sách nén, dù kho có bao nhiêu từ:
+
+```python
+# fm_index.py
+    while i > 0:
+        i -= 1
+        c = piece[i]
+        first = ef_rank(low, high, directory, width[c], zeros[c], shift[c], first)
+        last = ef_rank(low, high, directory, width[c], zeros[c], shift[c], last)
+```
+
+Không thấy phép cộng 12 và 5 vì `EliasFanoLists` đánh số chung cho phần tử của mọi danh sách, theo đúng thứ tự các ký hiệu. Phần
+tử đầu của A(n) mang số 12, nên `ef_rank` trả lời luôn bằng số hàng.
+
+### Có cả phần đầu lẫn phần đuôi
+
+Với `b*n`, tìm "$b" trước, được hàng [1, 3): dấu $ đứng trước "ba" và trước "ban". Dấu $ đứng **sau** một từ chính là dấu $ đứng
+trước từ kế tiếp, nên chỉ cần dịch khoảng thêm một. Hàng [2, 4) là các dấu $ đứng sau những từ bắt đầu bằng b. Tìm lùi tiếp "n" từ
+đó được hàng [13, 14): đúng một từ.
+
+```python
+# fm_index.py
+        if tail:
+            found.append(self._rows(tail, first + 1, last + 1))
+```
+
+Từ nào thì `_owners` đi ngược lại để biết. Hàng 13 là hàng thứ 1 của nhóm bắt đầu bằng n, nên bỏ chữ đầu đi thì còn hậu tố ở hàng
+A(n)[1] = 3, một dấu $. Dấu $ ở hàng 3 đứng sau từ thứ 2, tức "ban".
+
+Mẫu có nhiều mảnh như `b*a*n` cho nhiều nhóm từ. Đếm một nhóm chưa phải liệt kê từ nào, nên `candidates` đếm hết rồi chỉ liệt kê
+nhóm nhỏ nhất, sau đó `matches` so lại từng từ. Cũng nhờ đếm trước mà mẫu quá rộng như `*a*` bị từ chối ngay.
+
+### Một chỉ mục cho cả hai cách gõ
+
+Chỉ mục được lập trên dạng bỏ dấu của các từ. Mẫu có dấu thì tìm bằng dạng bỏ dấu của nó rồi lọc lại theo dấu. Không sót từ nào vì
+bỏ dấu thay từng chữ một: từ khớp mẫu thì dạng bỏ dấu của nó khớp dạng bỏ dấu của mẫu (Mệnh đề 8.4).
+
+### Sắp hậu tố
+
+So hai hậu tố bằng cách đọc từng chữ thì quá chậm. `_sort_suffixes` nhân đôi số ký hiệu được so sau mỗi vòng: đã biết hạng khi so
+`step` ký hiệu thì hạng khi so gấp đôi là thứ tự của cặp (hạng của hậu tố i, hạng của hậu tố i + `step`).
+
+```python
+# fm_index.py
+        key = rank[tied] * rank.size + rank[tied + step]
+```
+
+Hậu tố nào đã đứng riêng một hạng thì không phải xếp nữa. Mỗi dấu $ có sẵn hạng cuối cùng, nên không cặp hậu tố nào phải so quá
+một dấu $: số vòng phụ thuộc độ dài của từ dài nhất, không phụ thuộc số từ.
+
+---
+
 ## Câu hỏi hay gặp khi bảo vệ
 
 **Vì sao không dùng luôn bộ tách từ tiếng Việt?** Tách từ ghép cần mô hình thống kê, có lúc sai, và khi sai thì người dùng không
@@ -749,6 +846,10 @@ lý. Mệnh đề 5.3 nói chính xác những tài liệu nào không thể tr�
 nghĩa; cây BK không bỏ sót khi khoảng cách là metric. Chưa: Elias–Fano, WAND, giao nhảy, và việc khoảng cách Levenshtein là
 metric (là giả thiết trong Lean, được chứng minh trên giấy). Bản Lean chứng minh thuật toán, không chứng minh mã Python; cầu nối
 giữa hai bên là kiểm thử so kết quả trên hàng nghìn dữ liệu sinh ngẫu nhiên.
+
+**Vì sao chỉ mục FM đặt trên từ điển mà không đặt trên cả kho văn bản?** Đặt trên cả văn bản thì tìm được chuỗi con bất kỳ, nhưng
+phải lưu mọi chữ của kho, trong khi chỉ mục ngược chỉ lưu mỗi từ một lần rồi trỏ tới chỗ nó xuất hiện. Người dùng nhớ mang máng
+một từ, không nhớ một đoạn chữ cắt ngang từ. Mẫu trên từ điển cộng với cụm từ, như `"đại h* quốc gia"`, trả lời được câu hỏi ấy.
 
 **Vì sao chọn Python mà vẫn nhanh?** Phần nặng là vài chục hàm vòng lặp trên mảng số, được Numba dịch ra mã máy. Phần còn lại
 của mỗi truy vấn chỉ là vài trăm lệnh Python. E7 có số đo của cùng mã nguồn khi tắt biên dịch.

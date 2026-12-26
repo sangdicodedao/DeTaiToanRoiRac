@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 import numpy as np
 from hypothesis import strategies as st
 
@@ -13,6 +15,12 @@ from .oracle import without
 WORDS = ["an", "án", "ân", "ba", "bà", "bá", "ca", "cá", "đa", "da", "hoc", "học", "hóa", "toán"]
 
 words = st.sampled_from(WORDS)
+# Mẫu có dấu *: ghép vài mảnh ngắn, mảnh rỗng ở đầu, cuối hay giữa đều được.
+patterns = (
+    st.lists(st.sampled_from(["", "", "a", "á", "b", "c", "đ", "h", "n", "o", "ọ", "an", "oc"]), min_size=2, max_size=4)
+    .map(lambda pieces: re.sub(r"\*+", "*", "*".join(pieces)))
+    .filter(lambda pattern: pattern != "*")
+)
 texts = st.lists(words, max_size=14).map(" ".join)
 
 
@@ -32,7 +40,8 @@ def increasing(max_value: int = 300, max_size: int = 60) -> st.SearchStrategy[np
 
 leaves = st.one_of(
     st.builds(Term, words, st.sampled_from([None, None, 0, 1, 2])),
-    st.lists(words, min_size=2, max_size=3).map(lambda parts: Phrase(tuple(parts))),
+    st.builds(Term, patterns, st.sampled_from([None, 0])),
+    st.lists(st.one_of(words, words, patterns), min_size=2, max_size=3).map(lambda parts: Phrase(tuple(parts))),
 )
 
 

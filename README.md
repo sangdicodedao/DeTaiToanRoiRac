@@ -49,6 +49,7 @@ Chạy bằng Docker: `docker compose up --build`, rồi mở `http://localhost:
 | bài có cả hai từ | `thư AND viện` |
 | một trong hai, trừ một từ | `(sách OR báo) AND NOT "nghỉ lễ"` |
 | từ không chắc chính tả | `kiễm~1`, `~2` cho phép sai nhiều hơn |
+| từ không nhớ hết | `th*ng`, `*egger`, `"đại h*"` |
 
 ## Kho 100 000 bài Wikipedia
 
@@ -70,6 +71,7 @@ lặp mà bản cài giao cho Numba dịch ra mã máy thì ở đây được c
 - Kho có 100 000 bài Wikipedia với đủ toàn văn, 9 tài liệu mẫu và 60 truy vấn dùng để đánh giá.
 - Kho và chỉ mục được cắt thành nhiều tệp tĩnh, tổng cộng 253 MB, nhưng mỗi truy vấn chỉ tải những trang chỉ mục và những
   bài nó cần. Mở kho tải 14 MB, sau đó hai cây từ điển cho phần chịu lỗi gõ được tải ngầm, thêm 14 MB.
+- Mẫu mở đầu bằng dấu `*` cần thêm chỉ mục FM của từ điển, 4 MB, chỉ tải ở lần đầu dùng tới.
 - Kết quả giống hệt bản cài trên máy. Kiểm thử gửi cùng một dãy yêu cầu cho cả hai bản rồi so từng câu trả lời.
 - Tệp thêm vào, truy vấn và nhãn nằm trong bộ nhớ của trình duyệt, không gửi đi đâu, tải lại trang vẫn còn. Hai người gán
   nhãn có thể làm ngay trên trang này rồi tải bảng nhãn về.

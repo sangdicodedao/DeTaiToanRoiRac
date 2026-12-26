@@ -70,7 +70,7 @@ export const Insight = {
         </p>
       </template>
       <div v-if="variants.length" class="variants">
-        <h3>Đã tìm cả các dạng gần giống</h3>
+        <h3>Đã tìm những từ này</h3>
         <dl class="variants">
           <template v-for="item in variants" :key="item.term">
             <dt>{{ item.term }}</dt>

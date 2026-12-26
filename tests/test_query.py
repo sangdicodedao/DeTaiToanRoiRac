@@ -52,6 +52,11 @@ A, B, C = Term("a"), Term("b"), Term("c")
         ("việt-nhật", Phrase(("việt", "nhật"))),
         ("and or not", And((Term("and"), Term("or"), Term("not")))),
         ("((a))", A),
+        ("Th*NG", Term("th*ng")),
+        ("NOT *a** b", And((Not(Term("*a*")), B))),
+        ('"Đại h* quốc gia" OR "a*"', Or((Phrase(("đại", "h*", "quốc", "gia")), Term("a*", 0)))),
+        ("a * b", And((A, B))),
+        ("c*-a", Phrase(("c*", "a"))),
     ],
 )
 def test_parse(text: str, tree: Node) -> None:
@@ -75,6 +80,8 @@ def test_parse(text: str, tree: Node) -> None:
         ('"a b"~1', 5, "từng âm tiết"),
         ("(a OR b)~1", 8, "từng âm tiết"),
         ("b a~3", 2, "1 hoặc 2, ví dụ a~1"),
+        ("b a*~1", 2, "dấu \\* hoặc dấu ~"),
+        ('b "đại * học"', 7, "dính với chữ"),
         ("a\u200b AND", 6, "đột ngột"),
         ("😀 a AND", 7, "đột ngột"),
         (unicodedata.normalize("NFD", "ế AND"), 7, "đột ngột"),
@@ -108,6 +115,11 @@ def test_errors_say_what_and_where(text: str, position: int, message: str) -> No
         ('màn hình 24" và 27"', False, False),
         ('a "..." b', False, False),
         ("a~b", False, False),
+        ("a* b", True, False),
+        ("(*a)", True, False),
+        ('"a *b"', True, True),
+        ("a * b", False, False),
+        ("* a", False, False),
     ],
 )
 def test_query_language_is_recognised(text: str, operators: bool, phrase: bool) -> None:

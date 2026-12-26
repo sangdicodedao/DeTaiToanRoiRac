@@ -15,7 +15,7 @@ import io
 import json
 import sqlite3
 import zlib
-from bisect import bisect_right
+from bisect import bisect_left, bisect_right
 from collections import OrderedDict
 from collections.abc import Callable, Iterable, Iterator
 from functools import cached_property, partial
@@ -29,7 +29,9 @@ from typing import Any, NamedTuple, Protocol
 import numpy as np
 
 from visearch.core.bitset import BitSet
+from visearch.core.elias_fano import EliasFanoLists
 from visearch.core.engine import Options, SearchEngine
+from visearch.core.fm_index import ANY, FMIndex, TooBroad
 from visearch.core.fuzzy import BKTree, Tree, codes_of
 from visearch.core.index import Index, Snapshot
 from visearch.core.query import Phrase, Term
@@ -45,8 +47,10 @@ from visearch.service.store import DuplicateDocument, Store, digest_of, indexed_
 PAGE = 512  # số từ máy của một trang, đơn vị nhỏ nhất khi tải danh sách nén
 PAGES_PER_FILE = 256  # mỗi tệp danh sách nén dài 1 MB
 ARTICLES_PER_FILE = 1000
-GAP = 4  # hai trang cần tải cách nhau không quá ngần này thì tải luôn phần ở giữa
-MOST = 100  # số quãng nhiều nhất của một lần tải danh sách nén, chưa kể chỗ sang tệp mới
+GAP = 4  # hai trang hay hai khối cần tải cách nhau không quá ngần này thì tải luôn phần ở giữa
+MOST = 300  # số quãng nhiều nhất của một lần tải, chưa kể chỗ sang tệp mới
+MOST_WORDS = 10_000  # mẫu có dấu * phải lọc nhiều từ hơn thế, hoặc
+MOST_BYTES = 16 << 20  # phải tải nhiều danh sách nén hơn thế, thì quá rộng để tìm qua mạng
 KEPT_ARTICLES = 500  # số bài vừa đọc được giữ trong bộ nhớ
 GIVE_WAY_SECONDS = 0.02  # việc không gấp nghỉ chừng này rồi xem lại đã tới lượt mình chưa
 
@@ -186,6 +190,14 @@ def runs(places: np.ndarray, gap: int, per_file: int) -> Iterator[tuple[int, int
             yield int(run[0]), int(run[-1]) + 1
 
 
+def widest(places: np.ndarray) -> int:
+    """Khoảng trống lớn nhất nên tải luôn cho đỡ phải xin thêm lượt: ``GAP``, trừ khi các chỗ rời rạc tới mức vẫn còn
+    hơn ``MOST`` lượt.
+    """
+    gaps = np.diff(places)
+    return GAP if gaps.size < MOST else max(GAP, int(np.partition(gaps, -MOST)[-MOST]))
+
+
 # ---- từ điển và danh sách nén ----------------------------------------------------------------------------------------
 
 
@@ -239,16 +251,37 @@ class Lexicon:
 
     def open_for(self, words: Iterable[str]) -> None:
         """Mở mọi khối có thể chứa ``words``, để các bảng đã có đủ những gì liên quan tới chúng."""
-        blocks = {max(bisect_right(self._first, strip_diacritics(word)) - 1, 0) for word in words}
-        closed = [block for block in blocks if not self._terms[block]]
-        if not closed:
-            return
-        parts = [Part(self.NAME, self._byte_at[b], self._byte_at[b + 1], partial(self._open, b)) for b in closed]
-        if self._whole is None:
-            self._loader.need(parts)
-        else:
+        self._open_all({max(bisect_right(self._first, strip_diacritics(word)) - 1, 0) for word in words})
+
+    def starting_with(self, head: str) -> list[str]:
+        """Một dãy từ liền nhau có đủ mọi từ mà dạng bỏ dấu bắt đầu bằng ``head``."""
+        low = max(bisect_left(self._first, head) - 1, 0)
+        high = bisect_right(self._first, head, lo=low, key=lambda bare: bare[: len(head)])
+        self._open_all(range(low, high))
+        return list(chain.from_iterable(self._terms[low:high]))
+
+    def names(self, tids: list[int]) -> list[str]:
+        self._open_all({bisect_right(self._term_at, tid) - 1 for tid in tids})
+        return [self.name(tid) for tid in tids]
+
+    def _open_all(self, blocks: Iterable[int]) -> None:
+        closed = np.array(sorted(block for block in blocks if not self._terms[block]), np.int64)
+        parts = [self._part(closed, *run) for run in runs(closed, widest(closed), len(self._first))]
+        if self._whole is not None:
             for _, start, stop, keep in parts:
                 keep(self._whole[start:stop])
+        elif parts:
+            self._loader.need(parts)
+
+    def _part(self, wanted: np.ndarray, first: int, stop: int) -> Part:
+        """Các khối trong [first, stop); tải cả quãng nhưng chỉ mở những khối ``wanted``."""
+        start = self._byte_at[first]
+
+        def keep(data: bytes) -> None:
+            for block in wanted[(wanted >= first) & (wanted < stop)].tolist():
+                self._open(block, data[self._byte_at[block] - start : self._byte_at[block + 1] - start])
+
+        return Part(self.NAME, start, self._byte_at[stop], keep)
 
     def fetch_all(self) -> None:
         """Có trọn từ điển thì không tra cứu nào còn phải chờ mạng."""
@@ -313,18 +346,36 @@ class RemoteSegment(Segment):
         start, df = self.offsets[tids], self.df[tids].astype(np.int64)
         return start, start + list_bits(df, self.span) + list_bits(df, self.cf[tids])
 
-    def _load(self, start: np.ndarray, stop: np.ndarray) -> None:
-        """Bảo đảm đã có các bit trong từng khoảng [start, stop), kèm một từ máy đệm mà hạt nhân luôn đọc thêm.
+    def warm_up(self) -> None:
+        _ = self.token_start
 
-        Các chỗ thiếu rời rạc quá nhiều thì chỉ cắt ở những khoảng trống rộng nhất, để số lượt tải không vượt ``MOST``.
+    def candidates(self, pattern: str) -> list[str]:
+        """Từ điển xếp theo dạng bỏ dấu nên chỉ mẫu mở đầu bằng dấu * mới cần tải chỉ mục FM."""
+        if head := pattern.partition(ANY)[0]:
+            return self.lexicon.starting_with(head)
+        return self.lexicon.names(
+            self._loader.file("patterns.npz", opened_index).candidates(pattern, MOST_WORDS).tolist()
+        )
+
+    def matching(self, pattern: str, unaccented: bool) -> list[str]:
+        found = super().matching(pattern, unaccented)
+        lists = self._lists(np.array([self.vocab[term] for term in found], np.int64))
+        if sum(stop - first for first, stop in self._absent(*lists)) * PAGE * 8 > MOST_BYTES:
+            raise TooBroad
+        return found
+
+    def _absent(self, start: np.ndarray, stop: np.ndarray) -> Iterator[tuple[int, int]]:
+        """Các quãng trang còn thiếu để có mọi bit trong từng khoảng [start, stop), kèm một từ máy đệm mà hạt nhân luôn
+        đọc thêm.
         """
         edges = np.zeros(self._here.size + 1, np.int32)
         np.add.at(edges, (start >> 6) // PAGE, 1)
         np.add.at(edges, (stop + 63 >> 6) // PAGE + 1, -1)
         absent = np.flatnonzero((np.cumsum(edges[:-1]) > 0) & ~self._here)
-        gaps = np.diff(absent)
-        gap = GAP if gaps.size < MOST else max(GAP, int(np.partition(gaps, -MOST)[-MOST]))
-        parts = [self._part(*run) for run in runs(absent, gap, PAGES_PER_FILE)]
+        return runs(absent, widest(absent), PAGES_PER_FILE)
+
+    def _load(self, start: np.ndarray, stop: np.ndarray) -> None:
+        parts = [self._part(*run) for run in self._absent(start, stop)]
         if parts:
             self._loader.need(parts)
 
@@ -379,6 +430,12 @@ class RemoteSegment(Segment):
         if ranges:
             self._load(*np.array(ranges, np.int64).T)
         self._reached.update(dict.fromkeys(short, last))
+
+
+def opened_index(data: bytes) -> FMIndex:
+    saved = arrays(data)
+    start = saved["start"]
+    return FMIndex(saved["letters"], EliasFanoLists(start, int(start[-1]) + 1, saved["low"], saved["high"]))
 
 
 # ---- chịu lỗi gõ -----------------------------------------------------------------------------------------------------
@@ -533,7 +590,8 @@ class RemoteEngine(SearchEngine):
 
     def _resolver(self, options: Options, words: Iterable[str], titles: bool = False, ranked: bool = False) -> Resolver:
         words = list(words)
-        self._loader.attempt(self._lexicon.open_for, words, otherwise=None)  # mọi khối của truy vấn trong một lượt tải
+        known = [word for word in words if ANY not in word]
+        self._loader.attempt(self._lexicon.open_for, known, otherwise=None)  # mọi khối của truy vấn trong một lượt tải
         return super()._resolver(options, words, titles, ranked)
 
 

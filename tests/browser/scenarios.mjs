@@ -403,7 +403,7 @@ export async function recentSearchesAreOffered(open) {
 export async function everyExampleFindsASample(open) {
   const page = await open("#/tim", { calm: true });
   const examples = await page.run(() => [...document.querySelectorAll(".example")].map((button) => button.innerText));
-  assert.equal(examples.length, 5);
+  assert.equal(examples.length, 6);
   for (const example of examples) {
     await page.run(() => void (location.hash = "#/tim"));
     await page.click(".example", example);
@@ -459,6 +459,15 @@ export async function theMistakeIsSelected(open) {
   };
   assert.equal(await page.run(selected), "(");
   page.errors.length = 0; // trình duyệt ghi lại câu trả lời 400
+}
+
+/** Mẫu có dấu * thì kể ra những từ đã tìm và tô sáng đúng các từ ấy trong bài. */
+export async function aPatternShowsTheWordsItFound(open) {
+  const page = await open(search('"phòng đ*"'));
+  assert.match(await page.text(".work"), /Đã tìm những từ này\s+đ\*\s+(\S+, )*đọc/);
+  const marks = await page.run(() => [...document.querySelectorAll(".snippet mark")].map((one) => one.innerText.toLowerCase()));
+  assert.ok(marks.length > 0);
+  assert.ok(marks.every((text) => text.startsWith("phòng đ")), marks.join(", "));
 }
 
 // ---- đánh giá ----

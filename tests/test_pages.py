@@ -77,6 +77,11 @@ def delete(path: str) -> Request:
 SEARCHES: list[Request] = [
     *(get("/api/search", q=q) for q in ("toan roi rac", '"thư viện"', "sách AND (mượn OR trả)", "NOT sách", "a AND (")),
     *(get("/api/search", q=q) for q in ("kiễm~1 OR thư", '"danh sach" AND NOT cây~1', '"của các"', "zirconitoba", " ")),
+    *(
+        get("/api/search", q=q)
+        for q in ("tr*", "*ách AND NOT *an*", '"th* viện" OR m*n', "*x*y*z*", '"chỉ m*"', "s* * a*~1")
+    ),
+    get("/api/search", q="c*y *uon*", mode="ranked"),
     *(get("/api/search", q="chi muc nguoc", delta=delta, page=2, size=5) for delta in (0, 1, 2)),
     get("/api/search", q="chỉ mục ngược", model="tfidf", fold=False),
     get("/api/search", q="so gieo ma"),
@@ -302,6 +307,17 @@ def test_runs_cover_what_is_wanted_without_crossing_files(places: set[int], gap:
     assert all({low, high - 1} <= places for low, high in found)
 
 
+@given(st.sets(st.integers(0, 300)), st.integers(1, 60))
+def test_scattered_places_do_not_take_too_many_downloads(places: set[int], most: int) -> None:
+    wanted = np.array(sorted(places), dtype=np.int64)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(remote, "MOST", most)
+        gap = remote.widest(wanted)
+    assert gap >= remote.GAP
+    assert len(list(remote.runs(wanted, gap, 301))) <= most
+    assert gap == remote.GAP or len(list(remote.runs(wanted, gap - 1, 301))) > most  # không gộp quá mức cần
+
+
 def test_the_page_keeps_the_security_policy() -> None:
     """GitHub Pages không cho đặt tiêu đề HTTP nên chính sách nằm trong trang, nơi frame-ancestors không có tác dụng."""
     policy = HEADERS["Content-Security-Policy"].removesuffix("; frame-ancestors 'none'")
@@ -381,6 +397,7 @@ def test_a_browser_gives_the_same_answers(library: dict[str, Path], expected: li
 
 ONLINE = (
     "theExamplesFindSomething",
+    "patternsReachTheMiddleOfAWord",
     "whatTheUserAddsIsKept",
     "aStuckDownloadIsOvertaken",
     "aLostConnectionIsExplained",

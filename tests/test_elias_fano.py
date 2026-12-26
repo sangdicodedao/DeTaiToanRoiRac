@@ -14,7 +14,7 @@ from hypothesis import strategies as st
 from visearch.core import bits
 from visearch.core import elias_fano as ef
 from visearch.core.bits import next_one
-from visearch.core.elias_fano import DIRECTORY_BLOCK, EliasFano
+from visearch.core.elias_fano import DIRECTORY_BLOCK, EliasFano, EliasFanoLists
 
 from .invariants import source
 
@@ -69,6 +69,31 @@ def test_next_geq(case: tuple[list[int], int], targets: list[int]) -> None:
         assert encoded.next_geq(x) == (values[i] if i < len(values) else None)
 
 
+@given(
+    st.integers(1, 3000).flatmap(
+        lambda u: st.tuples(st.lists(st.sets(st.integers(0, u - 1), max_size=60), max_size=8), st.just(u))
+    )
+)
+def test_many_lists_share_one_directory(case: tuple[list[set[int]], int]) -> None:
+    """Phần tử thứ i của dãy c đọc bằng số thứ tự chung start[c] + i; đếm phần tử nhỏ hơn x cũng cho số thứ tự chung."""
+    parts, universe = [sorted(part) for part in case[0]], case[1]
+    start = np.cumsum([0, *map(len, parts)])
+    values = np.array([x for part in parts for x in part], dtype=np.int64)
+    lists = EliasFanoLists.packed(values, start, universe)
+    reopened = EliasFanoLists(start, universe, lists.low, lists.high)
+    for held in (lists, reopened):
+        low, high, directory, _, width, zeros, shift = held.arrays
+        for c, part in enumerate(parts):
+            here = low, high, directory, width[c], zeros[c], shift[c]
+            assert [ef.ef_get(*here, start[c] + i) for i in range(len(part))] == part
+            for x in {0, universe - 1, universe // 2, *part[:3], *(x + 1 for x in part[-3:] if x + 1 < universe)}:
+                assert ef.ef_rank(*here, x) == start[c] + bisect_left(part, x)
+    sizes = [int(ef.ef_bits(len(part), universe)) for part in parts]
+    assert (
+        64 * (lists.low.size + lists.high.size) <= sum(sizes) + sum((universe - 1) >> w for w in lists.width) + 5 * 64
+    )
+
+
 def lumpy(seed: int, size: int = 3000) -> np.ndarray:
     """Dãy dài gồm những cụm sít nhau cách nhau rất xa, để phần cao có đoạn toàn 1 và đoạn toàn 0."""
     rng = np.random.default_rng(seed)
@@ -114,7 +139,7 @@ class CountedWords:
 
 def test_searching_never_scans_a_long_run(monkeypatch: pytest.MonkeyPatch) -> None:
     """O(log n) cả khi x rơi vào một dãy bit 0 rất dài, hay vào một nhóm rất đông phần tử."""
-    for name in ("_count_below", "_seek", "_get", "skip_zeros", "skip_ones", "read_bits"):
+    for name in ("_count_below", "_seek", "ef_get", "ef_rank", "skip_zeros", "skip_ones", "read_bits"):
         monkeypatch.setattr(ef, name, source(getattr(ef, name)))
     for name in ("skip_zeros", "skip_ones"):
         assert source(getattr(bits, name)).__globals__ is vars(bits)

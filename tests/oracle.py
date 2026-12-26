@@ -7,6 +7,7 @@ danh sách âm tiết, mọi câu hỏi được trả lời bằng cách quét 
 from __future__ import annotations
 
 import math
+import re
 import unicodedata
 from collections.abc import Iterable, Mapping, Sequence
 from functools import cache
@@ -59,8 +60,11 @@ class Oracle:
     # ---- tập kết quả -------------------------------------------------------------------
 
     def _variants(self, word: str, delta: int) -> dict[str, float]:
-        """{t' trong T : ed(word, t') <= delta}, đo trên dạng bỏ dấu nếu word gõ không dấu."""
+        """{t' trong T : ed(word, t') <= delta}, đo trên dạng bỏ dấu nếu word gõ không dấu; mẫu thì so với cả từ."""
         bare = self.fold and without(word, None) == word
+        if "*" in word:
+            shape = re.compile(".*".join(map(re.escape, word.split("*"))))
+            return {t: 0.0 for t in self.vocabulary if shape.fullmatch(without(t, None) if bare else t)}
         distances = {t: edit_distance(word, without(t, None) if bare else t) for t in self.vocabulary}
         return {t: d for t, d in distances.items() if d <= delta}
 

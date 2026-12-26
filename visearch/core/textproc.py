@@ -43,6 +43,7 @@ _LETTERS = str.maketrans("\u00f0⁰¹²³⁴⁵⁶⁷⁸⁹₀₁₂₃₄₅₆
 _CHUNKS = re.compile(r".{1,100000}(?=[\x00-\x7f]|\Z)|.+", re.DOTALL)
 
 TOKEN_RE = re.compile(r"[^\W_]+")
+_QUERY_WORD_RE = re.compile(r"(?:[^\W_]|\*)+")
 
 # Phím của hai bộ gõ thông dụng. Dấu huyền, sắc, ngã, hỏi, nặng: Telex gõ f s x r j, VNI gõ 2 1 4 3 5.
 _TONE_KEYS = dict(zip("fsxrj21435", TONE_MARKS * 2, strict=True))
@@ -131,6 +132,10 @@ def _bare_rimes() -> frozenset[str]:
     return frozenset(map(strip_diacritics, _RIMES))
 
 
+def _lowered(raw: str) -> str:
+    return unicodedata.normalize("NFC", raw.lower()).translate(_LETTERS)
+
+
 @lru_cache(maxsize=1 << 18)
 def canonical(raw: str) -> str:
     """Dạng chuẩn của một âm tiết: chữ thường, NFC, dấu thanh đặt đúng một vị trí.
@@ -139,7 +144,7 @@ def canonical(raw: str) -> str:
     không giống vần tiếng Việt: "señor" không đổi, còn "Zoé" thành "zóe". Truy vấn và tài liệu cùng qua hàm này
     nên vẫn tìm thấy nhau.
     """
-    word = unicodedata.normalize("NFC", raw.lower()).translate(_LETTERS)
+    word = _lowered(raw)
     if word.isascii():
         return word
     letters: list[str] = []
@@ -183,6 +188,20 @@ def decode_keys(word: str) -> list[str]:
 def tokenize(text: str) -> list[str]:
     """Danh sách âm tiết chuẩn hóa theo thứ tự xuất hiện."""
     return [canonical(raw) for raw in TOKEN_RE.findall(normalize_text(text))]
+
+
+def query_words(text: str) -> list[str]:
+    """Như ``tokenize``, nhưng giữ dấu * dính với chữ: "Công*" cho mẫu "công*".
+
+    Dấu thanh trong mẫu để nguyên chỗ, vì chưa biết cả từ thì chưa biết nó phải nằm đâu.
+    """
+    found = []
+    for raw in _QUERY_WORD_RE.findall(normalize_text(text)):
+        if "*" not in raw:
+            found.append(canonical(raw))
+        elif raw.strip("*"):
+            found.append(re.sub(r"\*+", "*", _lowered(raw)))
+    return found
 
 
 def count_tokens(normalized: str) -> int:

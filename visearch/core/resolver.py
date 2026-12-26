@@ -4,7 +4,8 @@ Một lá không nhất thiết ứng với đúng một từ của từ điển
 
 * tìm không dấu: "truong" gồm mọi t' trong T mà bỏ dấu t' được "truong";
 * tìm chịu lỗi:  {t' trong T : ed(t, t') <= delta}; khi t không có dấu, khoảng cách được đo
-  tới dạng bỏ dấu của t'.
+  tới dạng bỏ dấu của t';
+* mẫu có dấu *:  "th*ng" gồm mọi t' trong T bắt đầu bằng "th" và kết thúc bằng "ng".
 
 Kết quả của lá là hợp các I(t') trên tập biến thể.
 """
@@ -20,9 +21,10 @@ from typing import Any, NamedTuple
 import numpy as np
 
 from .bitset import keep_members
+from .fm_index import ANY, TooBroad
 from .fuzzy import BKTree
 from .index import Snapshot
-from .query import Phrase, Term
+from .query import Phrase, QueryError, Term
 from .ranking import Unit
 from .segment import Block, Segment
 from .setops import intersect
@@ -135,6 +137,7 @@ class Resolver:
         self.delta = delta
         self.ranked = ranked  # tìm xếp hạng chỉ dùng các biến thể gần nhất, tìm Boole dùng tất cả
         self._shared = shared if shared is not None else Memo()  # dùng chung giữa các truy vấn
+        self._found: dict[tuple[str, int], list[Variant]] = {}
         self._docs: dict[Term | Phrase, np.ndarray] = {}
         self._phrases: dict[Phrase, list[Matches]] = {}
 
@@ -145,14 +148,18 @@ class Resolver:
         return self._nearest(term) if self.ranked else self._variants(term.text, self._radius(term))
 
     def _radius(self, term: Term) -> int:
+        if ANY in term.text:
+            return 0
         return self.delta if term.delta is None else term.delta
 
     def _nearest(self, term: Term) -> list[Variant]:
-        """``MAX_RANKED_VARIANTS`` biến thể gần nhất.
+        """``MAX_RANKED_VARIANTS`` biến thể gần nhất, hoặc mọi từ khớp mẫu, vì với mẫu thì không từ nào gần hơn từ nào.
 
         Bán kính 1 đã đủ chừng ấy thì khỏi tra bán kính 2: biến thể được xếp theo khoảng cách trước tiên, nên các
         biến thể trong bán kính 1 luôn đứng đầu danh sách.
         """
+        if ANY in term.text:
+            return self._variants(term.text, 0)
         radius = self._radius(term)
         for smaller in range(1, radius):
             found = self._variants(term.text, smaller)
@@ -170,16 +177,24 @@ class Resolver:
         return [self.variants(leaf)]
 
     def _variants(self, word: str, delta: int) -> list[Variant]:
-        key = ("biến thể", word, delta, self.fold)
-        return self._shared.get(key, lambda: self._find_variants(word, delta), _variant_bytes)
+        """Tra qua hai lớp nhớ: của riêng truy vấn này, không bị quên giữa chừng, rồi tới lớp dùng chung."""
+        if (word, delta) not in self._found:
+            key = ("biến thể", word, delta, self.fold)
+            self._found[word, delta] = self._shared.get(key, lambda: self._find_variants(word, delta), _variant_bytes)
+        return self._found[word, delta]
 
     def _find_variants(self, word: str, delta: int) -> list[Variant]:
         unaccented = self.fold and strip_diacritics(word) == word
         distances = {word: 0.0}
-        if delta:
+        if ANY in word:
+            try:
+                distances = dict.fromkeys(self.snapshot.matching(word, unaccented), 0.0)
+            except TooBroad:
+                raise QueryError(f"“{word}” khớp quá nhiều từ. Hãy gõ thêm vài chữ.") from None
+        elif delta:
             self.fuzzy.sync(self.snapshot)
             distances |= self.fuzzy.near(word, delta, unaccented)
-        if unaccented:
+        if unaccented and ANY not in word:
             for bare, distance in list(distances.items()):
                 for accented in self.snapshot.fold_variants(bare):
                     distances[accented] = distance

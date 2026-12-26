@@ -213,7 +213,7 @@ class EliasFano:
     def __getitem__(self, i: int) -> int:
         if not 0 <= i < self.n:
             raise IndexError(i)
-        return int(_get(self._low, self._high, self._directory, self.width, i))
+        return int(ef_get(self._low, self._high, self._directory, self.width, 0, 0, i))
 
     def next_geq(self, x: int) -> int | None:
         """Phần tử nhỏ nhất không nhỏ hơn x, hoặc None."""
@@ -256,10 +256,11 @@ def _write_high(words, highs):
 
 
 @kernel
-def _get(low, high, directory, width, i):
+def ef_get(low, high, directory, width, zeros, shift, i):
+    """Phần tử thứ i. Một dãy đứng riêng có ``zeros`` = ``shift`` = 0; ``EliasFanoLists`` nói về nhiều dãy nối nhau."""
     block = _seek(directory, i + 1, False)
     p = skip_ones(high, block * DIRECTORY_BLOCK, i + 1 - np.int64(directory[block]))
-    return ((p - i) << width) | read_bits(low, i * width, width)
+    return ((p - i - zeros) << width) | read_bits(low, shift + i * width, width)
 
 
 @kernel
@@ -273,23 +274,30 @@ def _count_below(high, directory, h):
 
 
 @kernel
-def _next_geq(low, high, directory, width, n, x):
-    """Phần tử nhỏ nhất >= x, hoặc -1.
+def ef_rank(low, high, directory, width, zeros, shift, x):
+    """Số thứ tự của phần tử nhỏ nhất >= x, tức là số phần tử nhỏ hơn x.
 
     Các phần tử có phần cao bằng x >> l đứng liền nhau và tăng theo phần thấp, nên tìm nhị phân trong nhóm ấy. Cả
     nhóm đều nhỏ hơn x thì đáp án là phần tử đứng ngay sau nhóm.
     """
-    target = x >> width
+    target = zeros + (x >> width)
     rest = x & ((1 << width) - 1)
     first = _count_below(high, directory, target)
     after = _count_below(high, directory, target + 1)
     while first < after:
         middle = (first + after) >> 1
-        if read_bits(low, middle * width, width) < rest:
+        if read_bits(low, shift + middle * width, width) < rest:
             first = middle + 1
         else:
             after = middle
-    return _get(low, high, directory, width, first) if first < n else -1
+    return first
+
+
+@kernel
+def _next_geq(low, high, directory, width, n, x):
+    """Phần tử nhỏ nhất >= x, hoặc -1."""
+    i = ef_rank(low, high, directory, width, 0, 0, x)
+    return ef_get(low, high, directory, width, 0, 0, i) if i < n else -1
 
 
 @njit(cache=True)
@@ -301,3 +309,52 @@ def _decode_all(low, high, width, n):
         out[i] = ((p - i) << width) | read_bits(low, i * width, width)
         p += 1
     return out
+
+
+class EliasFanoLists:
+    """Nhiều dãy tăng ngặt trong cùng tập nền [0, u), nén nối tiếp nhau và dùng chung một thư mục rank.
+
+    Phần tử được đánh số chung: dãy c gồm các phần tử start[c], ..., start[c + 1] - 1. Phần cao của mỗi dãy có thêm một
+    bit 0 ở cuối, nên trước bit 1 của phần tử thứ i có đúng i bit 1 và zeros[c] + (x_i >> l_c) bit 0; phần thấp của nó
+    bắt đầu ở bit shift[c] + i * l_c. Vì vậy ``ef_get`` và ``ef_rank`` dùng được cho cả nhiều dãy, với x < u.
+    """
+
+    def __init__(self, start: np.ndarray, universe: int, low: np.ndarray, high: np.ndarray) -> None:
+        """Mở các dãy đã nén; mọi thứ ngoài hai mảng bit đều suy ra từ độ dài từng dãy."""
+        self.start, self.low, self.high = start, low, high
+        self.width, self.zeros, self.shift = _layout(start, universe)
+        self.directory = _build_directory(high, _high_bits(start, universe, self.width))
+
+    @classmethod
+    def packed(cls, values: np.ndarray, start: np.ndarray, universe: int) -> EliasFanoLists:
+        width, zeros, shift = _layout(start, universe)
+        low = np.zeros(int(width @ np.diff(start)) // 64 + 2, dtype=np.uint64)
+        high = np.zeros(_high_bits(start, universe, width) // 64 + 1, dtype=np.uint64)
+        _write_lists(values, start, width, zeros, shift, low, high)
+        return cls(start, universe, low, high)
+
+    @property
+    def arrays(self) -> tuple[np.ndarray, ...]:
+        """Các đối số đầu của những hạt nhân đọc nhiều dãy."""
+        return self.low, self.high, self.directory, self.start, self.width, self.zeros, self.shift
+
+
+def _layout(start: np.ndarray, universe: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """(l_c, zeros, shift) của từng dãy."""
+    size = np.diff(start)
+    width = np.array([ef_low_width(int(n), universe) for n in size], dtype=np.int64)
+    zeros, low = ((universe - 1) >> width) + 1, width * size
+    return width, np.cumsum(zeros) - zeros, np.cumsum(low) - low - start[:-1] * width
+
+
+def _high_bits(start: np.ndarray, universe: int, width: np.ndarray) -> int:
+    return int(start[-1] + np.sum(((universe - 1) >> width) + 1))
+
+
+@kernel
+def _write_lists(values, start, width, zeros, shift, low, high):
+    for c in range(width.size):
+        for i in range(start[c], start[c + 1]):
+            write_bits(low, shift[c] + i * width[c], width[c], values[i] & ((1 << width[c]) - 1))
+            p = (values[i] >> width[c]) + zeros[c] + i
+            high[p >> 6] |= U(1) << U(p & 63)

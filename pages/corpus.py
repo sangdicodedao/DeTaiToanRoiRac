@@ -5,6 +5,7 @@ titles.idx      chỉ mục tên bài
 dictionary.bin  từ điển cắt thành khối, xếp theo (dạng bỏ dấu, từ)
 words/          danh sách nén của các từ, cùng thứ tự với từ điển
 trees.npz       hai cây BK
+patterns.npz    chỉ mục FM của từ điển, để tìm theo mẫu có dấu *
 texts/          toàn văn, mỗi bài nén riêng
 titles.npz      tên bài xếp theo vần, để gợi ý trong lúc gõ
 hashes.bin      64 bit đầu của mã băm từng bài, để nhận ra tệp trùng nội dung
@@ -23,6 +24,7 @@ from typing import Any
 import numpy as np
 from remote import ARTICLES_PER_FILE, PAGE, PAGES_PER_FILE, Lexicon
 
+from visearch.core.fm_index import FMIndex
 from visearch.core.fuzzy import Tree
 from visearch.core.index import Snapshot
 from visearch.core.resolver import FuzzyIndex
@@ -53,6 +55,7 @@ def write(library: Library, folder: Path) -> None:
     lexicon = _write_dictionary(body, folder / Lexicon.NAME)
     lengths = _write_texts(store, folder / "texts")
     _write_trees(engine.index.snapshot, folder / "trees.npz")
+    _write_patterns(body, folder / "patterns.npz")
 
     titles.save(folder / "titles.idx")
     rows = sorted(store.iter_titles(), key=itemgetter(1))
@@ -138,6 +141,14 @@ def _write_trees(snapshot: Snapshot, path: Path) -> None:
     fuzzy = FuzzyIndex()
     fuzzy.sync(snapshot)
     path.write_bytes(_packed(**seeds(fuzzy.exact.nodes, "exact"), **seeds(fuzzy.folded.nodes, "folded")))
+
+
+def _write_patterns(body: Segment, path: Path) -> None:
+    """Từ điển của ``body`` đã xếp theo dạng bỏ dấu, nên từ đứng thứ mấy trong chỉ mục FM cũng mang số hiệu ấy."""
+    index = FMIndex.of(map(strip_diacritics, body.terms))
+    path.write_bytes(
+        _packed(letters=index.letters, start=index.lists.start, low=index.lists.low, high=index.lists.high)
+    )
 
 
 def seeds(tree: Tree, name: str) -> dict[str, np.ndarray]:
