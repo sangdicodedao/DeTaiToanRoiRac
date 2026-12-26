@@ -86,8 +86,9 @@ export const AdminPage = {
               </p>
               <Bars class="lined" :rows="spread" />
               <p class="quiet">
-                Tính cả lượt trả lời của {{ count(data.timing.count) }} truy vấn từ khi khởi động. Riêng phần tra chỉ mục có
-                trung vị {{ millis(data.timing.index_median) }}.
+                Tính cả lượt trả lời của {{ count(data.timing.count) }} truy vấn từ khi khởi
+                động{{ data.timing.downloads ? ", gồm cả lúc tải phần chỉ mục mà truy vấn cần" : "" }}. Riêng phần tra chỉ
+                mục có trung vị {{ millis(data.timing.index_median) }}.
               </p>
             </template>
             <p v-else>Chưa có truy vấn nào từ khi khởi động.</p>

@@ -8,28 +8,58 @@
     <meta name="theme-color" content="#17503f">
     <title>ViSearch</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="fonts.css">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="{folder}/fonts.css">
+    <link rel="stylesheet" href="{folder}/style.css">
+    <link rel="modulepreload" href="{folder}/js/main.js">
+    <style>
+      .strip {
+        position: sticky;
+        z-index: 2;
+        bottom: 0;
+        max-width: none;
+        padding: 0.65rem max(1.5rem, (100% - 74rem) / 2);
+        background: var(--wash);
+        font-size: var(--small);
+      }
+
+      .strip.bad {
+        background: var(--bad-wash);
+      }
+
+      .strip:empty {
+        display: none;
+      }
+
+      @media (max-width: 40rem) {
+        .strip {
+          padding-inline: 1rem;
+        }
+      }
+
+      .sources {
+        margin-top: 0;
+        padding-top: 0;
+        border-top: 0;
+      }
+    </style>
   </head>
-  <body>
+  <body data-total="{total}">
     <div id="app">
-      <div class="waiting"></div>
       <header class="board top"><span class="wordmark"><img src="favicon.svg" alt="">ViSearch</span></header>
-      <main class="page">
-        <p role="status">
-          Đang mở ViSearch ngay trong trình duyệt của bạn. Lần đầu phải tải khoảng 20 MB nên có thể mất vài chục giây,
-          các lần sau nhanh hơn.
-        </p>
-      </main>
+      <main class="page"><p>Đang tải giao diện. Nếu chờ mãi mà trang không đổi, hãy tải lại trang.</p></main>
     </div>
-    <footer class="bottom" style="margin-top: 0; border-top: 0; padding-top: 0">
-      <p style="max-width: none">
-        Kho gồm phần đầu của 2.000 bài <a href="https://vi.wikipedia.org">Wikipedia tiếng Việt</a>
-        (<a href="https://creativecommons.org/licenses/by-sa/3.0/deed.vi">CC BY-SA 3.0</a>) và 9 tài liệu mẫu. Tệp bạn
-        thêm không rời khỏi máy bạn.
-      </p>
+    <footer class="bottom sources">
+      <span>
+        Kho gồm 100.000 bài <a href="https://vi.wikipedia.org">Wikipedia tiếng Việt</a>
+        (<a href="https://creativecommons.org/licenses/by-sa/3.0/deed.vi">CC BY-SA 3.0</a>) và 9 tài liệu mẫu. Tệp, truy
+        vấn và nhãn của bạn chỉ lưu trong trình duyệt này.
+      </span>
     </footer>
+    <p class="strip" role="status">
+      Đang mở kho ngay trong trình duyệt của bạn, lần đầu cần tải chừng 28 MB. Bạn cứ gõ truy vấn, kết quả hiện ra khi kho
+      mở xong.
+    </p>
     <noscript>ViSearch cần JavaScript để chạy.</noscript>
-    <script type="module" src="page.js"></script>
+    <script type="module" src="{folder}/page.js"></script>
   </body>
 </html>

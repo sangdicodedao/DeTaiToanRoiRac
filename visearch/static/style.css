@@ -384,6 +384,11 @@ textarea:focus-visible {
   cursor: pointer;
 }
 
+/* Ô còn trống thì nút xóa vẫn chiếm chỗ, làm lời nhắc trong ô bị cắt trên màn hình hẹp. */
+:placeholder-shown::-webkit-search-cancel-button {
+  display: none;
+}
+
 .button {
   display: inline-flex;
   align-items: center;

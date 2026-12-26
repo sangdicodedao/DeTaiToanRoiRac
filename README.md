@@ -2,7 +2,8 @@
 
 Máy tìm kiếm văn bản tiếng Việt với chỉ mục ngược. Đề tài 04, học phần Toán rời rạc, Trường Đại học Việt Nhật, ĐHQGHN.
 
-Dùng thử ngay trong trình duyệt, không cần cài: <https://sangdicodedao.github.io/DeTaiToanRoiRac/>
+Mở ngay trong trình duyệt, không cần cài, tìm trên đủ 100 000 bài Wikipedia tiếng Việt:
+<https://sangdicodedao.github.io/DeTaiToanRoiRac/>
 
 - Nạp tệp PDF, DOCX, TXT; thêm hoặc xóa tài liệu là chỉ mục cập nhật ngay.
 - Tìm có dấu hoặc không dấu, tìm khi gõ sai một hai chữ, tìm đúng cụm từ; đang gõ thì gợi ý tên tài liệu.
@@ -60,17 +61,20 @@ python run.py --data data/viwiki
 
 ## Bản trực tuyến
 
-Trang <https://sangdicodedao.github.io/DeTaiToanRoiRac/> chạy trọn ViSearch trong trình duyệt của người xem bằng
-[Pyodide](https://pyodide.org), không có máy chủ nào phía sau. Mã nguồn vẫn là một, chỉ khác bản cài trên máy ở ba điểm:
+Trang <https://sangdicodedao.github.io/DeTaiToanRoiRac/> chạy trọn ViSearch trong trình duyệt của người xem, không có máy
+chủ nào phía sau. Mã Python trong `visearch/` được dùng nguyên vẹn, chạy bằng [Pyodide](https://pyodide.org); những vòng
+lặp mà bản cài giao cho Numba dịch ra mã máy thì ở đây được chính Numba dịch sẵn sang WebAssembly.
 
-- Kho gồm phần đầu của 2 000 bài Wikipedia và 9 tài liệu mẫu. Lần mở đầu tiên phải tải khoảng 20 MB.
-- Tìm chậm hơn, thường 0,02 đến 0,2 giây, vì trình duyệt không chạy được mã máy của Numba. Cũng vì vậy mà nút gộp chỉ
-  mục ở trang Quản trị không dùng được.
-- Tệp thêm vào và nhãn đã gán không rời khỏi máy người xem, tải lại trang là mất.
+- Kho có 100 000 bài Wikipedia với đủ toàn văn, 9 tài liệu mẫu và 60 truy vấn dùng để đánh giá.
+- Kho và chỉ mục được cắt thành nhiều tệp tĩnh, tổng cộng 253 MB, nhưng mỗi truy vấn chỉ tải những trang chỉ mục và những
+  bài nó cần. Mở kho tải 14 MB, sau đó hai cây từ điển cho phần chịu lỗi gõ được tải ngầm, thêm 14 MB.
+- Kết quả giống hệt bản cài trên máy. Kiểm thử gửi cùng một dãy yêu cầu cho cả hai bản rồi so từng câu trả lời.
+- Tệp thêm vào, truy vấn và nhãn nằm trong bộ nhớ của trình duyệt, không gửi đi đâu, tải lại trang vẫn còn. Hai người gán
+  nhãn có thể làm ngay trên trang này rồi tải bảng nhãn về.
 
 ```
-python pages/build.py                     # dựng trang vào dist/
-pytest tests/test_pages.py                # so câu trả lời với bản cài trên máy, dùng thử trang vừa dựng bằng Chrome
+python pages/build.py                     # dựng trang vào dist/, cần thêm Node 22
+pytest tests/test_pages.py                # so với bản cài trên máy, dùng thử trang vừa dựng bằng Chrome
 ```
 
 Mã mới lên nhánh `main` thì GitHub tự làm hai bước đó, đạt mới thay trang đang chạy (`.github/workflows/pages.yml`). Trong

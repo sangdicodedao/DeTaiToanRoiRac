@@ -52,7 +52,7 @@ disallow_untyped_decorators = false
 warn_return_any = false
 
 [[tool.mypy.overrides]]
-module = ["numba.*", "docx.*", "pyarrow.*"]
+module = ["numba.*", "llvmlite.*", "docx.*", "pyarrow.*"]
 ignore_missing_imports = true
 
 [tool.ruff]

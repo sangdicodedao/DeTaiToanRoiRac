@@ -58,6 +58,7 @@ class Page {
   errors = []; // mọi lỗi và cảnh báo trong bảng điều khiển
   #flying = new Map(); // các yêu cầu chưa có trả lời: số hiệu -> địa chỉ
   #gate = null; // giữ hay thả một yêu cầu, xem hold()
+  #workers = []; // với mỗi luồng riêng mà trang đã mở: hàm gửi lệnh tới nó
 
   static async open(connection, context, address, { width = 1280, height = 800, calm = false, setup } = {}) {
     const page = new Page();
@@ -66,8 +67,12 @@ class Page {
     });
     const { sessionId } = await connection.send("Target.attachToTarget", { targetId, flatten: true });
     page.send = (method, params) => connection.send(method, params, sessionId);
-    connection.listen(sessionId, (method, params) => page.#notice(method, params));
+    connection.listen(sessionId, (method, params) => {
+      if (method === "Target.attachedToTarget") page.#adopt(connection, params.sessionId);
+      else page.#notice(method, params);
+    });
     for (const domain of ["Page", "Runtime", "Network", "Log"]) await page.send(`${domain}.enable`);
+    await page.send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: true, flatten: true });
     await page.send("Emulation.setFocusEmulationEnabled", { enabled: true });
     await page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
     await page.send("Emulation.setEmulatedMedia", {
@@ -82,6 +87,15 @@ class Page {
       await page.reload();
     });
     return page;
+  }
+
+  /** Lỗi trong một luồng riêng (Worker) cũng là lỗi của trang; luồng ấy đứng chờ tới khi đã có người nghe nó. */
+  async #adopt(connection, sessionId) {
+    const send = (method, params) => connection.send(method, params, sessionId);
+    connection.listen(sessionId, (method, params) => method.startsWith("Network.") || this.#notice(method, params));
+    this.#workers.push(send);
+    for (const domain of ["Runtime", "Log", "Network"]) await send(`${domain}.enable`);
+    await send("Runtime.runIfWaitingForDebugger");
   }
 
   #notice(method, params) {
@@ -210,10 +224,11 @@ class Page {
   }
 
   /** Cắt hoặc nối lại đường tới máy chủ. */
-  offline(on) {
-    return this.send("Network.emulateNetworkConditions", {
+  async offline(on) {
+    await this.send("Network.emulateNetworkConditions", {
       offline: on, latency: 0, downloadThroughput: -1, uploadThroughput: -1,
     });
+    for (const send of this.#workers) await send("Network.setBlockedURLs", { urls: on ? ["*"] : [] });
   }
 }
 
