@@ -8,14 +8,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        may: [1, 2, 3, 4]
+        may: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     runs-on: ubuntu-latest
     timeout-minutes: 14
     steps:
       - uses: actions/checkout@v7
       - run: |
           chromedriver --port=4445 > driver2.log 2>&1 &
-          python3 ket.py chrome-${{ matrix.may }} http://127.0.0.1:4445 '{"browserName":"chrome","goog:chromeOptions":{"args":["--headless=new"]}}' 20
+          python3 ket.py chrome-${{ matrix.may }} http://127.0.0.1:4445 '{"browserName":"chrome","goog:chromeOptions":{"args":["--headless=new"]}}' 5
   safari:
     strategy:
       fail-fast: false
@@ -28,4 +28,4 @@ jobs:
       - run: |
           sudo safaridriver --enable
           safaridriver -p 4444 &
-          python3 ket.py ${{ matrix.may }} http://localhost:4444 '{"browserName":"safari"}' 15
+          python3 ket.py ${{ matrix.may }} http://localhost:4444 '{"browserName":"safari"}' 5
