@@ -162,6 +162,7 @@ def test_every_step_of_the_trace_reports_a_plausible_size(
     for step in steps(result.trace):
         assert 0 <= step.size <= len(documents)
         assert step.op in {"GIAO", "HỢP", "HIỆU", "BÙ", "TỪ", "CỤM TỪ", "BỎ QUA"}
+        assert step.method, "bước nào cũng phải nói cách tính"
 
 
 def big_engine() -> SearchEngine:

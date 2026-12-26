@@ -1032,6 +1032,8 @@ th .bad {
   overflow-y: auto;
   border-radius: 12px;
   font-size: var(--small);
+  scrollbar-color: var(--edge) transparent;
+  scrollbar-width: thin;
 }
 
 .fold .work {

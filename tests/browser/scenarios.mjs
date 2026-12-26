@@ -372,6 +372,11 @@ export async function conditionsBecomeAQuery(open) {
   await page.press("Enter");
   await page.until(() => document.querySelector(".hit"));
   assert.match(await page.text(".results h1"), /^44 tài liệu khớp/);
+  const written = () => page.run(() => [...document.querySelectorAll(".panel input")].map((one) => one.value));
+  assert.deepEqual(await written(), fields.map(([, text]) => text), "tìm xong vẫn còn đó để sửa tiếp");
+  await submit(page, "#q", "gió");
+  assert.deepEqual(await written(), ["", "", ""], "ô tìm đã sang câu khác thì ba ô không giữ câu cũ");
+  assert.equal(await value(page, "#q"), "gió");
 }
 
 /** Những truy vấn vừa tìm có kết quả được nhắc lại ở trang đầu, mới nhất trước, cho tới khi người dùng xóa đi. */

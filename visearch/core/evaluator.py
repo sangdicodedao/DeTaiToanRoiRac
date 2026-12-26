@@ -51,7 +51,7 @@ def _run(node: Node, resolver: Resolver) -> tuple[np.ndarray, Trace]:
             trace = _leaf_trace(node, resolver)
         case And(children):
             docs, trace = _run(children[0], resolver)
-            trace = Trace("GIAO", "", children=[trace])
+            trace = Trace("GIAO", "", "lần lượt từng vế", children=[trace])
             for child in children[1:]:
                 docs, step = _intersect_with(docs, child, resolver)
                 trace.children.append(step)

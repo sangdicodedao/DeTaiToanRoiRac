@@ -1,6 +1,6 @@
 // Khung tìm ở đầu trang Tìm kiếm: ô nhập, gợi ý tên tài liệu, ghép điều kiện và các tùy chọn.
 
-import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from "../vendor/vue.esm-browser.prod.js";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "../vendor/vue.esm-browser.prod.js";
 import { get } from "./api.js";
 import { count } from "./format.js";
 import { go } from "./route.js";
@@ -18,6 +18,7 @@ const CONDITIONS = [
   ["any", "Có ít nhất một", "Ví dụ: mượn, trả"],
   ["none", "Không được có", "Ví dụ: Trung Quốc"],
 ];
+const NO_CONDITIONS = { all: "", any: "", none: "" };
 const PAUSE = 120; // ngừng gõ ngần này mili giây thì mới hỏi gợi ý
 
 /** Các tham số của một lượt tìm, điền đủ giá trị mặc định. */
@@ -48,7 +49,7 @@ export const AskForm = {
     const input = ref(null);
     const form = ref(complete(props.query));
     const opened = ref(""); // khung đang mở dưới ô tìm: "conditions", "options" hoặc không khung nào
-    const conditions = reactive({ all: "", any: "", none: "" });
+    const conditions = ref(NO_CONDITIONS);
     const names = ref([]); // tài liệu có tên gần giống chữ đang gõ
     const pointed = ref(-1); // dòng gợi ý đang được chọn bằng phím mũi tên
     const changed = computed(() => OPTIONS.filter(([key]) => form.value[key] !== DEFAULTS[key]).length);
@@ -100,7 +101,15 @@ export const AskForm = {
       if (!props.home) submit();
     }
     const toggle = (name) => (opened.value = opened.value === name ? "" : name);
-    watch(conditions, () => (form.value.q = compose(conditions)));
+    /** Một ô điều kiện vừa đổi thì viết lại câu trong ô tìm. */
+    function describe(key, text) {
+      conditions.value = { ...conditions.value, [key]: text };
+      form.value.q = compose(conditions.value);
+    }
+    // Câu trong ô tìm không còn là câu mà ba ô điều kiện viết ra thì ba ô ấy để trắng, khỏi nói hai điều khác nhau.
+    watch(() => form.value.q, (q) => {
+      if (q !== compose(conditions.value)) conditions.value = NO_CONDITIONS;
+    });
 
     /** Trang tìm còn trống thì đặt sẵn con trỏ vào ô, trừ màn hình chạm vì bàn phím ảo sẽ che mất trang. */
     function invite() {
@@ -137,7 +146,7 @@ export const AskForm = {
     });
 
     return {
-      CONDITIONS, OPTIONS, changed, conditions, dismiss, forget, form, greeting, hint, input, names, open, opened, point,
+      CONDITIONS, OPTIONS, changed, conditions, describe, dismiss, forget, form, greeting, hint, input, names, open, opened, point,
       pointed, set, submit, toggle, type,
     };
   },
@@ -169,7 +178,8 @@ export const AskForm = {
       <template v-if="opened === 'conditions'">
         <div class="panel">
           <label v-for="[key, name, example] in CONDITIONS" :key="key">{{ name }}
-            <input v-model="conditions[key]" class="paper" maxlength="300" autocomplete="off" :placeholder="example">
+            <input :value="conditions[key]" class="paper" maxlength="300" autocomplete="off" :placeholder="example"
+                   @input="describe(key, $event.target.value)">
           </label>
         </div>
         <p class="quiet small">Tách các từ bằng dấu phẩy. Truy vấn được viết dần vào ô tìm ở trên, xong thì bấm Tìm.</p>
