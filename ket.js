@@ -1,4 +1,4 @@
-// Chạy đúng worker.js của trang trong một luồng có gắn đồng hồ ở mỗi lượt tải, để biết lượt nào đứng và đứng ở khâu nào.
+// Safari và Chrome. Chạy đúng worker.js của trang trong một luồng có gắn đồng hồ ở mỗi lượt tải, để biết lượt nào đứng và đứng ở khâu nào.
 const done = arguments[arguments.length - 1];
 (async () => {
   const SITE = "https://sangdicodedao.github.io/DeTaiToanRoiRac/";

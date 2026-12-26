@@ -22,4 +22,5 @@ for _ in range(times):
     call("POST", here + "/url", {"url": SITE + root + "style.css"})
     lines.append(call("POST", here + "/execute/async", {"script": Path("ket.js").read_text("utf-8"), "args": []}))
     call("DELETE", here); time.sleep(1)
-print(f"::notice title={name}::" + "%0A".join(line.replace("%", "%25") for line in lines), flush=True)
+for i in range(0, len(lines), 5):  # GitHub cắt mỗi ghi chú ở khoảng 4 KB
+    print(f"::notice title={name}-{i // 5 + 1}::" + "%0A".join(line.replace("%", "%25").replace("\n", "%0A") for line in lines[i : i + 5]), flush=True)
