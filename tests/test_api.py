@@ -450,7 +450,8 @@ def test_the_web_page_needs_no_other_server() -> None:
     """Dùng được khi không có Internet: mọi tệp mà trang cần đều đi kèm."""
     for path in [STATIC / "index.html", *STATIC.glob("*.css"), *(STATIC / "js").glob("*.js")]:
         content = path.read_text(encoding="utf-8")
-        assert not re.search(r"""(?:src|<link[^>]* href)=["']https?:|url\(["']?https?:|from ["']https?:""", content), path
+        outside = r"""(?:src|<link[^>]* href)=["']https?:|url\(["']?https?:|from ["']https?:"""
+        assert not re.search(outside, content), path
         for name in re.findall(r"""(?:from|import) ["'](\.{1,2}/[^"']+)["']|url\(["']?([^"')]+)""", content):
             target = path.parent / (name[0] or name[1])
             assert target.exists(), f"{path.name} cần {target}"
