@@ -1,0 +1,165 @@
+diff --git a/tests/test_api.py b/tests/test_api.py
+index 7a93a6f..e01e53b 100644
+--- a/tests/test_api.py
++++ b/tests/test_api.py
+@@ -14,6 +14,7 @@ from typing import Any
+ import pytest
+ from fastapi.testclient import TestClient
+ 
++from visearch.core.index import Index
+ from visearch.core.segment import K1, B
+ from visearch.service import evaluation, loaders
+ from visearch.service.app import MAX_FILES, SAMPLES, STATIC, create_app
+@@ -345,13 +346,21 @@ def test_timing_summary(client: TestClient) -> None:
+     assert {name: timing[name] for name in expected} == expected
+ 
+ 
+-def test_samples_can_be_loaded_once(client: TestClient) -> None:
++def test_samples_can_be_loaded_once(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
++    saved, save = [], Index.save
++
++    def recorded(index: Index, folder: Path, owner: str = "") -> None:
++        saved.append(folder.name)
++        save(index, folder, owner)
++
++    monkeypatch.setattr(Index, "save", recorded)
+     first = client.post("/api/documents/samples").json()
+     assert len(first) == len(list(SAMPLES.iterdir())) == 9
+     assert all(item["ok"] for item in first)
+     again = client.post("/api/documents/samples").json()
+     assert not any(item["ok"] for item in again)
+     assert [item["id"] for item in again] == [item["id"] for item in first]
++    assert saved == ["index", "titles"], "chín tệp chỉ lưu chỉ mục một lần, nạp lại toàn tệp trùng thì không lưu"
+ 
+ 
+ def test_judging_and_evaluation(filled: TestClient, tmp_path: Path) -> None:
+diff --git a/tests/test_browser.py b/tests/test_browser.py
+index 8a7c758..5e13d2e 100644
+--- a/tests/test_browser.py
++++ b/tests/test_browser.py
+@@ -85,6 +85,7 @@ def fill(folder: Path) -> None:
+     library.add(long_name, "Lúa đã gặt xong.", f"{long_name}.txt")
+     library.store.add_topic("lúa", "")
+     library.store.add_topic('lúa 14" gió', "")
++    library.save()
+     library.close()
+ 
+ 
+diff --git a/tests/test_library.py b/tests/test_library.py
+index 66b74c4..482d590 100644
+--- a/tests/test_library.py
++++ b/tests/test_library.py
+@@ -50,6 +50,7 @@ def library(tmp_path: Path, open_library: Opener) -> Library:
+     library.add("Một", "toán rời rạc", "1.txt")
+     library.add("Hai", "tin học", "2.txt")
+     library.add("Ba", "toán học", "3.txt")
++    library.save()
+     return library
+ 
+ 
+@@ -66,6 +67,7 @@ def test_add_search_delete_and_reopen(library: Library, open_library: Opener) ->
+ 
+ def test_titles_are_indexed_on_their_own(library: Library, open_library: Opener) -> None:
+     library.add("Toán", "chữ " * 50 + "toán", "4.txt")
++    library.save()
+     for opened in (library, open_library(library.folder)):
+         assert opened.engine.ranked("toán", 1).docs == [4], "bài đúng tên đứng trước dù dài nhất"
+     library.delete(4)
+@@ -92,10 +94,12 @@ def test_failed_indexing_is_rolled_back(library: Library, monkeypatch: pytest.Mo
+ 
+ 
+ def test_documents_stored_but_not_indexed_are_picked_up(library: Library, open_library: Opener) -> None:
+-    """Dừng sau khi ghi kho, trước khi lưu chỉ mục."""
+-    library.store.add("Bốn", "hình học", "4.txt")
++    """Dừng giữa một lượt nạp: một bài đã tìm được nhưng chỉ mục chưa lưu, một bài mới kịp ghi vào kho."""
++    library.add("Bốn", "hình học", "4.txt")
++    assert found(library, "hình") == [4]
++    library.store.add("Năm", "số học", "5.txt")
+     reopened = open_library(library.folder)
+-    assert found(reopened, "học") == [2, 3, 4]
++    assert found(reopened, "học") == [2, 3, 4, 5]
+     assert consistent(reopened)
+ 
+ 
+@@ -163,6 +167,7 @@ def test_index_newer_than_the_store_is_not_used(library: Library, open_library:
+     backup = library.store.path.read_bytes()
+     library.add("Bốn", "hình học", "4.txt")
+     library.add("Năm", "đại số", "5.txt")
++    library.save()
+     library.close()
+     library.store.path.write_bytes(backup)
+     reopened = open_library(library.folder)
+@@ -192,6 +197,7 @@ def test_a_full_disk_does_not_lose_the_document(
+     with monkeypatch.context() as patch:
+         patch.setattr(os, "replace", disk_full)
+         assert library.add("Bốn", "hình học", "4.txt") == 4
++        library.save()
+         assert library.delete(1)
+     assert "Chưa lưu được chỉ mục (đĩa đầy)" in caplog.text
+     assert found(library, "hình") == [4]
+diff --git a/visearch/service/app.py b/visearch/service/app.py
+index 75b52eb..0951686 100644
+--- a/visearch/service/app.py
++++ b/visearch/service/app.py
+@@ -191,13 +191,13 @@ def create_app(kept: Path | Library, allowed_hosts: Sequence[str] = LOCAL_HOSTS)
+         """Nạp nhiều tệp; tệp nào lỗi thì báo lỗi riêng tệp đó, các tệp khác vẫn được nạp."""
+         if len(files) > MAX_FILES:
+             raise HTTPException(413, TOO_MANY_FILES)
+-        return [_ingest(library, f.filename or "", f.file.read(loaders.MAX_BYTES + 1)) for f in files]
++        return _ingest_all(library, ((f.filename or "", f.file.read(loaders.MAX_BYTES + 1)) for f in files))
+ 
+     @app.post("/api/documents/samples")
+     def add_samples() -> list[dict[str, Any]]:
+         """Nạp bộ tài liệu mẫu đi kèm chương trình."""
+         paths = sorted(p for p in SAMPLES.iterdir() if p.suffix in loaders.READERS)
+-        return [_ingest(library, path.name, path.read_bytes()) for path in paths]
++        return _ingest_all(library, ((path.name, path.read_bytes()) for path in paths))
+ 
+     @app.delete("/api/documents/{doc_id}", status_code=204)
+     def delete(doc_id: int) -> None:
+@@ -308,6 +308,14 @@ def create_app(kept: Path | Library, allowed_hosts: Sequence[str] = LOCAL_HOSTS)
+     return app
+ 
+ 
++def _ingest_all(library: Library, files: Iterable[tuple[str, bytes]]) -> list[dict[str, Any]]:
++    """Nạp từng tệp rồi mới lưu chỉ mục, một lần cho cả lượt: mỗi lần lưu phải chờ đĩa ghi xong."""
++    answers = [_ingest(library, filename, data) for filename, data in files]
++    if any(answer["ok"] for answer in answers):
++        library.save()
++    return answers
++
++
+ def _ingest(library: Library, filename: str, data: bytes) -> dict[str, Any]:
+     name = PurePath(filename.replace("\\", "/")).name or "không tên"
+     try:
+diff --git a/visearch/service/library.py b/visearch/service/library.py
+index b2d0fe5..e1853b7 100644
+--- a/visearch/service/library.py
++++ b/visearch/service/library.py
+@@ -137,7 +137,11 @@ class Library:
+     # ---- cập nhật ----------------------------------------------------------------------
+ 
+     def add(self, title: str, text: str, source: str) -> int:
+-        """Thêm một tài liệu và trả về số hiệu; ném ``DuplicateDocument`` nếu trùng nội dung."""
++        """Thêm một tài liệu và trả về số hiệu; ném ``DuplicateDocument`` nếu trùng nội dung.
++
++        Tìm được ngay, nhưng chỉ mục trên đĩa chưa đổi: nạp xong cả lượt thì gọi ``save``. Dừng trước lúc đó cũng
++        không mất gì, vì lần mở sau sẽ bù từ kho.
++        """
+         with self._write_lock:
+             doc_id = self.store.add(title, text, source)
+             try:
+@@ -146,9 +150,12 @@ class Library:
+             except Exception:
+                 self._remove(doc_id, title, text)
+                 raise
+-            self._save_both()
+             return doc_id
+ 
++    def save(self) -> None:
++        with self._write_lock:
++            self._save_both()
++
+     def delete(self, doc_id: int) -> bool:
+         with self._write_lock:
+             row = self.store.get(doc_id)

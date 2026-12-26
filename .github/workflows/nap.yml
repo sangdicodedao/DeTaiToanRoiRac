@@ -1,0 +1,32 @@
+name: Đo một lượt nạp 50 tệp trên Windows
+on:
+  push:
+    branches: [thu-trinh-duyet]
+    paths: [nap.py]
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        lan: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+        with: { path: thu }
+      - uses: actions/checkout@v7
+        with: { ref: main, path: cu }
+      - uses: actions/checkout@v7
+        with: { ref: main, path: moi }
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.13" }
+      - name: Đo xen kẽ
+        shell: bash
+        env: { PYTHONUTF8: 1 }
+        run: |
+          (cd moi && git apply ../thu/nap.patch)
+          pip install -q -r cu/requirements.txt -c cu/constraints.txt
+          for ban in cu moi; do (cd $ban && PYTHONPATH=. python ../thu/nap.py > /dev/null); done
+          for k in 1 2 3 4 5; do for ban in cu moi; do echo "$ban: $(cd $ban && PYTHONPATH=. python ../thu/nap.py)"; done; done > ket.txt
+          cat ket.txt
+          echo "::notice title=nap-${{ matrix.lan }}::$(python -c "print(open('ket.txt', encoding='utf-8').read().strip().replace(chr(10), '%0A'))")"
