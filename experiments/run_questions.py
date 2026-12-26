@@ -61,16 +61,19 @@ class Question(NamedTuple):
     right: frozenset[int]  # docID của những tài liệu được tính là đúng
 
 
-def add_passages(store: Store) -> list[Question]:
-    """Thả 240 đoạn văn của XQuAD vào kho; trả về các câu hỏi kèm số hiệu của đoạn văn."""
+def passages() -> list[dict[str, Any]]:
+    """240 đoạn văn của XQuAD, mỗi đoạn kèm các câu hỏi viết cho nó."""
     topics = json.loads(fetch(*XQUAD).read_text(encoding="utf-8"))["data"]
-    passages = [passage for topic in topics for passage in topic["paragraphs"]]
-    first = store.last_id() + 1
-    added = store.add_many([("", passage["context"], "XQuAD") for passage in passages])
-    assert added == len(passages), "có đoạn văn trùng với tài liệu đã có"
+    return [passage for topic in topics for passage in topic["paragraphs"]]
+
+
+def add_passages(engine: SearchEngine) -> list[Question]:
+    """Thả các đoạn văn vào chỉ mục, sau bài cuối cùng; trả về câu hỏi kèm số hiệu của đoạn văn."""
+    placed = list(enumerate(passages(), engine.index.snapshot.universe))
+    engine.index.add_many((doc_id, indexed_text("", passage["context"])) for doc_id, passage in placed)
     return [
         Question(distinct(asked["question"]), frozenset([doc_id]))
-        for doc_id, passage in enumerate(passages, first)
+        for doc_id, passage in placed
         for asked in passage["qas"]
     ]
 
@@ -124,7 +127,12 @@ def with_rounded_lengths(engine: SearchEngine, words: list[str]) -> list[int]:
 
 
 def lucene_index(args: argparse.Namespace, folder: Path) -> argparse.Namespace:
-    """Lập chỉ mục Lucene cho kho trong ``folder``; trả về tham số để gọi ``ask_lucene``."""
+    """Lập chỉ mục Lucene cho kho và các đoạn văn; trả về tham số để gọi ``ask_lucene``."""
+    shutil.copyfile(CORPUS / "documents.db", folder / "documents.db")
+    store = Store(folder / "documents.db")
+    rows = [("", passage["context"], "XQuAD") for passage in passages()]
+    assert store.add_many(rows) == len(rows), "có đoạn văn trùng với tài liệu đã có"
+    store.close()
     index = folder / "lucene"
     script = str(ROOT / "experiments" / "lucene_baseline.py")
     command = [str(args.lucene_python), "-X", "utf8", script, "build", "--data", str(folder), "--index", str(index)]
@@ -172,22 +180,12 @@ def main() -> None:
     add_lucene_options(parser)
     args = parser.parse_args()
     engine = open_engine()
-    articles = engine.index.snapshot.n_docs
-    answered = answered_questions(engine)
+    sets = {"MKQA": answered_questions(engine), "XQuAD": add_passages(engine)}  # đáp án chỉ tìm trong các bài viết
     with tempfile.TemporaryDirectory() as name:
-        folder = Path(name)
-        shutil.copyfile(CORPUS / "documents.db", folder / "documents.db")
-        store = Store(folder / "documents.db")
-        last = store.last_id()
-        written = add_passages(store)
-        passages = store.get_many(list(range(last + 1, store.last_id() + 1)))
-        store.close()
-        engine.index.add_many((doc, indexed_text(row["title"], row["text"])) for doc, row in sorted(passages.items()))
-        print(f"Kho {articles} bài, thêm {len(passages)} đoạn văn; đang lập chỉ mục Lucene…", flush=True)
-        lucene = lucene_index(args, folder)
-        sets = {"XQuAD": written, "MKQA": answered}
+        print("Đang lập chỉ mục Lucene…", flush=True)
+        lucene = lucene_index(args, Path(name))
         result = {name: compare(name, questions, engine, lucene) for name, questions in sets.items()}
-    save("questions", {"documents": articles + len(passages), "passages": len(passages), "sets": result})
+    save("questions", {"documents": engine.index.snapshot.n_docs, "passages": len(passages()), "sets": result})
 
 
 if __name__ == "__main__":

@@ -39,6 +39,7 @@ STEPS: dict[str, tuple[Sequence[str], str]] = {
     "lucene": (["run_lucene.py"], "E8: tốc độ và dung lượng so với Lucene"),
     "known_item": (["quality.py", "known-item"], "E11: tìm lại bài đã biết, so với Lucene"),
     "questions": (["run_questions.py"], "E16: câu hỏi do người viết, so với Lucene"),
+    "semantic": (["run_semantic.py"], "E17: trộn BM25 với vectơ ngữ nghĩa"),
     "quality": (["quality.py", "report"], "N4: kappa và nDCG@10 trên truy vấn có nhãn"),
     "plots": (["plots.py"], "vẽ hình cho báo cáo"),
 }
