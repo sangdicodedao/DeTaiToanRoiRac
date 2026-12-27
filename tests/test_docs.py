@@ -168,6 +168,9 @@ def test_the_labelling_guide_counts_the_documents() -> None:
         f"đủ {len(sizes)} truy vấn | {sum(sizes)} nhãn",
         f"50 truy vấn đầu danh sách | {sum(sizes[:50])} nhãn",
         f'bấm vào truy vấn "{topics[30]}" trong danh sách',
+        f"*Cặp thứ nhất* gán 30 truy vấn đầu: bấm **Bắt đầu gán nhãn** rồi làm lần lượt. Dừng khi nút cuối trang ghi "
+        f'"Truy vấn kế tiếp: “{topics[30]}”".',
+        f'Dừng khi nút cuối trang ghi "Truy vấn kế tiếp: “{topics[0]}”".',
     ):
         assert said in guide
 

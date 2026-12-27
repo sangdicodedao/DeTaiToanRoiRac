@@ -16,9 +16,14 @@ cần mở [trang Đánh giá](https://sangdicodedao.github.io/DeTaiToanRoiRac/#
 | Hai người, đủ 60 truy vấn | 651 nhãn | khoảng 2 đến 4 giờ |
 | Hai người, vừa đủ 50 truy vấn đầu danh sách | 530 nhãn | khoảng 1,5 đến 3 giờ |
 
-**Bốn người thì chia thế này.** Hai người gán 30 truy vấn đầu; hai người kia gán 30 truy vấn sau, bắt đầu bằng cách bấm vào truy
-vấn "số nguyên tố" trong danh sách. Mỗi truy vấn vẫn có nhãn của đúng hai người độc lập. Báo cáo ghi kappa của từng cặp. Trang
-Đánh giá vẫn đếm cả phần của cặp kia vào số truy vấn chưa gán; gán xong phần mình là xong. Bảng phân công của báo cáo đang ghi
+**Bốn người thì chia thế này.** Mỗi truy vấn vẫn có nhãn của đúng hai người độc lập, và báo cáo ghi kappa của từng cặp.
+
+- *Cặp thứ nhất* gán 30 truy vấn đầu: bấm **Bắt đầu gán nhãn** rồi làm lần lượt. Dừng khi nút cuối trang ghi "Truy vấn kế tiếp:
+  “số nguyên tố”".
+- *Cặp thứ hai* gán 30 truy vấn sau: bấm vào truy vấn "số nguyên tố" trong danh sách rồi làm lần lượt. Dừng khi nút cuối trang ghi
+  "Truy vấn kế tiếp: “nguyên nhân chiến tranh thế giới thứ nhất”".
+
+Trang Đánh giá vẫn đếm cả phần của cặp kia vào số truy vấn chưa gán, nên con số ấy không về 0. Bảng phân công của báo cáo đang ghi
 theo cách này; chia cách khác thì sửa trong `docs/nhom.toml`.
 
 Tập lệnh chỉ tính những truy vấn có nhãn của hai người, và đề tài cần ít nhất 50 truy vấn như vậy. Truy vấn nào cả hai cùng thấy
