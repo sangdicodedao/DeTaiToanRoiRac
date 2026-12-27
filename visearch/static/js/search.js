@@ -106,6 +106,7 @@ export const SearchPage = {
     <AskForm :query="query" :home="!searched" :total="total" :error="error" />
 
     <main class="page" tabindex="-1" :aria-busy="route.waiting">
+      <h1 v-if="error && searched" class="visually-hidden">Chưa tìm được</h1>
       <Failure :error="error" />
 
       <section v-if="!searched && data?.total === 0" class="empty">

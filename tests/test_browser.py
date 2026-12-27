@@ -2,6 +2,9 @@
 
 Cần Node từ bản 22 và Chrome hoặc Edge đã cài sẵn; thiếu thì cả tệp này tự bỏ qua. Trình duyệt nằm ở chỗ
 lạ thì chỉ đường bằng biến môi trường VISEARCH_BROWSER.
+
+Riêng phần soi khả năng tiếp cận cần thêm axe-core: `npm pack axe-core@4.14.1`, giải nén, rồi đặt VISEARCH_AXE là
+đường dẫn tới axe.min.js.
 """
 
 from __future__ import annotations
@@ -153,3 +156,11 @@ def play(address: str, tmp_path_factory: pytest.TempPathFactory) -> Iterator[Cal
 def test_scenario(scenario: str, play: Callable[[str], str | None]) -> None:
     if error := play(scenario):
         pytest.fail(error, pytrace=False)
+
+
+@pytest.mark.skipif("VISEARCH_AXE" not in os.environ, reason="cần axe-core, chỉ đường bằng VISEARCH_AXE")
+@pytest.mark.parametrize("screen", ["wideAndLight", "wideAndDark", "narrowAndLight", "narrowAndDark"])
+def test_accessibility(screen: str, address: str, tmp_path: Path) -> None:
+    with driving(tmp_path, address, "accessibility.mjs") as play:
+        if error := play(screen):
+            pytest.fail(error, pytrace=False)

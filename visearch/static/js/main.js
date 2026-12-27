@@ -4,7 +4,9 @@ import { DocumentPage, DocumentsPage } from "./documents.js";
 import { EvaluationPage, JudgingPage } from "./evaluation.js";
 import { link, refresh, route, start } from "./route.js";
 import { SearchPage } from "./search.js";
-import { say, spoken } from "./shared.js";
+import { say, scrolls, spoken } from "./shared.js";
+
+const LOADING = "Đang tải";
 
 const TABS = new Map([
   ["tim", ["Tìm kiếm", SearchPage]],
@@ -25,7 +27,10 @@ createApp({
     watchEffect(() => {
       if (route.view) document.title = `${route.view.title(route)} | ViSearch`;
     });
-    watch(() => route.waiting, (waiting) => waiting && say("Đang tải"));
+    watch(() => route.waiting, (waiting) => {
+      if (waiting) say(LOADING);
+      else if (spoken.value === LOADING) spoken.value = ""; // trang đã hiện, lời báo ấy không còn đúng
+    });
     const toContent = () => document.querySelector("main")?.focus();
     /** Bấm lại thẻ đang mở: địa chỉ không đổi nên phải tự tải lại. */
     const reopen = (page) => link(page) === location.hash && refresh();
@@ -49,6 +54,6 @@ createApp({
       <span>ViSearch, bài tập lớn học phần Toán rời rạc, Trường Đại học Việt Nhật, Đại học Quốc gia Hà Nội</span>
       <a href="https://github.com/sangdicodedao/DeTaiToanRoiRac">Mã nguồn</a>
     </footer>`,
-}).mount("#app");
+}).directive("scrolls", scrolls).mount("#app");
 
 start(findPage);

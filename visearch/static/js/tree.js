@@ -106,7 +106,7 @@ export const QueryTree = {
     return { NODE, describe, shown };
   },
   template: `
-    <div class="tree">
+    <div v-scrolls class="tree" role="group" aria-label="Hình vẽ cây">
       <svg :style="{ width: shown.width + 'px', minWidth: shown.width * 0.7 + 'px' }"
            :viewBox="\`0 0 \${shown.width} \${shown.height}\`" role="img" :aria-label="label">
         <line v-for="edge in shown.edges" :key="edge.key" class="edge" :opacity="edge.opacity"

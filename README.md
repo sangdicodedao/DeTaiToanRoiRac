@@ -97,6 +97,10 @@ python experiments/run_case.py            # một ca kiểm chứng: đọc lạ
 python docs/build.py                      # dựng lại báo cáo trong docs/ từ các kết quả đó
 ```
 
+Phần dùng thử giao diện cần Node 22 và Chrome hoặc Edge, thiếu thì tự bỏ qua. Muốn soi cả khả năng tiếp cận theo WCAG 2.2 thì
+tải thêm axe-core: `npm pack axe-core@4.14.1`, giải nén, rồi đặt biến môi trường `VISEARCH_AXE` là đường dẫn tới
+`axe.min.js`.
+
 `docs/build.py` nhờ Word tính số trang cho mục lục và xuất PDF; máy không có Word thì dùng LibreOffice. Giảng viên
 hướng dẫn, phần việc và đóng góp của từng người khai trong `docs/nhom.toml`.
 

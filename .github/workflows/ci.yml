@@ -35,7 +35,13 @@ jobs:
           mypy
       - name: Biên dịch lõi
         run: python -c "from visearch.core.engine import compile_kernels; compile_kernels()"
+      - name: Tải axe-core để soi khả năng tiếp cận
+        working-directory: ${{ runner.temp }}
+        run: |
+          npm pack axe-core@4.14.1 --silent
+          tar -xzf axe-core-4.14.1.tgz
       - run: pytest -n 2
+        env: { VISEARCH_AXE: "${{ runner.temp }}/package/axe.min.js" }
 
   coverage:
     name: Độ phủ nhánh của lõi, từ 85% trở lên

@@ -38,6 +38,17 @@ export function useMedia(query) {
   return matches;
 }
 
+/** Khung cuộn được thì phải cuộn được cả bằng bàn phím: nội dung tràn khung thì khung là một chỗ dừng của phím Tab. */
+export const scrolls = {
+  mounted(frame) {
+    const resized = new ResizeObserver(() => {
+      if (frame.scrollWidth > frame.clientWidth || frame.scrollHeight > frame.clientHeight) frame.tabIndex = 0;
+      else frame.removeAttribute("tabindex");
+    });
+    for (const part of [frame, ...frame.children]) resized.observe(part);
+  },
+};
+
 /** Chữ viết trên bảng với dấu tiếng Việt tô vàng: phần mà ViSearch tự hiểu khi người dùng gõ không dấu. */
 export const Accents = {
   props: { text: { type: String, required: true } },

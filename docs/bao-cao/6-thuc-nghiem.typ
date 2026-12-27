@@ -39,7 +39,7 @@ Chứng minh nói về thuật toán, còn thứ chạy trên máy là mã ngu�
 #let bat-db = db.values().map(h => h.killed).sum()
 *Kiểm thử đột biến.* Độ phủ cho biết dòng nào đã chạy, không cho biết kết quả của nó có được kiểm hay không. `mutation.py` cố ý làm sai từng chỗ nhỏ trong #db.len() mô-đun của lõi (đổi `<` thành `<=`, cộng 1 vào hằng số, bỏ một lệnh) rồi chạy lại kiểm thử: #so(bat-db) trên #so(tong-db) đột biến bị phát hiện, tức #phan-tram(bat-db / tong-db). Các đột biến còn sống đã được đọc từng cái: chúng chỉ làm tốn thêm việc hoặc không đổi gì.
 
-*Những lớp còn lại.* Toàn bộ kiểm thử còn được chạy ở chế độ kiểm biên của Numba, vì mã máy đọc quá cuối mảng thường không báo lỗi. Giao diện được thử bằng #so(ca.compiled.browser_flows) luồng thao tác trong trình duyệt thật. Bản trực tuyến được gửi cùng một dãy yêu cầu với bản cài trên máy và phải trả lời giống hệt. GitHub Actions chạy tất cả, kèm kiểm kiểu, chứng minh Lean và Docker, trên Ubuntu và Windows ở mỗi lần cập nhật mã.
+*Những lớp còn lại.* Toàn bộ kiểm thử còn được chạy ở chế độ kiểm biên của Numba, vì mã máy đọc quá cuối mảng thường không báo lỗi. Giao diện được thử bằng #so(ca.compiled.browser_flows) luồng thao tác trong trình duyệt thật; mọi màn hình, sáng và tối, rộng và hẹp, được axe-core soi khả năng tiếp cận theo WCAG 2.2 mức AA và không còn vi phạm nào mà công cụ này nhận ra. Bản trực tuyến được gửi cùng một dãy yêu cầu với bản cài trên máy và phải trả lời giống hệt. GitHub Actions chạy tất cả, kèm kiểm kiểu, chứng minh Lean và Docker, trên Ubuntu và Windows ở mỗi lần cập nhật mã.
 
 #figure(
   caption: [Mỗi định lý ứng với ít nhất một thuộc tính được kiểm trên dữ liệu ngẫu nhiên.],

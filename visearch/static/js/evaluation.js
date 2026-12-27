@@ -134,7 +134,7 @@ export const EvaluationPage = {
             <h2>Kết quả</h2>
             <p v-if="!data.report.n_topics">Chưa truy vấn nào có tài liệu được gán là liên quan, nên chưa tính được độ đo.</p>
             <template v-else>
-              <div class="scroll">
+              <div v-scrolls class="scroll" role="group" aria-label="Bảng kết quả">
                 <table class="wide">
                   <thead>
                     <tr><th>Hệ thống</th><th class="number">Precision<wbr>@10</th><th class="number">MAP</th>
@@ -255,6 +255,7 @@ export const JudgingPage = {
   template: `
     <main class="page" tabindex="-1">
       <a class="button" :href="link('danh-gia')" @click="resume">Về danh sách truy vấn</a>
+      <h1 v-if="error" class="visually-hidden">Không mở được truy vấn</h1>
       <Failure :text="failure" :error="error" />
       <template v-if="data">
         <h1>Gán nhãn cho “{{ data.topic.query }}”</h1>

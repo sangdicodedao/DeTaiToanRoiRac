@@ -57,8 +57,9 @@ sổ ẩn danh, và không xóa dữ liệu duyệt web khi chưa tải bảng n
 iPad, tự xóa dữ liệu của trang nào bảy ngày không được mở, nên ở đó đừng nghỉ lâu giữa chừng.
 
 **3. Tải nhãn.** Cuối mỗi buổi, vào trang Đánh giá, bấm **Tải bảng nhãn (CSV)**. Hãy bấm thử một lần ngay sau truy vấn đầu tiên
-để chắc rằng máy mình tải được. Tệp mới nhất chứa mọi nhãn từ đầu, nên chỉ cần giữ tệp đó. Khi mọi truy vấn thuộc phần mình đều
-có nhãn và không truy vấn nào ghi "còn thiếu" thì đó là bản cuối.
+để chắc rằng máy mình tải được; trên iPhone, Safari hỏi lại một câu rồi cất tệp vào thư mục Tải về của ứng dụng Tệp. Tệp mới
+nhất chứa mọi nhãn từ đầu, nên chỉ cần giữ tệp đó. Khi mọi truy vấn thuộc phần mình đều có nhãn và không truy vấn nào ghi "còn
+thiếu" thì đó là bản cuối.
 
 **4. Ghép các bảng.** Đổi tên cho khác nhau, ví dụ `judgments-an.csv` và `judgments-binh.csv`, rồi đặt tất cả vào
 `experiments/queries/`. Tập lệnh đọc mọi tệp CSV có chữ `judgments` trong tên, nên mỗi người chỉ để lại tệp mới nhất.

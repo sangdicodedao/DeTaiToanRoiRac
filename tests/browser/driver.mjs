@@ -60,7 +60,7 @@ class Page {
   #gate = null; // giữ hay thả một yêu cầu, xem hold()
   #workers = []; // với mỗi luồng riêng mà trang đã mở: hàm gửi lệnh tới nó
 
-  static async open(connection, context, address, { width = 1280, height = 800, calm = false, setup } = {}) {
+  static async open(connection, context, address, { width = 1280, height = 800, calm = false, dark = false, setup } = {}) {
     const page = new Page();
     const { targetId } = await connection.send("Target.createTarget", {
       url: "about:blank", browserContextId: context, newWindow: true,
@@ -76,7 +76,10 @@ class Page {
     await page.send("Emulation.setFocusEmulationEnabled", { enabled: true });
     await page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
     await page.send("Emulation.setEmulatedMedia", {
-      features: [{ name: "prefers-reduced-motion", value: calm ? "reduce" : "no-preference" }],
+      features: [
+        { name: "prefers-reduced-motion", value: calm ? "reduce" : "no-preference" },
+        { name: "prefers-color-scheme", value: dark ? "dark" : "light" },
+      ],
     });
     if (setup) await page.send("Page.addScriptToEvaluateOnNewDocument", { source: `(${setup})()` });
     await page.send("Page.navigate", { url: address });

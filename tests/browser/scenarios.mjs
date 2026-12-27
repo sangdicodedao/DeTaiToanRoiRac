@@ -218,6 +218,18 @@ export async function turningThePageMovesTheFocus(open) {
   assert.equal(await page.run(() => document.activeElement.id), "filter");
 }
 
+/** Chờ lâu thì trình đọc màn hình nghe "Đang tải"; trang hiện ra rồi thì lời ấy phải mất, vì không còn đúng nữa. */
+export async function theWaitIsAnnouncedOnlyWhileItLasts(open) {
+  const page = await open("#/tim");
+  const gate = await page.hold("GET", "/api/stats");
+  await page.click("nav a", "Quản trị");
+  await page.until(() => document.querySelector("[role=status]").innerText === "Đang tải");
+  await gate.release();
+  await page.until(() => document.querySelector("h1").innerText === "Quản trị");
+  await page.quiet();
+  assert.equal(await page.text("[role=status]"), "");
+}
+
 /** Bấm đúp "Trang sau" khi máy chủ trả lời chậm: trang mới vẫn mở từ đầu. */
 export async function doubleClickOpensThePageAtItsTop(open) {
   const page = await open(search("lúa"));
@@ -276,6 +288,22 @@ export async function aFailedPageCanBeRetried(open) {
     await page.until(() => document.querySelector(".rows li"));
   }
   page.errors.length = 0; // trình duyệt có ghi lại các lượt gọi hỏng ở trên
+}
+
+/** Trang không mở được vẫn có đúng một tiêu đề, để người dùng trình đọc màn hình biết mình đang ở đâu. */
+export async function aPageThatFailsStillHasAHeading(open) {
+  const page = await open("#/tim");
+  const pages = {
+    [search("(lúa AND")]: "Chưa tìm được",
+    "#/tai-lieu/999999": "Không mở được tài liệu",
+    "#/danh-gia/999999": "Không mở được truy vấn",
+  };
+  for (const [address, heading] of Object.entries(pages)) {
+    await page.visit(address);
+    assert.ok(await page.text("[role=alert]"), address);
+    assert.deepEqual(await page.run(() => [...document.querySelectorAll("h1")].map((one) => one.innerText)), [heading]);
+  }
+  page.errors.length = 0; // trình duyệt có ghi lại các lượt gọi bị từ chối
 }
 
 // ---- đọc tài liệu ----
@@ -448,6 +476,22 @@ export async function aWideTreeKeepsItsRootInSight(open) {
   const page = await open(search("toán OR học OR tin OR lịch OR sử OR địa OR văn OR hóa OR lý OR sinh OR nhạc OR họa OR múa OR hát"));
   const [root, frame] = [await box(page, ".tree .node"), await box(page, ".tree")];
   assert.ok(root.left >= frame.left && root.right <= frame.right, `gốc ở ${root.left}, khung hết ở ${frame.right}`);
+}
+
+/** Cây không vừa màn hình hẹp thì cuộn được cả bằng bàn phím; vừa rồi thì phím Tab không phải dừng thêm lần nào. */
+export async function aWideTreeScrollsFromTheKeyboard(open) {
+  const wide = '("lúa tốt" OR gió OR nắng OR mưa) AND NOT (cối OR xay) AND lúa~1';
+  const page = await open(search(wide), { width: 390 });
+  const stop = () => {
+    const { scrollWidth, clientWidth, tabIndex } = document.querySelector(".tree");
+    return [scrollWidth > clientWidth, tabIndex];
+  };
+  for (const [query, expected] of [[wide, [true, 0]], ["lúa AND gió", [false, -1]]]) {
+    await page.visit(search(query));
+    if (!(await page.run(() => document.querySelector(".fold").open))) await page.click(".fold summary");
+    await page.quiet();
+    assert.deepEqual(await page.run(stop), expected, query);
+  }
 }
 
 /** Truy vấn viết sai: bôi đen đúng ký tự sai, kể cả khi đứng sau một ký tự dài hai đơn vị. */

@@ -43,6 +43,7 @@ dùng để so trước với sau.
 | 30 | Diễn tập phần chỉ con người làm được | 27/12 |
 | 31 | Bỏ chữ "trừ T2" | 27/12 |
 | 32 | Mở link như người chấm | 27/12 |
+| 33 | Dùng trang này mà không nhìn, không cầm chuột | 27/12 |
 
 ---
 
@@ -1667,3 +1668,50 @@ dòng chữ này. Đo thêm một lần được tổng cộng 26,2 MB; nay hai 
 
 **Ý nghĩa.** Cả ba chỗ đều không phải lỗi tính toán, và không ca kiểm thử nào có sẵn báo được. Chúng chỉ lộ ra khi nhìn trang bằng dữ liệu thật, ở đúng cỡ
 màn hình và trạng thái mà người dùng sẽ gặp.
+
+## Chặng 33. Dùng trang này mà không nhìn, không cầm chuột
+
+**Mục tiêu.** Hai câu còn bỏ ngỏ: người gán nhãn bằng iPhone có thật sự tải được bảng nhãn không, và người dùng trình đọc màn hình hay chỉ dùng bàn phím
+có đi hết được các trang không.
+
+### Ngón tay thật trên iPhone
+
+Những lần thử trước chỉ gọi `click()` từ trong trang. Cách ấy bỏ qua đúng phần dễ hỏng nhất: cú chạm có trúng nút không, và Safari có cho tải tệp không.
+Lần này dùng XCUITest, bộ thử giao diện của Apple, chạm vào màn hình iPhone giả lập như ngón tay. Trên iPhone 16 Pro chạy iOS 18.5: gõ tên, chạm "Rất liên
+quan" thì dòng tiến độ đổi thành "đã gán 1 trên 20 tài liệu"; chạm "Tải bảng nhãn (CSV)" thì Safari hỏi lại, đồng ý thì tệp nằm trong máy, đủ dòng tiêu đề và
+đúng nhãn vừa gán.
+
+Lần chạy đầu, trên iOS 26.2, cú chạm không ăn. Ảnh chụp cho thấy lý do: Safari mới cài hiện một ô mẹo che đúng hàng nút, cú chạm rơi vào ô ấy. Trang không
+phải sửa gì.
+
+### Lời báo "Đang tải" không bao giờ dứt
+
+Bộ thử in ra cây tiếp cận, tức là thứ mà trình đọc màn hình đọc. Trong đó có một dòng không ai nhìn thấy: "Đang tải", nằm đầu trang, lúc trang đã hiện xong
+từ lâu. Khi phải chờ lâu, giao diện ghi câu ấy vào vùng thông báo; tải xong thì không ai xóa. Người nghe trang web vì thế tưởng trang còn đang tải.
+
+```js
+// main.js
+watch(() => route.waiting, (waiting) => {
+  if (waiting) say(LOADING);
+  else if (spoken.value === LOADING) spoken.value = ""; // trang đã hiện, lời báo ấy không còn đúng
+});
+```
+
+Chỉ xóa khi câu đang nằm đó vẫn là "Đang tải": trang kết quả lúc hiện ra đã kịp báo số tài liệu khớp, và câu báo ấy phải được đọc.
+
+### Soi cả 24 màn hình
+
+Một lỗi tìm được do tình cờ thì phải hỏi còn bao nhiêu lỗi cùng loại. `tests/browser/accessibility.mjs` mở 24 màn hình, kể cả hộp hỏi lại, danh sách gợi ý và
+các trang báo lỗi, mỗi màn hình bốn kiểu: rộng và hẹp, sáng và tối. axe-core soi từng cái theo WCAG 2.2 mức A, AA. Nó tìm ra thêm hai lỗi:
+
+- Ba trang báo lỗi (truy vấn sai cú pháp, tài liệu không còn, truy vấn đánh giá không còn) không có tiêu đề cấp một, nên người đi theo tiêu đề không biết
+  mình đang ở đâu. Nay có, chỉ dành cho trình đọc màn hình.
+- Cây truy vấn rộng hơn màn hình điện thoại thì cuộn được bằng ngón tay mà không cuộn được bằng bàn phím. Chỉ thị `v-scrolls` theo dõi bốn khung cuộn được:
+  nội dung tràn khung thì khung thành một chỗ dừng của phím Tab, vừa khung thì không, để phím Tab khỏi dừng thừa.
+
+Một chỗ axe-core không tự kết luận: chữ của tên bài nằm trên vệt vàng chuyển màu. Tính tay theo công thức của WCAG được 7,80 ở nền sáng và 4,54 ở nền tối, mức
+AA đòi 4,5.
+
+**Bằng chứng.** Trả lại mã cũ thì bộ soi báo đúng những chỗ vừa kể; mã mới thì không còn vi phạm nào. 961 ca đạt, trong đó 46 luồng thao tác và 4 lượt soi; độ phủ nhánh của lõi giữ nguyên 903/908. GitHub chạy bộ soi này ở mỗi lần cập nhật mã.
+
+**Ý nghĩa.** Giao diện nhìn thì đẹp vẫn có thể nói sai với người không nhìn nó. Muốn biết thì phải đọc đúng thứ họ nghe, chứ không đọc ảnh chụp màn hình.

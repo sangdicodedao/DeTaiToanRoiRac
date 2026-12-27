@@ -1061,6 +1061,12 @@ th .bad {
     linear-gradient(90deg, rgb(255 255 255 / 6%) 1px, transparent 1px) 50% 0 / 16px 16px;
 }
 
+/* Vòng tiêu điểm nằm trong khung: ra ngoài thì bị cắt mất, hoặc trắng trên nền giấy trắng. */
+.work:focus-visible,
+.tree:focus-visible {
+  outline-offset: -2px;
+}
+
 .tree svg {
   display: block;
   max-width: 100%;

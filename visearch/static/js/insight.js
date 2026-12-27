@@ -26,8 +26,8 @@ export const Insight = {
     return { FORMULAS, count, millis, optimized, percent, pointed, share, steps, text, tree, variants };
   },
   template: `
-    <section class="board work">
-      <h2>{{ answer.query_tree ? "Cây truy vấn" : "Khối lượng tính toán" }}</h2>
+    <section v-scrolls class="board work" aria-labelledby="work-title">
+      <h2 id="work-title">{{ answer.query_tree ? "Cây truy vấn" : "Khối lượng tính toán" }}</h2>
       <template v-if="answer.query_tree">
         <Switch v-model="optimized" label="Chọn cây" :options="[[false, 'Như bạn viết'], [true, 'Sau khi tối ưu']]" />
         <QueryTree v-model:pointed="pointed" :tree="tree" :label="(optimized ? 'Cây sau khi tối ưu: ' : 'Cây truy vấn: ') + text" />
@@ -39,7 +39,7 @@ export const Insight = {
           </p>
           <details>
             <summary>Từng bước tính</summary>
-            <div class="scroll">
+            <div v-scrolls class="scroll" role="group" aria-label="Bảng từng bước tính">
               <table>
                 <thead><tr><th>Bước</th><th>Cách tính</th><th class="number">Kết quả</th><th class="number">Thời gian</th></tr></thead>
                 <tbody>

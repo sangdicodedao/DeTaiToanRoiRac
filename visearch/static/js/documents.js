@@ -363,6 +363,7 @@ export const DocumentPage = {
           <button class="button" @click="select(current + 1)">Sau</button>
         </div>
       </div>
+      <h1 v-if="error" class="visually-hidden">Không mở được tài liệu</h1>
       <Failure :error="error" />
       <article v-if="data">
         <h1 ref="heading" class="name" :data-moves="'ten-' + argument">{{ data.title }}</h1>

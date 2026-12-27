@@ -95,7 +95,7 @@ Trên Windows có thể nhấp đúp `run.bat`. Người quen Docker thì chạy
   [Vue 3, Be Vietnam Pro], [Giao diện, phông chữ], [MIT, SIL OFL 1.1],
   [Pyodide], [Chạy Python trong trình duyệt ở bản trực tuyến], [MPL 2.0],
   [Lucene, Pyserini, pyroaring], [Đối chứng khi đo, không có trong sản phẩm], [Apache 2.0, MIT],
-  [pytest, Hypothesis, mypy, Ruff, Matplotlib], [Kiểm thử, kiểm mã, vẽ hình], [MIT, MPL 2.0, PSF],
+  [pytest, Hypothesis, axe-core, mypy, Ruff, Matplotlib], [Kiểm thử, kiểm mã, vẽ hình], [MIT, MPL 2.0, PSF],
   [pandoc, Pillow], [Dựng báo cáo], [GPL 2.0, MIT-CMU],
 )
 
