@@ -185,8 +185,9 @@ Chỗ đáng chú ý là cách đọc ngược lại thành danh sách:
             word &= word - U(1)
 ```
 
-`word &= word - 1` tắt đúng bit 1 thấp nhất. Vòng lặp vì thế chạy đúng bằng số phần tử của tập, không phải 64 lần cho mỗi
-từ máy.
+`word &= word - 1` tắt đúng bit 1 thấp nhất, vì trừ 1 làm bit ấy thành 0, mọi bit thấp hơn thành 1 và giữ nguyên các bit cao hơn.
+Vòng lặp vì thế chạy đúng bằng số phần tử của tập, không phải 64 lần cho mỗi từ máy. `BitSet.lean` chứng minh cả mẹo này lẫn cách
+`ctz64` tìm bit 1 thấp nhất bằng phép đếm bit.
 
 ViSearch dùng xâu bit ở ba chỗ mà nó chắc chắn có lợi: tập tài liệu còn sống, phép bù ở gốc kế hoạch, và hợp của từ ba danh
 sách trở lên. Mọi chỗ khác dùng danh sách, vì phần lớn tập kết quả rất thưa.
@@ -867,7 +868,9 @@ hàm ấy, và trình biên dịch kiểm từng bước suy luận: thiếu m�
 | Tệp trong `lean/ViSearch` | Mô tả lại | Điều được chứng minh |
 |---|---|---|
 | `SetOps.lean` | ba phép trộn của `setops.py` | kết quả đúng; không quá \|A\| + \|B\| vòng lặp |
-| `Gallop.lean` | `gallop_geq`, `intersect_gallop` | kết quả đúng; mỗi lần nhảy không quá 2⌈log₂(g + 1)⌉ + 1 phép so sánh |
+| `Gallop.lean` | `gallop_geq`, `intersect_gallop` | kết quả đúng; cả lượt giao không quá n(2⌈log₂(1 + m/n)⌉ + 4) phép so sánh |
+| `BitSet.lean` | `bitset.py` | giao, hợp, hiệu trên từ máy cho cùng kết quả với ba phép trộn, sau đúng ⌈N/64⌉ phép tính |
+| `Phrase.lean` | `_phrase_in` trong `resolver.py` | giao các danh sách địa chỉ đã dời chỗ ra đúng những chỗ cụm từ khớp |
 | `Query.lean` | `optimizer.py` | kế hoạch cùng dấu của nó giữ đúng nghĩa của truy vấn |
 | `Compression.lean` | `elias_fano.py`, `vbyte.py` | số bit theo Định lý 4.1; giải nén ra đúng dãy cũ; tìm đúng trên dữ liệu nén |
 | `Wand.lean` | `_wand` trong `ranking.py` | cùng danh sách kết quả với vét cạn |
@@ -915,8 +918,8 @@ vế cùng rỗng; còn chữ `y` thì ô vừa ghi đúng bằng công thức c
 ### Từ mô hình tới chương trình
 
 Lean không đọc tệp `.py`, nên chứng minh đúng về mô hình chưa nói gì về chương trình. `lean/compare.py` nối hai bên: nó sinh hơn
-mười tám nghìn ca ngẫu nhiên, đưa cùng dữ liệu cho mô hình và cho mã Python rồi so từng câu trả lời. Với Elias–Fano, nó so từng bit.
-Với WAND, trọng số được thay bằng số nguyên để hai bên cộng ra đúng cùng một điểm.
+hai mươi hai nghìn ca ngẫu nhiên, đưa cùng dữ liệu cho mô hình và cho mã Python rồi so từng câu trả lời. Với giao nhảy, nó so cả số
+phép so sánh. Với Elias–Fano, nó so từng bit. Với WAND, trọng số được thay bằng số nguyên để hai bên cộng ra đúng cùng một điểm.
 
 `lean/check.py` hỏi Lean xem từng định lý dựa vào tiên đề nào. Chỉ ba tiên đề chuẩn được chấp nhận: `propext` (hai mệnh đề tương
 đương thì bằng nhau), `Quot.sound` (hai phần tử tương đương cho cùng một lớp) và `Classical.choice` (biết có phần tử thì lấy ra
@@ -947,11 +950,11 @@ thật (E14) thì trung bình chỉ hơn 0,2%.
 bị chấm. Trường hợp xấu nhất bằng vét cạn; trường hợp thường gặp nhanh hơn nhiều là nhận định thực nghiệm (E7), không phải định
 lý. Mệnh đề 5.3 nói chính xác những tài liệu nào không thể tránh.
 
-**Lean đã chứng minh những gì, chưa chứng minh những gì?** Đã: tính đúng của các thuật toán T1, T3, T4, T5, T6 và của phép tìm theo
-mẫu, như bảng ở phần 14. Chưa: xâu bit (T2); chi phí của cả lượt giao nhảy, của WAND và của cây BK; các phép AND, OR nhiều vế; sai
-số khi cộng số thực, mà mã bù bằng cách nới cận thêm một phần tỷ; cách xếp bit vào từ máy và thư mục rank của Elias–Fano; cách sắp
-hậu tố nhanh. Những phần ấy có chứng minh trên giấy và kiểm thử so với vét cạn. Bản Lean chứng minh thuật toán, không chứng minh mã
-Python; cầu nối giữa hai bên là hơn mười tám nghìn ca so kết quả.
+**Lean đã chứng minh những gì, chưa chứng minh những gì?** Đã: tính đúng của các thuật toán trong cả sáu bài toán T1–T6 và của phép
+tìm theo mẫu, như bảng ở phần 14; chi phí của giao trộn, giao nhảy và xâu bit. Chưa: chi phí của WAND và của cây BK; các phép AND, OR
+nhiều vế; sai số khi cộng số thực, mà mã bù bằng cách nới cận thêm một phần tỷ; cách xếp bit vào từ máy và thư mục rank của
+Elias–Fano; cách sắp hậu tố nhanh. Những phần ấy có chứng minh trên giấy và kiểm thử so với vét cạn. Bản Lean chứng minh thuật toán,
+không chứng minh mã Python; cầu nối giữa hai bên là hơn hai mươi hai nghìn ca so kết quả.
 
 **Vì sao chỉ mục FM đặt trên từ điển mà không đặt trên cả kho văn bản?** Đặt trên cả văn bản thì tìm được chuỗi con bất kỳ, nhưng
 phải lưu mọi chữ của kho, trong khi chỉ mục ngược chỉ lưu mỗi từ một lần rồi trỏ tới chỗ nó xuất hiện. Người dùng nhớ mang máng

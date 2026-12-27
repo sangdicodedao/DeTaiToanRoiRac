@@ -41,6 +41,7 @@ dùng để so trước với sau.
 | 28 | Phần mở rộng, câu hỏi của người thật, và ba kết quả đẹp hơn sự thật | 26/12 |
 | 29 | Đúng điều đã định, mà người dùng vẫn thấy sai | 26/12 |
 | 30 | Diễn tập phần chỉ con người làm được | 27/12 |
+| 31 | Bỏ chữ "trừ T2" | 27/12 |
 
 ---
 
@@ -1560,3 +1561,70 @@ từ kết quả chạy kiểm thử như các số khác.
 
 **Ý nghĩa.** "Đã sẵn sàng" cũng là một khẳng định, và cũng phải kiểm như mọi khẳng định khác. Những lỗi này đều nằm sau một bước mà chưa ai đi tới, nên
 không lượt kiểm thử nào chạm vào chúng.
+
+---
+
+## Chặng 31. Bỏ chữ "trừ T2"
+
+**Mục tiêu.** Báo cáo viết "phần tính đúng của mọi bài toán trừ T2 được kiểm lại bằng Lean 4". Đọc câu ấy, ai cũng hỏi vì sao lại trừ. T2 gồm xâu bit và
+tìm cụm từ. Hai phần này thoạt nhìn hiển nhiên, nhưng đó cũng là nơi dễ lệch một đơn vị nhất. Phần chi phí của T1 cũng mới xong một nửa: Lean đã chứng minh
+chi phí của *một* lần nhảy, còn cả lượt giao thì chưa.
+
+### Xâu bit: chứng minh cả hai mẹo
+
+Cả `bitset.py` đứng trên hai mẹo: `x & (x - 1)` xóa bit 1 thấp nhất, và số bit 1 của `~x & (x - 1)` bằng vị trí của bit ấy. Mô hình Lean dùng đúng kiểu từ
+máy 64 bit của Lean, viết lại hai phép tính ấy rồi chứng minh cả hai từ cách trừ 1 trong hệ nhị phân, thay vì coi là điều ai cũng biết:
+
+```lean
+-- BitSet.lean
+theorem getLsbD_sub_one {x : Word} {c : Nat} (hc : x.getLsbD c = true)
+    (low : ∀ i < c, x.getLsbD i = false) (i : Nat) :
+    (x - 1#64).getLsbD i = (decide (i < c) || (decide (c < i) && x.getLsbD i)) := by
+```
+
+Nói bằng lời: trừ 1 thì mọi bit dưới bit 1 thấp nhất thành 1, chính bit ấy thành 0, các bit cao hơn giữ nguyên. Từ đó suy ra vòng đọc `_to_sorted` cho đúng
+danh sách tăng, và kết quả cuối là một đẳng thức chứ không chỉ là "cùng tập": giao trên từ máy rồi đọc ra bằng *đúng danh sách* mà phép trộn của T1 trả về,
+hợp và hiệu cũng vậy. Nhờ đẳng thức ấy, chương trình được dùng xâu bit ở nơi nó nhanh hơn (hợp của từ ba danh sách trở lên, phép bù ở gốc) mà không phải
+lập luận lại.
+
+### Cụm từ: ô trống có tác dụng thật
+
+Tìm cụm từ là giao các danh sách địa chỉ đã dời chỗ, với điều kiện sau mỗi tài liệu có một ô trống trên trục địa chỉ. Định lý `cells_iff` nói đúng vai trò
+của ô ấy: một dãy ô liền nhau đều có từ khi và chỉ khi nó nằm gọn trong một tài liệu. `mem_search` nối điều đó với phép giao của T1 và cho kết luận trọn
+vẹn: cặp (tài liệu, vị trí) nằm trong kết quả khi và chỉ khi mọi từ của cụm khớp ở đó.
+
+Mã Python đi tắt hai chỗ so với mô hình: bắt đầu từ âm tiết hiếm nhất, và chỉ đọc địa chỉ trong những tài liệu còn khả năng khớp. Mỗi chỗ tắt có một định
+lý riêng nói rằng nó không làm đổi kết quả (`search_perm`, `intersectAll_filter`).
+
+### Chi phí cả lượt giao nhảy, không có hàm log
+
+Chứng minh trên giấy của Định lý 1.4 dùng bất đẳng thức Jensen cho hàm log₂(1 + x). Phần Lean không dùng thư viện ngoài nên không có hàm log thực, cũng
+không có Jensen. Cái Jensen thật sự cho ở đây chỉ là: hàm log nằm dưới một đường thẳng. Trên số tự nhiên, đường thẳng ấy viết được ngay:
+
+```lean
+-- Gallop.lean
+theorem exists_exponent (c : Nat) {y : Nat} (hy : 0 < y) :
+    ∃ l, y ≤ 2 ^ l ∧ 2 ^ c * l ≤ 2 ^ c * c + y := by
+```
+
+Vế phải tuyến tính theo `y`, nên cộng qua mọi lần nhảy thì các quãng nhảy gộp lại thành một tổng không vượt quá độ dài của B. Chọn c = ⌈log₂(1 + m/n)⌉ là
+được cận n(2c + 4) phép so sánh, cùng hằng số với cận trên giấy, chỉ khác là log được làm tròn lên.
+
+### Các ca so sánh có bắt được lỗi không
+
+`compare.py` nay có thêm 2 000 bộ tập con và 2 000 cụm từ, tổng cộng 22 200 ca; với giao nhảy, nó so cả *số phép so sánh* chứ không chỉ kết quả. Trùng hết
+thì chưa đủ yên tâm: có thể các ca quá dễ. Đếm lại thì 997 trong 2 000 cụm từ có chỗ khớp. Cố ý bỏ ô trống giữa các tài liệu thì 251 ca đổi đáp án, tức lỗi
+ấy không thể lọt qua.
+
+### Nhãn có sống qua một lần cập nhật trang không
+
+Người gán nhãn làm nhiều buổi, và giữa hai buổi trang web có thể đã đổi sang bản mới. Thử trên link thật: gán 24 nhãn, đưa bản mới lên, mở lại đúng trình
+duyệt ấy. Cả 24 nhãn còn nguyên, và danh sách của 60 truy vấn vẫn đủ 1 178 tài liệu như trước.
+
+**Bằng chứng.** `check.py`: 43 định lý, chỉ dựa trên ba tiên đề chuẩn, không cảnh báo nào khi biên dịch. `compare.py`: hai bên giống nhau ở cả 22 200 ca.
+
+**Còn ngoài mô hình.** Chi phí của WAND và của cây BK; AND, OR gộp nhiều vế; sai số khi cộng số thực; cách xếp bit của mã nén vào từ máy; cách sắp hậu tố
+nhanh.
+
+**Ý nghĩa.** Phần tưởng là hiển nhiên lại cần nhiều dòng chứng minh nhất trong chặng này, vì mọi điều "ai cũng thấy" đều phải được nói ra. Đổi lại, bây giờ
+ba cách tính phép giao (trộn, nhảy, xâu bit) đều được chứng minh là cho cùng một kết quả.

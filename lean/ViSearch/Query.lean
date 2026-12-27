@@ -156,8 +156,8 @@ end
 /-! ## Chạy kế hoạch bằng ba phép trộn của T1
 
 Phần này nói về cách chạy chỉ dùng ba phép trộn. Để nhanh hơn, `evaluator.py` còn dùng giao nhảy
-(`Gallop.lean`), tìm trên danh sách nén (`Compression.lean`) và xâu bit. Hai cách đầu được chứng
-minh riêng; xâu bit không nằm trong phần hình thức hóa. -/
+(`Gallop.lean`), tìm trên danh sách nén (`Compression.lean`) và xâu bit (`BitSet.lean`). Tính đúng
+của mỗi cách được chứng minh riêng. -/
 
 open SetOps
 

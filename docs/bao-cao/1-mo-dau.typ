@@ -28,7 +28,7 @@ Các giới hạn được chọn từ đầu: một kho trên một máy, do m�
 
 == Đóng góp của nhóm
 
-- *Một lõi tìm kiếm mà mọi thuật toán đều có chứng minh gắn với mã.* Biến trong chứng minh là biến của chương trình; bộ kiểm thử dừng ở từng vòng lặp để kiểm đúng bất biến đã phát biểu (@kiem-thu), và Lean 4 kiểm lại phần tính đúng của mọi bài toán trừ T2 (@lean).
+- *Một lõi tìm kiếm mà mọi thuật toán đều có chứng minh gắn với mã.* Biến trong chứng minh là biến của chương trình; bộ kiểm thử dừng ở từng vòng lặp để kiểm đúng bất biến đã phát biểu (@kiem-thu), và Lean 4 kiểm lại phần tính đúng của cả sáu bài toán (@lean).
 - *Cắt tỉa vẫn đúng khi kho thay đổi.* Bổ đề 5.1 cho phép hiệu chỉnh các cận điểm đã tính sẵn, thay vì tính lại, khi thêm hoặc xóa tài liệu.
 - *Khoảng cách chuỗi hợp với tiếng Việt.* Sai dấu thanh tốn bằng nửa sai chữ mà vẫn là một metric (Định lý 6.1), nên cây BK dùng được. Ví dụ 6.3 cho thấy một cách cho giá khác, thoạt nhìn tự nhiên hơn, làm phép tìm bỏ sót.
 - *Hai cận cho thứ tự giao.* Danh sách ngắn trước là tốt nhất trong trường hợp xấu nhất (Mệnh đề 3.3), và không bao giờ tốn quá hai lần thứ tự tốt nhất (Mệnh đề 3.5).

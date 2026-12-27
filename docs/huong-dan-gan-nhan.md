@@ -14,7 +14,7 @@ lưu ngay khi bấm; đóng máy lúc nào cũng được.
 **Bốn người thì chia đôi được.** Hai người gán 30 truy vấn đầu (577 nhãn mỗi người); hai người kia gán 30 truy vấn sau (601 nhãn),
 bắt đầu bằng cách bấm vào truy vấn "số nguyên tố" trong danh sách. Mỗi truy vấn vẫn có nhãn của đúng hai người độc lập, còn thời
 gian của mỗi người giảm một nửa. Báo cáo ghi kappa của từng cặp. Trang Đánh giá vẫn đếm cả phần của cặp kia vào số truy vấn chưa
-gán; gán xong phần mình là xong.
+gán; gán xong phần mình là xong. Chọn cách này thì sửa phần việc của từng người trong `docs/nhom.toml` cho khớp.
 
 Đề tài chỉ cần 50 truy vấn. Muốn làm vừa đủ thì cả hai cùng gán 50 truy vấn đầu danh sách: tập lệnh chỉ tính những truy vấn có
 nhãn của hai người. Truy vấn nào cả hai cùng thấy không rõ nghĩa thì có thể bỏ, nhưng phải bỏ **trước** khi gán, không phải sau
@@ -78,8 +78,9 @@ Tập lệnh in ra kappa, Precision@10, MAP, nDCG@10 của từng hệ thống, 
 sót tài liệu nào thì nó cũng nói ra. Báo cáo tự điền các con số này vào tóm tắt, chương 6, chương 8 và phụ lục, thay cho những câu
 ghi là chưa gán xong.
 
-**6. Đưa lên GitHub** các tệp nhãn, `experiments/results/quality.json` và báo cáo mới bằng một pull request, để một thành viên khác
-đọc và duyệt (yêu cầu R9).
+**6. Đưa lên GitHub** các tệp nhãn, `experiments/results/quality.json` và báo cáo mới bằng một pull request. Một thành viên khác
+đọc, rồi ở thẻ Files changed bấm Review changes và chọn Approve (yêu cầu R9; người mở không tự duyệt được). Mọi mục kiểm của CI
+đạt thì hợp nhất.
 
 ## Gán trên bản cài ở máy
 

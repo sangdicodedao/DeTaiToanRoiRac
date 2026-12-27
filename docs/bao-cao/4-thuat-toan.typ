@@ -470,7 +470,7 @@ Vì vậy chỉ cần lập chỉ mục trên các dạng bỏ dấu; mẫu có 
 
 == Hình thức hóa bằng Lean 4 <lean>
 
-Phần tính đúng của mọi bài toán trừ T2, và của phần mở rộng, được viết lại và chứng minh bằng Lean 4 @lean4 trong thư mục `lean/`: 31 định lý chính, khoảng 4.200 dòng, không dùng thư viện ngoài, không có chỗ nào bỏ trống bằng `sorry`.
+Phần tính đúng của cả sáu bài toán và của phần mở rộng được viết lại và chứng minh bằng Lean 4 @lean4 trong thư mục `lean/`: 43 định lý chính, khoảng 5.100 dòng, không dùng thư viện ngoài, không có chỗ nào bỏ trống bằng `sorry`.
 
 #figure(
   caption: [Các định lý chính đã được Lean kiểm tra.],
@@ -478,7 +478,9 @@ Phần tính đúng của mọi bài toán trừ T2, và của phần mở rộn
     columns: (auto, auto, 1fr), align: (left, left, left),
     dau: ([Tên trong Lean], [Ứng với], [Nội dung]),
     [`intersectMerge_correct`, \ `intersectSteps_le`], [1.1–1.3], [Giao trộn cho dãy tăng ngặt gồm đúng các phần tử của $A inter B$, sau không quá $abs(A) + abs(B)$ vòng lặp; hợp và hiệu cũng có hai định lý như vậy],
-    [`gallop_count`, \ `Gallop.intersect_correct`], [1.4a, 1.4], [Một lần nhảy tốn không quá $2 ceil(log_2 (g + 1)) + 1$ phép so sánh; giao nhảy cho đúng $A inter B$],
+    [`Gallop.intersect_correct`, \ `Gallop.intersect_count`], [1.4a, 1.4], [Giao nhảy cho đúng $A inter B$ sau không quá $n (2 ceil(log_2 (1 + m\/n)) + 4)$ phép so sánh; chi phí của từng lần nhảy cũng có định lý riêng],
+    [`toSorted_ofSorted`, \ `inter_eq_merge`], [2.1], [Ghi một tập vào xâu bit rồi đọc ra thì được lại đúng danh sách cũ; giao, hợp, hiệu trên từ máy cho cùng kết quả với phép trộn, sau đúng $ceil(N\/64)$ phép tính],
+    [`Phrase.mem_search`], [2.2], [Giao các danh sách địa chỉ đã dời chỗ cho đúng những chỗ cụm từ khớp],
     [`optimize_correct`, \ `search_correct`], [3.1], [Kế hoạch kèm dấu có đúng nghĩa của truy vấn; tính kế hoạch bằng các phép trộn thì được đúng $⟦q⟧$],
     [`bits_le`, `decode_encode`, \ `nextGeq_correct`], [4.1–4.3], [Cận số bit của Elias–Fano; giải nén ra đúng dãy cũ, với cả VByte; tìm đúng phần tử nhỏ nhất $>= x$ trên dữ liệu nén],
     [`search_eq_exhaustive`], [5.2], [WAND và vét cạn trả về cùng một danh sách, giống cả điểm lẫn thứ tự],
@@ -489,8 +491,8 @@ Phần tính đúng của mọi bài toán trừ T2, và của phần mở rộn
 
 *Cấu trúc chứng minh.* Mỗi vòng lặp được viết thành một hàm gọi lại chính nó, và bất biến của chứng minh trên giấy trở thành giả thiết quy nạp. Kiểu dữ liệu của kế hoạch không có phép bù, nên "không còn NOT" đúng ngay theo kiểu. Với WAND, "$k$ kết quả tốt nhất của một tập" là một vị từ mà chỉ đúng một danh sách thỏa, nên chỉ cần chứng minh WAND và vét cạn cùng thỏa nó.
 
-*Khó khăn gặp phải.* Lean đòi chứng minh mọi hàm đều dừng, nên vòng lặp WAND phải kèm một đại lượng giảm dần: số phần tử mà các con trỏ chưa đi qua. Nút của cây BK chứa một danh sách cây con, nên chứng minh phải đệ quy đồng thời trên cây và trên danh sách. Sau khi bỏ dấu, từ điển có nhiều từ trùng nhau; hai hậu tố bắt đầu bằng hai từ trùng phải so tiếp sang các từ sau, và nhờ \# lớn hơn mọi chữ mà dấu \$ trước $w_k$ chắc chắn ở hàng $k$.
+*Khó khăn gặp phải.* Lean đòi chứng minh mọi hàm đều dừng, nên vòng lặp WAND phải kèm một đại lượng giảm dần: số phần tử mà các con trỏ chưa đi qua. Nút của cây BK chứa một danh sách cây con, nên chứng minh phải đệ quy đồng thời trên cây và trên danh sách. Sau khi bỏ dấu, từ điển có nhiều từ trùng nhau; hai hậu tố bắt đầu bằng hai từ trùng phải so tiếp sang các từ sau, và nhờ \# lớn hơn mọi chữ mà dấu \$ trước $w_k$ chắc chắn ở hàng $k$. Chi phí của giao nhảy trên giấy cần bất đẳng thức Jensen cho hàm log; trong Lean, chỗ ấy là một bất đẳng thức trên số tự nhiên: với mọi $c$ và $y >= 1$ có $ell$ thỏa $y <= 2^ell$ và $2^c ell <= 2^c c + y$. Vế phải tuyến tính theo $y$ nên cộng được qua các lần nhảy.
 
-*Kiểm tra.* `lean/check.py` dựng lại mọi chứng minh rồi hỏi Lean xem từng định lý dựa trên tiên đề nào; chỉ ba tiên đề chuẩn được chấp nhận. Chứng minh đúng về một mô hình sai thì vô nghĩa, nên `lean/compare.py` đưa cùng dữ liệu ngẫu nhiên vào mô hình Lean và mã Python: 18.200 ca gồm phép giao, truy vấn trên chỉ mục có xóa tài liệu, từng bit của mã nén, top-$k$, khoảng cách, cây BK và mẫu. Hai bên trả lời giống nhau ở mọi ca.
+*Kiểm tra.* `lean/check.py` dựng lại mọi chứng minh rồi hỏi Lean xem từng định lý dựa trên tiên đề nào; chỉ ba tiên đề chuẩn được chấp nhận. Chứng minh đúng về một mô hình sai thì vô nghĩa, nên `lean/compare.py` đưa cùng dữ liệu ngẫu nhiên vào mô hình Lean và mã Python: 22.200 ca gồm phép giao và số phép so sánh của nó, xâu bit, cụm từ, truy vấn trên chỉ mục có xóa tài liệu, từng bit của mã nén, top-$k$, khoảng cách, cây BK và mẫu. Hai bên trả lời giống nhau ở mọi ca.
 
-*Giới hạn.* Lean chứng minh trên danh sách và số nguyên của Lean, không phải trên mảng NumPy hay mã máy. Nằm ngoài mô hình là xâu bit; chi phí của cả lượt giao nhảy, WAND và cây BK; AND, OR gộp nhiều vế; sai số của số thực; cách xếp bit vào từ máy và cách sắp hậu tố. Những phần ấy dựa vào chứng minh trên giấy và kiểm thử.
+*Giới hạn.* Lean chứng minh trên danh sách và số nguyên của Lean, không phải trên mảng NumPy hay mã máy. Nằm ngoài mô hình là chi phí của WAND và cây BK; AND, OR gộp nhiều vế; sai số của số thực; cách xếp bit của mã nén vào từ máy và cách sắp hậu tố. Những phần ấy dựa vào chứng minh trên giấy và kiểm thử.

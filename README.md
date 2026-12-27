@@ -90,7 +90,7 @@ thành một trang khác và đè lên ứng dụng.
 
 ```
 pytest -n 2                               # toàn bộ kiểm thử, chừng hai phút
-python lean/check.py                      # dựng lại 31 định lý Lean 4, cần elan
+python lean/check.py                      # dựng lại 43 định lý Lean 4, cần elan
 python lean/compare.py                    # đưa cùng dữ liệu vào mô hình Lean và mã Python rồi so
 python experiments/run_all.py             # chạy lại mọi thực nghiệm, ghi vào experiments/results
 python experiments/run_case.py            # một ca kiểm chứng: đọc lại cả kho rồi so từng bài, chừng một phút

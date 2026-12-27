@@ -6,7 +6,11 @@ import ViSearch
 Mỗi dòng là một ca: một chữ cái cho biết loại ca, rồi các phần cách nhau bằng `;`. Mô hình trả lời
 bằng một dòng. Dãy số viết cách nhau bằng dấu phẩy; mỗi từ là dãy mã chữ của nó.
 
-* `M a;b`: giao, hợp, hiệu của hai dãy số, rồi giao nhảy.
+* `M a;b`: giao, hợp, hiệu của hai dãy số, rồi giao nhảy và số phép so sánh của nó.
+* `S n;a;b;c;x`: ba tập con của {0, …, n - 1}. Trả lời các từ máy của xâu bit `a`; `a` đọc ra từ xâu
+  bit; giao, hợp, hiệu của `a` và `b`; hợp của cả ba; mỗi số trong `x` có thuộc `a` không.
+* `C p;t₀;t₁;…`: những chỗ cụm từ `p` khớp trong các tài liệu `t`, mỗi chỗ gồm số thứ tự tài liệu và
+  vị trí. Các chỗ của cụm từ cách nhau bằng `|`, mỗi chỗ là dãy những từ được chấp nhận.
 * `Q q;D;I₀;I₁;…`: truy vấn `q` viết theo lối tiền tố (`n` là NOT, `a` là AND, `o` là OR, chữ số là
   từ), tập tài liệu `D`, rồi danh sách của từng từ.
 * `E u;a;x`: xâu bit Elias–Fano của dãy `a` trong tập nền [0, u); chỗ tìm được của từng số trong
@@ -41,7 +45,14 @@ partial def query : List Char → Query Nat × List Char
 def merges (a b : List Int) : List (List Int) :=
   let array := b.toArray
   [intersectMerge a b, unionMerge a b, differenceMerge a b,
-    Gallop.intersect (array.getD · 0) array.size a 0]
+    Gallop.intersect (array.getD · 0) array.size a 0,
+    [Gallop.comparisons (array.getD · 0) array.size a 0]]
+
+def bitsets (n : Nat) (a b c : List Int) (x : List Nat) : List String :=
+  let (u, v) := (BitSet.ofList n a, BitSet.ofList n b)
+  let both (op : BitSet.Word → BitSet.Word → BitSet.Word) := BitSet.toSorted (BitSet.combine op u v)
+  text (u.map BitVec.toNat) :: [BitSet.toSorted u, both (· &&& ·), both (· ||| ·),
+    both (· &&& ~~~·), BitSet.unionMany n [a, b, c]].map text ++ [text (x.map (BitSet.has u))]
 
 def compressed (u : Nat) (a x : List Nat) : List String :=
   let l := EliasFano.lowWidth a.length u
@@ -67,6 +78,11 @@ def ranked (k : Nat) (live : List Nat) (lists : List Wand.Postings) : List Wand.
 def answer (kind : Char) (parts : List String) : Option (List String) :=
   match kind, parts with
   | 'M', [a, b] => some ((merges (numbers a) (numbers b)).map text)
+  | 'S', [n, a, b, c, x] =>
+    some (bitsets n.toNat! (numbers a) (numbers b) (numbers c) (naturals x))
+  | 'C', phrase :: docs =>
+    let accepted := (phrase.splitOn "|").map fun place => (naturals place).contains
+    some [text ((Phrase.search (docs.map naturals) accepted).flatMap fun (d, i) => [d, i])]
   | 'Q', q :: live :: lists =>
     let lists := lists.map numbers
     some [text ((query q.data).1.search (fun t => lists[t]!) (numbers live))]

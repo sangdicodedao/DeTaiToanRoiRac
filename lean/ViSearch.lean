@@ -1,6 +1,8 @@
 import ViSearch.SetOps
 import ViSearch.Gallop
+import ViSearch.BitSet
 import ViSearch.Query
+import ViSearch.Phrase
 import ViSearch.Compression
 import ViSearch.Wand
 import ViSearch.BKTree
@@ -14,7 +16,11 @@ import ViSearch.Audit
 * `ViSearch.SetOps` (T1): ba phép trộn giao, hợp, hiệu cho kết quả đúng và lặp không quá |A| + |B|
   lần.
 * `ViSearch.Gallop` (T1): giao nhảy cho kết quả đúng; mỗi lần nhảy tới phần tử cách chỗ đang đứng g
-  phần tử tốn không quá 2⌈log₂(g + 1)⌉ + 1 phép so sánh.
+  phần tử tốn không quá 2⌈log₂(g + 1)⌉ + 1 phép so sánh, cả lượt giao tốn O(|A| log(1 + |B|/|A|)).
+* `ViSearch.BitSet` (T2): giao, hợp, hiệu trên từ máy 64 bit cho cùng kết quả với ba phép trộn, mỗi
+  phép cần đúng ⌈n/64⌉ phép tính từ máy.
+* `ViSearch.Phrase` (T2): giao các danh sách địa chỉ đã dời chỗ cho đúng những chỗ cụm từ xuất hiện,
+  không bao giờ vắt qua hai tài liệu.
 * `ViSearch.Query` (T3): bộ tối ưu truy vấn Boole bảo toàn ngữ nghĩa; thứ tự giao không ảnh hưởng
   tới kết quả.
 * `ViSearch.Compression` (T4): Elias–Fano dùng không quá 2n + n⌈log₂(u/n)⌉ - 1 bit, giải nén đúng,

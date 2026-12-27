@@ -20,22 +20,24 @@ import numpy as np
 FOLDER = Path(__file__).resolve().parent
 sys.path.insert(0, str(FOLDER.parent))
 
-from visearch.core import ranking  # noqa: E402
+from visearch.core import ranking, setops  # noqa: E402
+from visearch.core.bitset import BitSet, union_many  # noqa: E402
 from visearch.core.elias_fano import EliasFanoLists, ef_bits, ef_rank  # noqa: E402
 from visearch.core.evaluator import evaluate  # noqa: E402
 from visearch.core.fm_index import ANY, FMIndex, matches  # noqa: E402
 from visearch.core.fuzzy import UNIT, BKTree, distance  # noqa: E402
 from visearch.core.index import Index  # noqa: E402
 from visearch.core.optimizer import optimize  # noqa: E402
-from visearch.core.query import And, Node, Not, Or, Term  # noqa: E402
+from visearch.core.query import And, Node, Not, Or, Phrase, Term  # noqa: E402
 from visearch.core.resolver import FuzzyIndex, Resolver  # noqa: E402
 from visearch.core.setops import difference_merge, intersect_gallop, intersect_merge, union_merge  # noqa: E402
-from visearch.core.textproc import symbol_codes  # noqa: E402
+from visearch.core.textproc import strip_diacritics, symbol_codes  # noqa: E402
 from visearch.core.vbyte import VByteList  # noqa: E402
 
-PAIRS, INDEXES, QUERIES_EACH, SEQUENCES, RANKINGS = 5000, 200, 30, 2000, 1000
+PAIRS, SUBSETS, INDEXES, PHRASES_EACH, QUERIES_EACH, SEQUENCES, RANKINGS = 5000, 2000, 200, 10, 30, 2000, 1000
 DISTANCES, TREES, SEARCHES_EACH, DICTIONARIES, PATTERNS_EACH = 2000, 120, 10, 100, 10
 LEAVES = ["ta", "tb", "tc", "td"]
+SYLLABLES = ["la", "là", "lá", "na", "nà", "ha"]
 WORDS = (
     "trường trương trưởng trướng truong hòa hoa hóa hỏa họa hỗ học hoc hộc đại dai dài đài đãi nội noi nói nôi "
     "mưa mua múa mùa mừa thủ thu thú thư thứ a á à ab ba bá e ê ế ệ người nguoi ngươi nghiêng nghieng quốc quoc"
@@ -57,14 +59,72 @@ def symbols(word: str) -> str:
     return text(symbol_codes(word))
 
 
+class Counted:
+    """Dãy B đếm số lần bị đọc. Giao nhảy chỉ đọc B để so sánh, nên mỗi lần đọc là một phép so sánh."""
+
+    def __init__(self, values: np.ndarray) -> None:
+        self.values, self.size, self.reads = values, values.size, 0
+
+    def __getitem__(self, i: int) -> int:
+        self.reads += 1
+        return int(self.values[i])
+
+
+def comparisons(a: np.ndarray, b: np.ndarray) -> int:
+    """Số phép so sánh của giao nhảy, đếm khi chạy chính mã Python ấy mà không biên dịch."""
+    counted = Counted(b)
+    with patch.object(setops, "gallop_geq", setops.gallop_geq.py_func):
+        intersect_gallop.py_func(a, counted)
+    return counted.reads
+
+
 def merges(rng: random.Random) -> Iterator[Case]:
-    """Định lý 1.1 đến 1.4. Có cả số âm, như địa chỉ tịnh tiến khi tìm cụm từ."""
+    """Định lý 1.1 đến 1.4, cùng số phép so sánh của giao nhảy. Có cả số âm, như địa chỉ dời chỗ khi tìm cụm từ."""
     for _ in range(PAIRS):
         spread = rng.choice([6, 30, 200])
         a, b = (sorted({rng.randint(-spread, spread) for _ in range(rng.randint(0, 40))}) for _ in range(2))
         x, y = np.array(a, dtype=np.int32), np.array(b, dtype=np.int32)
         answers = [f(x, y).tolist() for f in (intersect_merge, union_merge, difference_merge, intersect_gallop)]
-        yield f"M {text(a)};{text(b)}", ";".join(map(text, answers))
+        yield f"M {text(a)};{text(b)}", ";".join(map(text, [*answers, [comparisons(x, y)]]))
+
+
+def subsets(rng: random.Random) -> Iterator[Case]:
+    """Mệnh đề 2.1: so từng từ máy, từng danh sách đọc ra và từng câu hỏi có thuộc tập không."""
+    for _ in range(SUBSETS):
+        n = rng.choice([1, 63, 64, 65, 200, 1000])
+        a, b, c = (sorted(rng.sample(range(n), min(n, rng.choice([0, 1, 5, 60, n])))) for _ in range(3))
+        asked = [rng.randrange(n) for _ in range(5)]
+        x, y, z = (np.array(values, dtype=np.int32) for values in (a, b, c))
+        u, v = BitSet.from_sorted(x, n), BitSet.from_sorted(y, n)
+        lists = [u.words, u.to_sorted(), *((w.to_sorted()) for w in (u & v, u | v, u - v)), union_many([x, y, z], n)]
+        inside = ",".join("true" if number in u else "false" for number in asked)
+        yield f"S {n};{text(a)};{text(b)};{text(c)};{text(asked)}", ";".join([*map(text, lists), inside])
+
+
+def phrases(rng: random.Random) -> Iterator[Case]:
+    """Mệnh đề 2.2, trên chỉ mục thật có nhiều đoạn và có tài liệu đã xóa. Âm tiết gõ không dấu khớp mọi cách bỏ dấu."""
+    for _ in range(INDEXES):
+        index, texts = Index(), [[]]
+        for doc in range(1, rng.randint(2, 20)):
+            texts.append(rng.choices(SYLLABLES, k=rng.randint(1, 9)))
+            index.add_many([(doc, " ".join(texts[doc]))])
+        for doc in rng.sample(range(1, len(texts)), len(texts) // 4):
+            index.delete(doc, " ".join(texts[doc]))
+            texts[doc] = []
+        snapshot = index.snapshot
+        resolver = Resolver(snapshot, FuzzyIndex(), fold=True)
+        lines = ";".join(text(map(SYLLABLES.index, words)) for words in texts)
+        for _ in range(PHRASES_EACH):
+            words = rng.choices(SYLLABLES, k=rng.randint(1, 4))
+            accepted = [[k for k, s in enumerate(SYLLABLES) if word in (s, strip_diacritics(s))] for word in words]
+            found = resolver.phrase_matches(Phrase(tuple(words)))
+            places = [
+                number
+                for segment, matches in zip(snapshot.segments, found, strict=True)
+                for place in zip(*segment.locate(matches.starts), strict=True)
+                for number in place
+            ]
+            yield f"C {'|'.join(map(text, accepted))};{lines}", text(places)
 
 
 def random_query(rng: random.Random, depth: int) -> Node:
@@ -190,6 +250,8 @@ def main() -> None:
     rng = random.Random(2026)
     kinds = {
         "cặp dãy": merges,
+        "bộ tập con": subsets,
+        "cụm từ": phrases,
         "truy vấn Boole": queries,
         "dãy nén": sequences,
         "truy vấn xếp hạng": rankings,

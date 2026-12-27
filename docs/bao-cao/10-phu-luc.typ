@@ -70,7 +70,7 @@ Trên Windows có thể nhấp đúp `run.bat`. Người quen Docker thì chạy
     } else [*Chưa xong:* #so(ket-qua("pool").topics) truy vấn, danh sách tài liệu và công cụ tính đã sẵn sàng, còn chờ hai người gán nhãn. Trên #so(hoi.XQuAD.questions + hoi.MKQA.questions) câu hỏi có sẵn đáp án thì không kém Lucene], [@chat-luong, E16],
     [M1–M3], [Phát biểu hình thức, tính đúng, thời gian và bộ nhớ trong trường hợp xấu nhất], [@mo-hinh, @thuat-toan],
     [M4, M5, M7], [Top-$k$ chính xác; thứ tự giao tham lam cách tối ưu trung bình #phan-tram(ket-qua("order").ratio_to_best.trộn.at("tham lam").mean - 1)\; ba loại khẳng định; cận dưới và độ khó], [E14, @bang-m5, Mệnh đề 1.5, 3.4, 4.4],
-    [M6], [31 định lý trong Lean 4, không `sorry`, có kiểm tiên đề], [@lean],
+    [M6], [43 định lý trong Lean 4, phủ cả T1–T6, không `sorry`, có kiểm tiên đề], [@lean],
     [R1, R2], [Lõi chỉ dùng NumPy và Numba; ba lớp tách rời], [@kien-truc],
     [R3], [Phủ #phan-tram(ca.core_branches.covered / ca.core_branches.branches) nhánh của lõi; kiểm thử thuộc tính và đột biến], [@kiem-thu],
     [R4, R7], [Chạy bằng một lệnh, có Docker và bản trực tuyến; một tập lệnh chạy lại mọi thí nghiệm], [`README.md`, @phu-luc-chay-lai],

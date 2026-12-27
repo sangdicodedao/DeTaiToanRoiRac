@@ -11,7 +11,7 @@ ViSearch là ứng dụng web tìm kiếm trong kho tài liệu tiếng Việt: 
 - Bản trực tuyến: #link("https://sangdicodedao.github.io/DeTaiToanRoiRac/")
 - Mã nguồn: #link("https://github.com/sangdicodedao/DeTaiToanRoiRac")
 
-Lõi tìm kiếm được tự cài hoàn toàn trên một chỉ mục ngược nén bằng mã Elias–Fano. Mỗi thuật toán của lõi được phát biểu và chứng minh: giao, hợp, hiệu trên danh sách tăng ngặt và trên xâu bit; khử phép NOT bằng luật De Morgan; cận dung lượng của mã nén; tính đúng của phép tìm $k$ kết quả tốt nhất có cắt tỉa; cây BK trên khoảng cách Levenshtein có trọng số cho dấu thanh; và, thuộc phần mở rộng, chỉ mục FM để tìm theo mẫu. Phần tính đúng của mọi bài toán trừ T2 được kiểm lại bằng Lean 4, với 31 định lý. Mọi kết quả sau đây đo trên 100.000 văn bản.
+Lõi tìm kiếm được tự cài hoàn toàn trên một chỉ mục ngược nén bằng mã Elias–Fano. Mỗi thuật toán của lõi được phát biểu và chứng minh: giao, hợp, hiệu trên danh sách tăng ngặt và trên xâu bit; khử phép NOT bằng luật De Morgan; cận dung lượng của mã nén; tính đúng của phép tìm $k$ kết quả tốt nhất có cắt tỉa; cây BK trên khoảng cách Levenshtein có trọng số cho dấu thanh; và, thuộc phần mở rộng, chỉ mục FM để tìm theo mẫu. Phần tính đúng của cả sáu bài toán được kiểm lại bằng Lean 4, với 43 định lý. Mọi kết quả sau đây đo trên 100.000 văn bản.
 
 #figure(
   caption: [Kết quả chính trên 100.000 văn bản.],

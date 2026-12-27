@@ -8,9 +8,9 @@ Tệp này viết lại bằng Lean hai hàm `gallop_geq` và `intersect_gallop`
 của mã Python; mảng được mô tả bằng hàm `b` từ chỉ số tới giá trị, cùng số phần tử `m`.
 
 Mỗi hàm tìm trả về thêm số phép so sánh với phần tử của mảng. Nhờ vậy chứng minh được cả tính đúng
-lẫn cận trong Bổ đề 1.4a: với g là khoảng cách từ chỗ bắt đầu tới đáp án, tìm bằng bước nhảy tốn
-không quá 2⌈log₂(g + 1)⌉ + 1 phép so sánh. Chi phí của cả lượt giao, O(|A| log(1 + |B|/|A|)), chỉ
-được chứng minh trên giấy.
+lẫn hai cận: với g là khoảng cách từ chỗ bắt đầu tới đáp án, một lần tìm bằng bước nhảy tốn không
+quá 2⌈log₂(g + 1)⌉ + 1 phép so sánh (Bổ đề 1.4a); cả lượt giao tốn không quá
+|A| (2⌈log₂(1 + |B|/|A|)⌉ + 4) phép so sánh (Định lý 1.4).
 -/
 
 namespace ViSearch.Gallop
@@ -271,5 +271,88 @@ theorem intersect_correct {b : Nat → Int} {m : Nat} (hb : ∀ i j, i < j → j
             rcases Nat.lt_or_ge i j with h | h
             · have := hbefore i h₁ h; omega
             · exact h
+
+/-! ## Chi phí của cả lượt giao -/
+
+/-- Số phép so sánh với phần tử của B trong cả lượt `intersect_gallop`: các phép so sánh của từng
+lần nhảy, thêm một phép thử bằng nếu lần nhảy ấy chưa đi hết B. -/
+def comparisons (b : Nat → Int) (m : Nat) : List Int → Nat → Nat
+  | [], _ => 0
+  | x :: a, j =>
+    let found := gallop (b · < x) m j
+    if found.1 = m then found.2
+    else if b found.1 = x then found.2 + 1 + comparisons b m a (found.1 + 1)
+    else found.2 + 1 + comparisons b m a found.1
+
+/-- Có số mũ `l` đủ để y ≤ 2^l mà chỉ vượt `c` không quá y / 2^c. -/
+theorem exists_exponent (c : Nat) {y : Nat} (hy : 0 < y) :
+    ∃ l, y ≤ 2 ^ l ∧ 2 ^ c * l ≤ 2 ^ c * c + y := by
+  by_cases h : y ≤ 2 ^ c
+  · exact ⟨c, h, Nat.le_add_right _ _⟩
+  · have hpos := Nat.two_pow_pos c
+    have hlow := Nat.log2_self_le (n := y - 1) (by omega)
+    have hhigh := Nat.lt_log2_self (n := y - 1)
+    generalize Nat.log2 (y - 1) = k at hlow hhigh
+    have hck : c < k + 1 := (Nat.pow_lt_pow_iff_right (a := 2) (by decide)).mp (by omega)
+    obtain ⟨t, rfl⟩ : ∃ t, k = c + t := ⟨k - c, by omega⟩
+    refine ⟨c + t + 1, by omega, ?_⟩
+    have ht : 2 ^ c * (t + 1) ≤ 2 ^ (c + t) := by
+      rw [Nat.pow_add]
+      exact Nat.mul_le_mul_left _ Nat.lt_two_pow_self
+    rw [Nat.add_assoc, Nat.mul_add]
+    omega
+
+/-- Bước quy nạp của `intersect_count`. Mỗi phần tử của `a` tốn không quá 2c + 2 phép so sánh, cộng
+thêm 2(g + 1) / 2^c; tổng các quãng nhảy g không vượt quá số phần tử còn lại của B. -/
+theorem comparisons_le {b : Nat → Int} {m : Nat} (hb : ∀ i j, i < j → j < m → b i < b j) (c : Nat)
+    (a : List Int) {start : Nat} (hstart : start ≤ m) :
+    2 ^ c * comparisons b m a start ≤
+      a.length * (2 ^ c * (2 * c + 2)) + 2 * (a.length + (m - start)) := by
+  induction a generalizing start with
+  | nil => simp [comparisons]
+  | cons x a ih =>
+    have hf : Falling (b · < x) start m := fun i j _ hij hj h => by
+      have := hb i j hij hj
+      simp only [decide_eq_true_eq] at h ⊢; omega
+    have hj := gallop_correct hf hstart
+    have hcount := fun l => gallop_count (c := l) hf hstart
+    rw [comparisons]
+    generalize gallop (b · < x) m start = found at *
+    obtain ⟨l, hl, hcl⟩ := exists_exponent c (y := found.1 - start + 1) (Nat.succ_pos _)
+    have hlow := hj.low_le
+    have hhigh := hj.le_high
+    -- Một lần nhảy cùng phép thử bằng, nhân với 2^c.
+    have once : 2 ^ c * (found.2 + 1) ≤ 2 ^ c * (2 * c + 2) + 2 * (found.1 - start + 1) := by
+      have := Nat.mul_le_mul_left (2 ^ c) (Nat.succ_le_succ (hcount l hl))
+      simp only [Nat.mul_add, Nat.succ_eq_add_one, Nat.mul_left_comm (2 ^ c) 2] at this hcl ⊢
+      omega
+    have rest : ∀ next, found.1 ≤ next → next ≤ m →
+        2 ^ c * (found.2 + 1 + comparisons b m a next) ≤
+          (x :: a).length * (2 ^ c * (2 * c + 2)) + 2 * ((x :: a).length + (m - start)) := by
+      intro next h₁ h₂
+      have := ih h₂
+      rw [Nat.mul_add, List.length_cons, Nat.succ_mul]
+      omega
+    split
+    · next h =>
+      refine Nat.le_trans (Nat.mul_le_mul_left _ ?_) (rest m hhigh (Nat.le_refl _))
+      omega
+    · next h =>
+      have : found.1 < m := Nat.lt_of_le_of_ne hhigh h
+      split
+      · exact rest _ (Nat.le_succ _) this
+      · exact rest _ (Nat.le_refl _) hhigh
+
+/-- (Định lý 1.4, chi phí) Với mọi `c` thỏa 1 + |B|/|A| ≤ 2^c, tức là c ≥ ⌈log₂(1 + |B|/|A|)⌉, cả
+lượt giao nhảy tốn không quá |A| (2c + 4) phép so sánh. -/
+theorem intersect_count {b : Nat → Int} {m : Nat} (hb : ∀ i j, i < j → j < m → b i < b j)
+    (a : List Int) {c : Nat} (hc : a.length + m ≤ a.length * 2 ^ c) :
+    comparisons b m a 0 ≤ a.length * (2 * c + 4) := by
+  refine Nat.le_of_mul_le_mul_left ?_ (Nat.two_pow_pos c)
+  have := comparisons_le hb c a (Nat.zero_le m)
+  rw [show 2 * c + 4 = 2 * c + 2 + 2 from rfl, Nat.mul_add a.length, Nat.mul_add,
+    Nat.mul_left_comm (2 ^ c), Nat.mul_left_comm (2 ^ c) a.length 2, Nat.mul_comm (2 ^ c) 2,
+    Nat.mul_left_comm a.length 2]
+  omega
 
 end ViSearch.Gallop

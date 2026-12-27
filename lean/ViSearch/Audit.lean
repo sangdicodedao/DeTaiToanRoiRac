@@ -1,5 +1,6 @@
 import ViSearch.Gallop
-import ViSearch.Query
+import ViSearch.BitSet
+import ViSearch.Phrase
 import ViSearch.Compression
 import ViSearch.Wand
 import ViSearch.EditDistance
@@ -30,6 +31,26 @@ open SetOps
 -- sánh, không quá 2⌈log₂ 51⌉ + 1 = 13.
 #guard Gallop.intersect (3 * ·) 100 [5, 6, 150, 298] 0 = [6, 150]
 #guard Gallop.gallop (3 * · < 150) 100 0 = (50, 12)
+-- Cả lượt giao ấy tốn 30 phép so sánh, không quá 4 (2⌈log₂(1 + 100/4)⌉ + 4) = 56.
+#guard Gallop.comparisons (3 * ·) 100 [5, 6, 150, 298] 0 = 30
+
+-- T2: bit 1 thấp nhất của 101000 ở vị trí 3. Tập {0, 63, 64, 130} trong 131 số cần ba từ máy.
+#guard BitSet.ctz 0b101000#64 = 3
+#guard (BitSet.ofList 131 [0, 63, 64, 130]).map BitVec.toNat = [2 ^ 63 + 1, 1, 4]
+#guard
+  let a := BitSet.ofList 131 [0, 63, 64, 130]
+  let b := BitSet.ofList 131 [1, 63, 130]
+  BitSet.toSorted (BitSet.combine (· &&& ·) a b) = [63, 130] ∧
+    BitSet.toSorted (BitSet.combine (· ||| ·) a b) = [0, 1, 63, 64, 130] ∧
+    BitSet.toSorted (BitSet.combine (· &&& ~~~·) a b) = [0, 64]
+#guard BitSet.unionMany 131 [[5, 70], [], [1, 5, 130]] = [1, 5, 70, 130]
+
+-- T2: cụm "quốc gia". Tài liệu 0 kết thúc bằng "quốc", tài liệu 1 bắt đầu bằng "gia": không khớp.
+-- Chỗ nào nhận cả "gia" lẫn "già" thì tài liệu 2 khớp tại hai vị trí.
+#guard
+  let docs := [["đại", "học", "quốc"], ["gia", "đình"], ["quốc", "gia", "và", "quốc", "già"]]
+  Phrase.search docs [(· == "quốc"), (· == "gia")] = [(2, 0)] ∧
+    Phrase.search docs [(· == "quốc"), fun w => w == "gia" || w == "già"] = [(2, 0), (2, 3)]
 
 /-- (T3) Chỉ mục nhỏ để chạy thử, gồm ba từ trên các tài liệu 1..7. -/
 def post : String → List Int
@@ -91,6 +112,20 @@ def absDiff : Metric Nat where
 #print axioms Gallop.gallop_correct
 #print axioms Gallop.gallop_count
 #print axioms Gallop.intersect_correct
+#print axioms Gallop.intersect_count
+
+-- T2
+#print axioms BitSet.toSorted_correct
+#print axioms BitSet.toSorted_ofSorted
+#print axioms BitSet.inter_eq_merge
+#print axioms BitSet.union_eq_merge
+#print axioms BitSet.diff_eq_merge
+#print axioms BitSet.length_combine
+#print axioms BitSet.unionMany_correct
+#print axioms Phrase.cells_iff
+#print axioms Phrase.mem_search
+#print axioms Phrase.search_sorted
+#print axioms Phrase.intersectAll_filter
 
 -- T3
 #print axioms optimize_correct

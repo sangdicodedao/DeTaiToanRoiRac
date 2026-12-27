@@ -15,7 +15,7 @@
   bang(
     columns: (auto, 1fr), align: (left, left),
     dau: ([Loại], [Khẳng định]),
-    [(a) Đã chứng minh], [Định lý 1.1–1.4, 3.1, 4.1, 5.2, 6.1, 6.2, 8.1; Bổ đề 1.4a, 5.1, 8.3; Mệnh đề 1.5, 2.1, 2.2, 3.2–3.5, 4.2–4.4, 5.3, 5.4, 7.1, 7.2, 8.2, 8.4. Phần tính đúng của T1, T3–T6 và của phần mở rộng được Lean 4 kiểm lại (@lean). Chúng đúng với mọi kho và mọi truy vấn.],
+    [(a) Đã chứng minh], [Định lý 1.1–1.4, 3.1, 4.1, 5.2, 6.1, 6.2, 8.1; Bổ đề 1.4a, 5.1, 8.3; Mệnh đề 1.5, 2.1, 2.2, 3.2–3.5, 4.2–4.4, 5.3, 5.4, 7.1, 7.2, 8.2, 8.4. Phần tính đúng của T1–T6 và của phần mở rộng được Lean 4 kiểm lại (@lean). Chúng đúng với mọi kho và mọi truy vấn.],
     [(b) Kết quả tính toán], [Mọi con số về thời gian, dung lượng, số tài liệu phải chấm, tỷ lệ trùng vét cạn, độ phủ và nDCG\@10 ở @thuc-nghiem. Chúng đúng với kho, bộ truy vấn và máy đã nêu.],
     [(c) Nhận định cần kiểm chứng], [WAND bỏ được phần lớn tài liệu trên truy vấn của người dùng thật; cộng điểm tên bài làm thứ hạng tốt hơn với họ; các ngưỡng 16 (nhảy), 16 (cửa sổ) và 32 (số cửa sổ xét trước) chọn trên một máy vẫn hợp lý trên máy khác.],
   ),
