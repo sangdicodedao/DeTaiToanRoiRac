@@ -137,8 +137,8 @@ export const EvaluationPage = {
               <div class="scroll">
                 <table class="wide">
                   <thead>
-                    <tr><th>Hệ thống</th><th class="number">Precision@10</th><th class="number">MAP</th>
-                        <th class="number">nDCG@10</th><th class="number">Top 10 đã có nhãn</th></tr>
+                    <tr><th>Hệ thống</th><th class="number">Precision<wbr>@10</th><th class="number">MAP</th>
+                        <th class="number">nDCG<wbr>@10</th><th class="number">Top 10 đã có nhãn</th></tr>
                   </thead>
                   <tbody>
                     <tr v-for="row in data.report.systems" :key="row.system">

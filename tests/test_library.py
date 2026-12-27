@@ -246,7 +246,7 @@ def test_statistics(library: Library) -> None:
         library.record(millis, millis / 2)
     timing = library.timing_summary()
     assert (timing["count"], timing["median"], timing["max"]) == (4, 2.0, 500.0)
-    assert [b["count"] for b in timing["buckets"]] == [1, 1, 1, 0, 0, 0, 0, 0, 1]
+    assert [b["count"] for b in timing["buckets"]] == [1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0]
     assert timing["buckets"][-1]["to"] is None
 
     sizes = library.index_sizes()

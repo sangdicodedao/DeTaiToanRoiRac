@@ -1622,10 +1622,14 @@ mark.current {
     font-size: 1.375rem;
   }
 
-  /* Khoảng cách cột hẹp lại và tiêu đề cột được xuống dòng, để bảng vừa bề ngang điện thoại. */
+  /* Chữ nhỏ hơn, khoảng cách cột hẹp lại và tiêu đề cột được xuống dòng, để bảng vừa bề ngang điện thoại. */
+  .wide {
+    font-size: var(--small);
+  }
+
   th,
   td {
-    padding-right: 0.75rem;
+    padding-right: 0.6rem;
   }
 
   thead .number {
@@ -1645,8 +1649,12 @@ mark.current {
   }
 }
 
-/* Điện thoại nhỏ nhất: bốn thẻ vẫn đứng trên một hàng. */
+/* Điện thoại nhỏ nhất: bốn thẻ vẫn đứng trên một hàng, bảng kết quả vẫn đủ năm cột. */
 @media (max-width: 22.5rem) {
+  .wide :is(th, td) {
+    padding-right: 0.4rem;
+  }
+
   .top {
     gap: 0.65rem;
   }

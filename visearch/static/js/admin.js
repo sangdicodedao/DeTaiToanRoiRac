@@ -4,6 +4,12 @@ import { bytes, count, fixed, millis, percent } from "./format.js";
 import { pageProps, refresh } from "./route.js";
 import { Bars, Failure, useTask } from "./shared.js";
 
+/** Tên một khoảng thời gian; hai đầu tính bằng mili giây, tới một giây trở lên thì đổi sang giây. */
+function between(from, to) {
+  const [size, unit] = (to ?? from) < 1000 ? [1, "ms"] : [1000, "giây"];
+  return to === null ? `trên ${count(from / size)} ${unit}` : `${count(from / size)} đến ${count(to / size)} ${unit}`;
+}
+
 export const AdminPage = {
   components: { Bars, Failure },
   props: pageProps,
@@ -34,12 +40,14 @@ export const AdminPage = {
         return { name, note, value: bytes(size), size: size / most, whole: plain / most };
       });
     });
+    /** Số truy vấn trong từng khoảng thời gian, từ khoảng đầu tiên tới khoảng cuối cùng có truy vấn. */
     const spread = computed(() => {
       const { buckets, count: all } = props.data.timing;
-      const most = Math.max(...buckets.map((bucket) => bucket.count));
-      return buckets.map(({ from, to, count: n }) => ({
-        name: to === null ? `trên ${from} ms` : `${from} đến ${to} ms`, value: percent(n / all), size: n / most,
-      }));
+      const counts = buckets.map((bucket) => bucket.count);
+      const most = Math.max(...counts);
+      return buckets
+        .slice(counts.findIndex(Boolean), counts.findLastIndex(Boolean) + 1)
+        .map(({ from, to, count: n }) => ({ name: between(from, to), value: percent(n / all), size: n / most }));
     });
     /** Tài liệu đã xóa còn nằm trong các đoạn cho tới lần gộp kế tiếp. */
     const deleted = computed(() => {

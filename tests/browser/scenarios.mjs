@@ -592,7 +592,13 @@ export async function whatTheServerReportsIsShown(open) {
       "GET /api/stats": ({ index, timing, ...rest }) => ({
         ...rest,
         index: { ...index, segments: [{ n_docs: index.n_docs + 3 }] },
-        timing: { ...timing, median: 360, index_median: 1.2 },
+        timing: {
+          ...timing, median: 360, index_median: 1.2, count: 4,
+          buckets: [
+            { from: 100, to: 200, count: 0 }, { from: 200, to: 500, count: 3 }, { from: 500, to: 1000, count: 0 },
+            { from: 1000, to: 2000, count: 1 }, { from: 2000, to: null, count: 0 },
+          ],
+        },
       }),
     };
     const real = window.fetch;
@@ -610,19 +616,41 @@ export async function whatTheServerReportsIsShown(open) {
   };
   await reads(search("lúa"), /trả lời trong 360 ms/, /Riêng tra chỉ mục mất 1,2 ms/);
   await reads("#/quan-tri", /Trung vị 360 ms/, /tra chỉ mục có trung vị 1,2 ms/, /3 tài liệu đã xóa, đang chờ dọn/);
+  const spread = await page.run(() => [...document.querySelectorAll(".lined li")].map((row) => row.innerText.split(/\s*\n\s*/)));
+  assert.deepEqual(spread, [["200 đến 500 ms", "75,0%"], ["0,5 đến 1 giây", "0,0%"], ["1 đến 2 giây", "25,0%"]]);
   await reads("#/danh-gia", /Lucene\s+Thiếu kết quả của 2 truy vấn/);
   await page.visit("#/tai-lieu");
   await give(page, { "Lịch tưới.txt": "Tưới ruộng sáng sớm." });
   await page.until(() => document.querySelector(".reports").innerText.includes("Lịch tưới.txt Đã đổi từ bảng mã cũ"));
 }
 
+const fits = (selector) => {
+  const { scrollWidth, clientWidth } = document.querySelector(selector);
+  return scrollWidth <= clientWidth;
+};
+
+/** Điện thoại không hiện thanh cuộn, nên năm cột của bảng kết quả phải nằm gọn trong màn hình, kể cả máy nhỏ nhất. */
+export async function theResultTableFitsAPhone(open) {
+  const setup = () => {
+    const names = ["ViSearch BM25", "ViSearch BM25, không cộng điểm tên bài", "ViSearch TF-IDF", "Lucene BM25"];
+    const systems = names.map((system) => ({ system, precision: 0.8, map: 0.332, ndcg: 0.735, judged_ratio: 1, missing: 0 }));
+    const real = window.fetch;
+    window.fetch = async (path, options) => {
+      const reply = await real(path, options);
+      return path.startsWith("/api/evaluation") ? Response.json({ ...(await reply.json()), n_topics: 1, systems }) : reply;
+    };
+  };
+  const bar = 15; // thanh cuộn dọc của trình duyệt trên máy tính, điện thoại không có
+  for (const width of [320, 390]) {
+    const page = await open("#/danh-gia", { width: width + bar, setup });
+    assert.equal(await page.run(() => document.querySelectorAll(".scroll tbody tr").length), 4);
+    assert.ok(await page.run(fits, ".scroll"), `bảng kết quả ở ${width} px`);
+  }
+}
+
 /** Tên tài liệu dài không dấu cách không làm danh sách, trang đọc hay hộp hỏi lại tràn ngang. */
 export async function longNamesStayInside(open) {
   const name = "BAO_CAO_TONG_KET_NAM_HOC_2025_2026_PHONG_DAO_TAO_VA_CONG_TAC_SINH_VIEN";
-  const fits = (selector) => {
-    const { scrollWidth, clientWidth } = document.querySelector(selector);
-    return scrollWidth <= clientWidth;
-  };
   for (const width of [320, 1280]) {
     const page = await open(`#/tai-lieu?ten=${name}`, { width });
     assert.ok(await page.run(fits, "html"), `danh sách ở ${width} px`);

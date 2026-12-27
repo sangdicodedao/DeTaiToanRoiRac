@@ -42,6 +42,7 @@ dùng để so trước với sau.
 | 29 | Đúng điều đã định, mà người dùng vẫn thấy sai | 26/12 |
 | 30 | Diễn tập phần chỉ con người làm được | 27/12 |
 | 31 | Bỏ chữ "trừ T2" | 27/12 |
+| 32 | Mở link như người chấm | 27/12 |
 
 ---
 
@@ -1628,3 +1629,41 @@ nhanh.
 
 **Ý nghĩa.** Phần tưởng là hiển nhiên lại cần nhiều dòng chứng minh nhất trong chặng này, vì mọi điều "ai cũng thấy" đều phải được nói ra. Đổi lại, bây giờ
 ba cách tính phép giao (trộn, nhảy, xâu bit) đều được chứng minh là cho cùng một kết quả.
+
+## Chặng 32. Mở link như người chấm
+
+**Mục tiêu.** Mở link công khai ở hai cỡ màn hình, đi qua từng trang và hỏi về từng con số: người chưa biết gì về bài này nhìn vào thì hiểu ra sao.
+
+### Biểu đồ chỉ có một cột
+
+Trang Quản trị chia thời gian truy vấn thành chín khoảng, khoảng cuối là "trên 200 ms". Với bản cài thì vừa đẹp. Trên bản trực tuyến, câu trả lời còn chờ
+tải chỉ mục qua mạng nên truy vấn nào cũng rơi vào khoảng cuối: tám dòng 0,0% và một dòng 100,0%. Biểu đồ đúng mà không nói được gì.
+
+Nay có thêm các mốc 0,5, 1, 2 và 5 giây, và giao diện chỉ vẽ từ khoảng đầu tiên tới khoảng cuối cùng có truy vấn. Bản cài vì thế cũng gọn hơn, không còn
+một dãy dòng 0,0% ở đuôi:
+
+```js
+// admin.js
+return buckets
+  .slice(counts.findIndex(Boolean), counts.findLastIndex(Boolean) + 1)
+  .map(({ from, to, count: n }) => ({ name: between(from, to), value: percent(n / all), size: n / most }));
+```
+
+### Cột thứ năm biến mất trên điện thoại
+
+Bảng so các hệ thống chỉ hiện ra khi đã có nhãn, nên những lần rà giao diện trước đều không gặp nó ở cỡ điện thoại. Lần này gặp, vì có gán thử nhãn trên
+iPhone giả lập rồi mới chụp ảnh: bảng cần 408 px, khung chỉ có 366 px. Khung ấy cuộn ngang được, nhưng iPhone không hiện thanh cuộn khi chưa chạm vào, nên
+với người xem thì cột "Top 10 đã có nhãn" không tồn tại.
+
+Chỗ làm bảng rộng ra là "Precision@10", một từ dài không có chỗ ngắt. Thêm `<wbr>` trước `@10`, dùng cỡ chữ nhỏ và bớt khoảng cách cột thì năm cột nằm gọn
+trong màn hình từ 320 px trở lên. Kịch bản `theResultTableFitsAPhone` đo đúng điều đó; trả lại kiểu cũ thì nó trượt.
+
+### Một con số sửa sót
+
+Thanh chờ lúc mở kho ghi "lần đầu cần tải chừng 28 MB". Chặng 28 đã đo lại trên link thật và sửa README thành 19 MB lúc mở, 7 MB tải ngầm, nhưng quên mất
+dòng chữ này. Đo thêm một lần được tổng cộng 26,2 MB; nay hai nơi khớp nhau.
+
+**Bằng chứng.** 954 ca đạt, trong đó 43 luồng thao tác trên trình duyệt; độ phủ nhánh của lõi giữ nguyên 903/908.
+
+**Ý nghĩa.** Cả ba chỗ đều không phải lỗi tính toán, và không ca kiểm thử nào có sẵn báo được. Chúng chỉ lộ ra khi nhìn trang bằng dữ liệu thật, ở đúng cỡ
+màn hình và trạng thái mà người dùng sẽ gặp.

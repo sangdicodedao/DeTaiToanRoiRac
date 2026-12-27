@@ -28,7 +28,8 @@ from .store import Store, indexed_text
 __all__ = ["Library", "LibraryInUse"]
 
 TIMING_WINDOW = 10_000  # số truy vấn gần nhất dùng cho thống kê thời gian
-TIMING_EDGES = (1, 2, 5, 10, 20, 50, 100, 200)  # mốc chia nhóm, mili giây
+# Mốc chia nhóm, mili giây. Bản chạy trong trình duyệt tải chỉ mục qua mạng nên cần những mốc tới hàng giây.
+TIMING_EDGES = (1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000)
 
 log = logging.getLogger("visearch")
 
