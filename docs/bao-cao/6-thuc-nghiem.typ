@@ -274,7 +274,7 @@ Với chi phí trộn, thứ tự tham lam chỉ tốn hơn tối ưu #phan-tram
 
 *E13. Mỗi tính năng giúp được bao nhiêu.* Người gõ không dấu chỉ thiệt chút ít: #phan-tram(khong-dau.on.found10) so với #phan-tram(thua.off.found10) khi gõ đủ dấu (@bang-e13). BM25 hơn hẳn TF-IDF, vì TF-IDF không xét độ dài nên thiên về bài dài; do đó BM25 là mặc định. Chịu lỗi giúp truy vấn gõ sai nhưng làm truy vấn gõ đúng kém đi, vì những từ gần giống chen vào, nên được tắt sẵn. Câu gợi ý giúp ngang thế mà hầu như không gây hại, nên luôn bật.
 
-*N4. Nhãn của người.* #so(gan.topics) truy vấn, mỗi truy vấn kèm một câu mô tả điều cần tìm, được chuẩn bị cho hai người gán độc lập theo ba mức 0, 1, 2. Danh sách cần gán được lập theo cách gộp (_pooling_) @manning: lấy mười kết quả đầu của ba cấu hình ViSearch và của Lucene, trung bình #so(gan.docs_per_topic.mean, le: 1) tài liệu mỗi truy vấn, cả thảy #so(gan.judgments_per_person) tài liệu. Mức đồng thuận đo bằng hệ số kappa @cohen.
+*N4. Nhãn của người.* #so(gan.topics) truy vấn, mỗi truy vấn kèm một câu mô tả điều cần tìm, được chuẩn bị cho hai người gán độc lập theo ba mức 0, 1, 2. Danh sách cần gán được lập theo cách gộp (_pooling_) @manning: lấy mười kết quả đầu của ViSearch, khi có và khi không cộng điểm tên bài, và của Lucene, cả thảy #so(gan.judgments_per_person) tài liệu. TF-IDF không được gộp vào: nó đã được so ở E13 và E16, còn thêm nó thì số nhãn phải gán gần gấp đôi. Mức đồng thuận đo bằng hệ số kappa @cohen.
 #if co-nhan [
   #let cl = ket-qua("quality")
   #let hieu = cl.ndcg_minus_lucene

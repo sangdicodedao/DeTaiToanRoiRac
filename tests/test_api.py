@@ -405,7 +405,7 @@ def test_judging_and_evaluation(filled: TestClient, tmp_path: Path) -> None:
     assert (report["n_topics"], report["n_judgments"]) == (1, 6)
     assert report["agreement"][0]["count"] == 3
     scores = {s["system"]: (s["ndcg"], s["missing"]) for s in report["systems"]}
-    ours = ["ViSearch BM25", "ViSearch BM25, không cộng điểm tên bài", "ViSearch TF-IDF"]
+    ours = ["ViSearch BM25", "ViSearch BM25, không cộng điểm tên bài"]
     assert scores == dict.fromkeys(ours, (1, 0)) | {"Hệ khác": (0, 0), "Hệ thiếu": (0, 1)}
 
     exported = filled.get("/api/judgments.csv")

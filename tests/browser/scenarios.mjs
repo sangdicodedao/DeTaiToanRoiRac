@@ -676,7 +676,7 @@ const fits = (selector) => {
 /** Điện thoại không hiện thanh cuộn, nên năm cột của bảng kết quả phải nằm gọn trong màn hình, kể cả máy nhỏ nhất. */
 export async function theResultTableFitsAPhone(open) {
   const setup = () => {
-    const names = ["ViSearch BM25", "ViSearch BM25, không cộng điểm tên bài", "ViSearch TF-IDF", "Lucene BM25"];
+    const names = ["ViSearch BM25", "ViSearch BM25, không cộng điểm tên bài", "Lucene BM25"];
     const systems = names.map((system) => ({ system, precision: 0.8, map: 0.332, ndcg: 0.735, judged_ratio: 1, missing: 0 }));
     const real = window.fetch;
     window.fetch = async (path, options) => {
@@ -687,7 +687,7 @@ export async function theResultTableFitsAPhone(open) {
   const bar = 15; // thanh cuộn dọc của trình duyệt trên máy tính, điện thoại không có
   for (const width of [320, 390]) {
     const page = await open("#/danh-gia", { width: width + bar, setup });
-    assert.equal(await page.run(() => document.querySelectorAll(".scroll tbody tr").length), 4);
+    assert.equal(await page.run(() => document.querySelectorAll(".scroll tbody tr").length), 3);
     assert.ok(await page.run(fits, ".scroll"), `bảng kết quả ở ${width} px`);
   }
 }

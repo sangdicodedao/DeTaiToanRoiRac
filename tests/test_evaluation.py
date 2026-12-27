@@ -31,7 +31,7 @@ def test_systems_include_external_runs(engine: SearchEngine, tmp_path: Path) -> 
     )
     (tmp_path / "hỏng.json").write_text("[]", encoding="utf-8")
     found = evaluation.systems(engine, tmp_path)
-    ours = ["ViSearch BM25", "ViSearch BM25, không cộng điểm tên bài", "ViSearch TF-IDF"]
+    ours = ["ViSearch BM25", "ViSearch BM25, không cộng điểm tên bài"]
     assert list(found) == [*ours, "Lucene"]
     assert found["Lucene"]("sách") == [3, 2]
     assert found["Lucene"](" SÁCH  ") == [3, 2], "viết hoa hay thừa dấu cách vẫn là truy vấn đó"

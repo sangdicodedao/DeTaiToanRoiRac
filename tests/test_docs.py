@@ -1,5 +1,6 @@
 """Tài liệu phải khớp với mã: đoạn mã trích trong docs/giai-thich-ma.md có thật trong mã nguồn, ví dụ tính
-tay của báo cáo (chương 3) cho đúng những số mà chương trình tính ra, và báo cáo tự đổi lời khi đã có nhãn."""
+tay của báo cáo (chương 3) cho đúng những số mà chương trình tính ra, hướng dẫn gán nhãn đếm đúng số tài liệu, và
+báo cáo tự đổi lời khi đã có nhãn."""
 
 from __future__ import annotations
 
@@ -18,6 +19,7 @@ from visearch.core.fm_index import FMIndex
 from visearch.core.optimizer import Plan
 from visearch.core.query import Diff, Or, Phrase, Term
 from visearch.core.ranking import idf
+from visearch.service import evaluation
 
 ROOT = Path(__file__).resolve().parents[1]
 GUIDE = (ROOT / "docs" / "giai-thich-ma.md").read_text(encoding="utf-8")
@@ -149,6 +151,27 @@ def test_worked_example_patterns() -> None:
         assert f"A({letter}) = {', '.join(map(str, held))}" in GUIDE
 
 
+def test_the_labelling_guide_counts_the_documents() -> None:
+    """Nhóm chia việc theo các con số trong bản hướng dẫn, nên chúng phải khớp với danh sách thật."""
+    guide = " ".join((ROOT / "docs" / "huong-dan-gan-nhan.md").read_text(encoding="utf-8").split())
+    queries = ROOT / "experiments" / "queries"
+    ours, lucene = (
+        json.loads((queries / name).read_text(encoding="utf-8")) for name in ("visearch_runs.json", "lucene_run.json")
+    )
+    runs = [run["results"].get for run in (*ours, lucene)]
+    topics = [line.split("|")[0].strip() for line in (queries / "topics.txt").read_text(encoding="utf-8").splitlines()]
+    sizes = [len(evaluation.pool(topic, runs)) for topic in topics]
+    each = round(sum(sizes) / len(sizes))
+    for said in (
+        f"{len(sizes)} truy vấn, mỗi truy vấn khoảng {each} tài liệu, tổng cộng {sum(sizes)} tài liệu.",
+        f"30 truy vấn: {sum(sizes[:30])} hoặc {sum(sizes[30:])} nhãn",
+        f"đủ {len(sizes)} truy vấn | {sum(sizes)} nhãn",
+        f"50 truy vấn đầu danh sách | {sum(sizes[:50])} nhãn",
+        f'bấm vào truy vấn "{topics[30]}" trong danh sách',
+    ):
+        assert said in guide
+
+
 @pytest.mark.parametrize("labelled", [False, True])
 def test_the_report_follows_the_labels(labelled: bool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Chưa có nhãn của hai người (N4) thì báo cáo nói rõ là chưa; có rồi thì không còn chỗ nào nói ngược lại."""
@@ -159,8 +182,8 @@ def test_the_report_follows_the_labels(labelled: bool, tmp_path: Path, monkeypat
         "n_topics": 57,
         "systems": [{"system": "Lucene BM25", "precision": 0.5, "map": 0.4, "ndcg": 0.6, "judged_ratio": 1.0}],
         "agreement": [
-            {"a": "An", "b": "Bình", "count": 577, "kappa": 0.613},
-            {"a": "Chi", "b": "Dũng", "count": 601, "kappa": 0.549},
+            {"a": "An", "b": "Bình", "count": 314, "kappa": 0.613},
+            {"a": "Chi", "b": "Dũng", "count": 337, "kappa": 0.549},
         ],
         "ndcg_minus_lucene": {"mean": 0.0123, "low": -0.0045, "high": 0.0291},
     }
@@ -175,7 +198,7 @@ def test_the_report_follows_the_labels(labelled: bool, tmp_path: Path, monkeypat
     words = " ".join(node["c"] for node in report.nodes(report.read_source(), "Str"))
     assert bool(re.findall(r"chưa gán|Chưa xong:|còn thiếu là nhãn", words)) is not labelled
     for said in (
-        "An và Bình gán cùng 577 tài liệu, kappa bằng 0,61; Chi và Dũng gán cùng 601 tài liệu, kappa bằng 0,55.",
+        "An và Bình gán cùng 314 tài liệu, kappa bằng 0,61; Chi và Dũng gán cùng 337 tài liệu, kappa bằng 0,55.",
         "57 truy vấn có nhãn của hai người (kappa 0,61 và 0,55), nDCG@10",
         "57 truy vấn có nhãn của hai người, kappa 0,61 và 0,55;",
     ):

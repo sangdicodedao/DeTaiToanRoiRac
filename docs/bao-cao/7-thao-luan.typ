@@ -27,7 +27,7 @@
 - *Bỏ dấu làm tăng nhầm lẫn.* Truy vấn không dấu ngắn khớp nhiều chữ khác nghĩa; xếp hạng giảm bớt nhưng không khử hết.
 - *Chịu lỗi hai chữ với từ ngắn* trả về hàng nghìn biến thể, nên vừa chậm vừa nhiễu; xếp hạng chỉ dùng 64 biến thể gần nhất, và giao diện nói rõ điều đó.
 - *Lean không chứng minh mã đang chạy*, chỉ chứng minh mô hình của nó. Khoảng cách giữa hai bên được thu hẹp bằng phép đối chiếu ngẫu nhiên, không khép lại hoàn toàn.
-- *Chưa thử hết môi trường.* Tệp thử phần lớn do chương trình tạo ra, còn ít tệp thật từ Word và máy quét. iPhone mới thử trên máy giả lập, trình đọc màn hình mới kiểm qua mã trang.
+- *Chưa thử hết môi trường.* Tệp thử phần lớn do chương trình tạo ra, còn ít tệp thật từ Word và máy quét. iPhone mới thử trên máy giả lập; khả năng tiếp cận mới kiểm bằng công cụ, chưa có người dùng trình đọc màn hình nào thử.
 
 == Rủi ro khi áp dụng thực tế
 

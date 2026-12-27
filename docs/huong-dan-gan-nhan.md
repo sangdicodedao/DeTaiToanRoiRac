@@ -7,18 +7,22 @@ cần mở [trang Đánh giá](https://sangdicodedao.github.io/DeTaiToanRoiRac/#
 
 ## Khối lượng
 
-60 truy vấn, mỗi truy vấn khoảng 20 tài liệu, tổng cộng 1 178 nhãn cho mỗi người. Mỗi nhãn mất 10 đến 20 giây (đọc tên bài và
-đoạn trích là đủ với đa số), nên mỗi người cần khoảng 3 đến 6 giờ. Nên chia thành nhiều buổi, mỗi buổi 10 truy vấn. Nhãn được
-lưu ngay khi bấm; đóng máy lúc nào cũng được.
+60 truy vấn, mỗi truy vấn khoảng 11 tài liệu, tổng cộng 651 tài liệu. Mỗi nhãn mất 10 đến 20 giây (đọc tên bài và đoạn trích là
+đủ với đa số). Nhãn được lưu ngay khi bấm; đóng máy lúc nào cũng được.
 
-**Bốn người thì chia đôi được.** Hai người gán 30 truy vấn đầu (577 nhãn mỗi người); hai người kia gán 30 truy vấn sau (601 nhãn),
-bắt đầu bằng cách bấm vào truy vấn "số nguyên tố" trong danh sách. Mỗi truy vấn vẫn có nhãn của đúng hai người độc lập, còn thời
-gian của mỗi người giảm một nửa. Báo cáo ghi kappa của từng cặp. Trang Đánh giá vẫn đếm cả phần của cặp kia vào số truy vấn chưa
-gán; gán xong phần mình là xong. Chọn cách này thì sửa phần việc của từng người trong `docs/nhom.toml` cho khớp.
+| Cách chia | Mỗi người gán | Thời gian mỗi người |
+|---|---|---|
+| **Bốn người, hai cặp (nên chọn)** | 30 truy vấn: 314 hoặc 337 nhãn | khoảng 1 đến 2 giờ |
+| Hai người, đủ 60 truy vấn | 651 nhãn | khoảng 2 đến 4 giờ |
+| Hai người, vừa đủ 50 truy vấn đầu danh sách | 530 nhãn | khoảng 1,5 đến 3 giờ |
 
-Đề tài chỉ cần 50 truy vấn. Muốn làm vừa đủ thì cả hai cùng gán 50 truy vấn đầu danh sách: tập lệnh chỉ tính những truy vấn có
-nhãn của hai người. Truy vấn nào cả hai cùng thấy không rõ nghĩa thì có thể bỏ, nhưng phải bỏ **trước** khi gán, không phải sau
-khi đã xem kết quả.
+**Bốn người thì chia thế này.** Hai người gán 30 truy vấn đầu; hai người kia gán 30 truy vấn sau, bắt đầu bằng cách bấm vào truy
+vấn "số nguyên tố" trong danh sách. Mỗi truy vấn vẫn có nhãn của đúng hai người độc lập. Báo cáo ghi kappa của từng cặp. Trang
+Đánh giá vẫn đếm cả phần của cặp kia vào số truy vấn chưa gán; gán xong phần mình là xong. Bảng phân công của báo cáo đang ghi
+theo cách này; chia cách khác thì sửa trong `docs/nhom.toml`.
+
+Tập lệnh chỉ tính những truy vấn có nhãn của hai người, và đề tài cần ít nhất 50 truy vấn như vậy. Truy vấn nào cả hai cùng thấy
+không rõ nghĩa thì có thể bỏ, nhưng phải bỏ **trước** khi gán, không phải sau khi đã xem kết quả.
 
 ## Thang điểm
 
@@ -47,7 +51,7 @@ Phân vân giữa hai mức thì mở bài ra đọc (bấm vào tên bài). V�
 **1. Mở trang Đánh giá** tại <https://sangdicodedao.github.io/DeTaiToanRoiRac/#/danh-gia>, ghi tên của mình, bấm **Bắt đầu gán
 nhãn**. Mỗi người làm trên máy của mình, điện thoại cũng được, và luôn ghi đúng một tên. Nhận link qua Zalo hay Messenger thì mở
 nó bằng Chrome hoặc Safari: cửa sổ web nằm trong các ứng dụng ấy có thể không giữ nhãn và không cho tải tệp về. Truy vấn và danh
-sách cần gán ở đây trùng khít với bản cài trên máy, đủ 1 178 tài liệu.
+sách cần gán ở đây trùng khít với bản cài trên máy, đủ 651 tài liệu.
 
 **2. Gán nhãn.** Bấm một trong ba mức, hoặc chọn tài liệu rồi gõ phím `0`, `1`, `2`; trang tự chuyển sang tài liệu kế tiếp. Gán
 đủ thì bấm **Truy vấn kế tiếp**. Buổi sau, nút **Bắt đầu gán nhãn** mở lại truy vấn bỏ dở, rồi đi tiếp từ chỗ đã gán tới.
@@ -67,7 +71,7 @@ thiếu" thì đó là bản cuối.
 Lỡ mất nhãn trong trình duyệt thì không phải làm lại: mở tệp CSV của buổi trước xem đã gán tới truy vấn nào, chọn truy vấn kế sau
 trên trang Đánh giá rồi gán tiếp, và để cả tệp cũ lẫn tệp mới vào thư mục. Tập lệnh gộp chúng lại, và dừng nếu hai tệp trái nhau.
 
-**5. Tính kết quả và dựng lại báo cáo.** Không cần kho 100 000 bài: thứ hạng mà bốn hệ thống cho từng truy vấn đã ghi sẵn trong
+**5. Tính kết quả và dựng lại báo cáo.** Không cần kho 100 000 bài: thứ hạng mà các hệ thống cho từng truy vấn đã ghi sẵn trong
 `experiments/queries/`. Máy cần các gói kiểm thử, thực nghiệm (cách cài ghi trong README) và Word hoặc LibreOffice:
 
 ```

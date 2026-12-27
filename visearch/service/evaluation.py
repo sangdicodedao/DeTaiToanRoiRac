@@ -3,6 +3,9 @@
 Quy trình gộp (pooling) như ở TREC: với mỗi truy vấn, lấy hợp các kết quả đầu của mọi hệ thống, xáo
 trộn rồi đưa cho từng người gán nhãn độc lập, để họ không biết tài liệu do hệ thống nào trả về và
 đứng thứ mấy. Kết quả của hệ thống ngoài (Lucene) được đọc từ các tệp JSON trong thư mục ``runs``.
+
+TF-IDF không có mặt ở đây: mười kết quả đầu của nó hầu như không trùng với hệ thống nào khác, nên gộp nó vào thì số
+nhãn phải gán gần gấp đôi, trong khi nó đã được so với BM25 bằng những truy vấn có sẵn đáp án (E13, E16).
 """
 
 from __future__ import annotations
@@ -64,7 +67,6 @@ def systems(engine: SearchEngine, runs_folder: Path) -> dict[str, System]:
     found: dict[str, System] = {
         "ViSearch BM25": ours(Options()),
         "ViSearch BM25, không cộng điểm tên bài": ours(Options(titles=False)),
-        "ViSearch TF-IDF": ours(Options(model="tfidf")),
     }
     for path in sorted(runs_folder.glob("*.json")):
         try:

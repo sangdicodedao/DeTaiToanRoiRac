@@ -44,6 +44,7 @@ dùng để so trước với sau.
 | 31 | Bỏ chữ "trừ T2" | 27/12 |
 | 32 | Mở link như người chấm | 27/12 |
 | 33 | Dùng trang này mà không nhìn, không cầm chuột | 27/12 |
+| 34 | Bớt gần nửa số nhãn phải gán | 27/12 |
 
 ---
 
@@ -1719,3 +1720,46 @@ AA đòi 4,5.
 thao tác và 5 ca soi; độ phủ nhánh của lõi giữ nguyên 903/908. GitHub chạy bộ soi này ở mỗi lần cập nhật mã.
 
 **Ý nghĩa.** Giao diện nhìn thì đẹp vẫn có thể nói sai với người không nhìn nó. Muốn biết thì phải đọc đúng thứ họ nghe, chứ không đọc ảnh chụp màn hình.
+
+## Chặng 34. Bớt gần nửa số nhãn phải gán
+
+**Mục tiêu.** N4 là yêu cầu duy nhất còn chờ con người. Phần ấy không làm thay được, nhưng xem được có nhãn nào phải gán mà không phép so nào cần tới.
+
+### Đếm xem nhãn đến từ đâu
+
+Danh sách gộp mười kết quả đầu của bốn hệ thống. Bỏ từng hệ thống ra rồi đếm lại:
+
+| Danh sách gộp | Số tài liệu phải gán |
+|---|---|
+| cả bốn hệ thống | 1 178 |
+| bỏ BM25 không cộng điểm tên bài | 1 175 |
+| bỏ Lucene | 1 162 |
+| bỏ BM25 | 1 147 |
+| bỏ TF-IDF | 651 |
+
+Riêng TF-IDF đòi 527 nhãn mà không hệ thống nào khác dùng tới. Nó không xét độ dài nên đưa những bài rất dài lên đầu, hầu như không trùng với ba hệ thống
+kia. Trong khi đó N4 hỏi BM25 của ViSearch có kém Lucene không, còn BM25 hơn TF-IDF bao nhiêu thì E13 và E16 đã trả lời bằng 1 500 truy vấn và 3 769 câu hỏi có
+sẵn đáp án. Vậy TF-IDF ra khỏi danh sách.
+
+Có làm phép so N4 lỏng đi không? Không. Hai hệ thống được so đều có đủ nhãn cho mười kết quả đầu của mình, và ở mỗi truy vấn, nDCG@10 của hai bên chia cho cùng
+một mẫu số là thứ tự lý tưởng. Nếu có bài liên quan mà chỉ TF-IDF tìm ra thì thiếu nó, mẫu số nhỏ đi: bên nào hơn vẫn hơn, còn độ lệch hiện ra rõ hơn chứ không
+bị che bớt.
+
+Việc này phải làm **trước khi có nhãn nào**. Đổi danh sách sau khi đã thấy kết quả thì thành chọn số.
+
+Bốn người chia hai cặp thì mỗi người còn 314 hoặc 337 nhãn, khoảng một đến hai giờ. Bảng phân công của báo cáo và bản hướng dẫn ghi theo cách này.
+
+### Đọc báo cáo như người chấm
+
+Đọc trọn 40 trang, kiểm lại từng chứng minh, từng ví dụ tính tay và tổng của các bảng. Các chứng minh đứng vững. Có ba chỗ viết chưa đủ chặt:
+
+- Mục 4.6 dùng E[i, j] mà chưa nói nó là gì. Nay có định nghĩa và hai biên.
+- Mệnh đề 2.1 nói mỗi phép trên hai từ máy là một lệnh. Với phép hiệu thì điều đó chỉ hiển nhiên khi gọi tên lệnh ấy ra: ANDN.
+- Chương 7 còn ghi trình đọc màn hình "mới kiểm qua mã trang", là tình trạng trước chặng 33. Cái thật sự còn thiếu là một người dùng trình đọc màn hình.
+
+**Bằng chứng.** Lập lại danh sách từ đầu: thứ hạng của Lucene trùng từng byte với lần trước, thứ hạng của hai cấu hình ViSearch cũng vậy. Một ca kiểm mới đọc danh
+sách thật rồi đối chiếu mọi con số trong bản hướng dẫn; một ca khác đòi kết quả đã lưu phải đúng bằng những hệ thống mà trang Đánh giá gộp. Đưa tệp cũ vào thì cả
+hai cùng trượt. 963 ca đạt, độ phủ nhánh của lõi vẫn là 903/908. Sau khi đưa bản sửa của chặng 33 lên, bộ soi khả năng tiếp cận chạy 36 lượt trên link công khai
+và không còn vi phạm nào.
+
+**Ý nghĩa.** Trước khi nhờ người khác làm một việc, hãy hỏi kết quả nào cần tới nó.

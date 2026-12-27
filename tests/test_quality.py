@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from visearch.core.engine import SearchEngine
 from visearch.service import evaluation
 from visearch.service.app import create_app
 
@@ -36,12 +37,12 @@ def quality(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
     return importlib.import_module("quality")
 
 
-def test_saved_runs_are_the_ones_people_grade(quality: ModuleType) -> None:
+def test_saved_runs_are_the_ones_people_grade(quality: ModuleType, tmp_path: Path) -> None:
     """Đổi công thức xếp hạng thì phải chạy lại ``quality.py prepare``, để danh sách cần gán và kết quả đi cùng nhau."""
     runs = quality.saved_runs()
     topics = [query for query, _ in quality.read_topics()]
     pool = json.loads((EXPERIMENTS / "results" / "pool.json").read_text(encoding="utf-8"))
-    assert len(runs) == 4
+    assert list(runs) == [*evaluation.systems(SearchEngine(), tmp_path), quality.LUCENE], "đúng những gì ứng dụng gộp"
     assert len(topics) == pool["topics"] >= 50
     assert sum(len(evaluation.pool(query, runs.values())) for query in topics) == pool["judgments_per_person"]
 

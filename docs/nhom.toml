@@ -10,23 +10,23 @@ khai_bao = ""
 [[thanh_vien]]
 ten = "Vũ Toàn Thắng"
 ma_sinh_vien = "25112106"
-phan_viec = "Gán nhãn 60 truy vấn (người thứ nhất); kiểm lại chứng minh T1, T2"
+phan_viec = "Gán nhãn 30 truy vấn đầu; kiểm lại chứng minh T1, T2"
 dong_gop = ""
 
 [[thanh_vien]]
 ten = "Phạm Tiến Sang"
 ma_sinh_vien = "25112105"
-phan_viec = "Trưởng nhóm: chốt yêu cầu, duyệt giao diện, quản lý kho mã và bản trực tuyến; kiểm lại chứng minh T3, T5; chạy lại toàn bộ thực nghiệm; duyệt pull request; phát hành v1.0"
+phan_viec = "Trưởng nhóm: chốt yêu cầu, duyệt giao diện, quản lý kho mã và bản trực tuyến; gán nhãn 30 truy vấn sau; kiểm lại chứng minh T3, T5; chạy lại toàn bộ thực nghiệm; duyệt pull request; phát hành v1.0"
 dong_gop = ""
 
 [[thanh_vien]]
 ten = "Nguyễn Đức Việt"
 ma_sinh_vien = "25112206"
-phan_viec = "Gán nhãn 60 truy vấn (người thứ hai); kiểm lại chứng minh T4 và ví dụ tính tay"
+phan_viec = "Gán nhãn 30 truy vấn đầu; kiểm lại chứng minh T4 và ví dụ tính tay"
 dong_gop = ""
 
 [[thanh_vien]]
 ten = "Nguyễn Đăng Anh"
 ma_sinh_vien = "25112005"
-phan_viec = "Kiểm lại chứng minh T6 và phần cập nhật tăng dần (Mệnh đề 7.1, 7.2); dùng thử bằng tệp thật trên máy tính và điện thoại; xem lại và lồng tiếng video demo"
+phan_viec = "Gán nhãn 30 truy vấn sau; kiểm lại chứng minh T6 và phần cập nhật tăng dần (Mệnh đề 7.1, 7.2); dùng thử bằng tệp thật trên máy tính và điện thoại; xem lại và lồng tiếng video demo"
 dong_gop = ""

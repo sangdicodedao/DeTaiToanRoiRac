@@ -109,7 +109,7 @@ Giao nhảy đạt cận dưới này sai khác một hằng số nhân, nên t�
 
 #menh-de("2.1", ten: [tập hợp là xâu bit])[Ánh xạ $A |-> chi_A$ là song ánh từ các tập con của ${0, ..., N-1}$ tới các xâu $N$ bit. Bit thứ $x$ của $A inter B$, $A union B$, $A without B$ lần lượt là $chi_A (x) and chi_B (x)$, $chi_A (x) or chi_B (x)$, $chi_A (x) and not chi_B (x)$. Trên máy 64 bit, mỗi phép tốn $ceil(N\/64)$ phép tính từ máy, không phụ thuộc $abs(A)$, $abs(B)$.]
 
-#chung-minh[Từ xâu bit đọc lại được tập nên ánh xạ là song ánh. $x in A inter B$ khi và chỉ khi $x in A$ và $x in B$, tức khi cả hai bit bằng 1; hai phép còn lại tương tự. Mỗi từ máy chứa 64 bit, và mỗi phép trên hai từ máy là một lệnh.]
+#chung-minh[Từ xâu bit đọc lại được tập nên ánh xạ là song ánh. $x in A inter B$ khi và chỉ khi $x in A$ và $x in B$, tức khi cả hai bit bằng 1; hai phép còn lại tương tự. Mỗi từ máy chứa 64 bit, và mỗi phép trên hai từ máy là một lệnh: AND, OR, ANDN.]
 
 Danh sách số 32 bit chiếm $32 abs(A)$ bit còn xâu bit luôn chiếm $N$ bit, nên xâu bit gọn hơn khi mật độ $abs(A)\/N > 1\/32$. ViSearch dùng xâu bit ở ba chỗ: tập tài liệu còn dùng, phần bù ở gốc kế hoạch, và hợp của từ ba danh sách trở lên.
 
@@ -337,7 +337,7 @@ Một _phép gióng_ của hai xâu $x$, $y$ là dãy cột $(a_i, b_i)$, mỗi 
   _Bất đẳng thức tam giác._ Lấy phép gióng tối ưu $alpha$ của $(x, y)$ và $beta$ của $(y, z)$. Hàng dưới của $alpha$ và hàng trên của $beta$, sau khi bỏ $epsilon$, cùng là $y$. Trộn hai phép gióng từ trái sang phải: cột $(a, epsilon)$ của $alpha$ cho bộ ba $(a, epsilon, epsilon)$; cột $(epsilon, e)$ của $beta$ cho $(epsilon, epsilon, e)$; hai cột cùng ứng với chữ thứ $k$ của $y$ cho $(a, y_k, e)$. Bỏ thành phần giữa và bỏ các cột $(epsilon, epsilon)$ thì được một phép gióng của $(x, z)$. Áp dụng bất đẳng thức tam giác của $c$ cho từng bộ ba, chi phí của nó không quá chi phí của $alpha$ cộng chi phí của $beta$.
 ]
 
-$"ed"$ được tính bằng quy hoạch động của Wagner và Fischer @wagner-fischer: cột cuối của phép gióng tối ưu chỉ có ba dạng (thay, xóa, chèn), nên $E[i, j]$ là số nhỏ nhất trong $E[i-1, j-1] + c(x_i, y_j)$, $E[i-1, j] + 2$ và $E[i, j-1] + 2$. Thời gian là $O(abs(x) dot abs(y))$, bộ nhớ là $O(abs(y))$ vì chỉ nhớ một hàng. Nếu giả thuyết SETH đúng thì không có thuật toán nào nhanh hơn hẳn về bậc @backurs-indyk, nên hướng đáng làm là giảm số lần tính khoảng cách.
+$"ed"$ được tính bằng quy hoạch động của Wagner và Fischer @wagner-fischer: cột cuối của phép gióng tối ưu chỉ có ba dạng (thay, xóa, chèn), nên chi phí nhỏ nhất $E[i, j]$ để đổi $i$ chữ đầu của $x$ thành $j$ chữ đầu của $y$ là số nhỏ nhất trong $E[i-1, j-1] + c(x_i, y_j)$, $E[i-1, j] + 2$ và $E[i, j-1] + 2$, với hai biên $E[i, 0] = 2 i$ và $E[0, j] = 2 j$. Thời gian là $O(abs(x) dot abs(y))$, bộ nhớ là $O(abs(y))$ vì chỉ nhớ một hàng. Nếu giả thuyết SETH đúng thì không có thuật toán nào nhanh hơn hẳn về bậc @backurs-indyk, nên hướng đáng làm là giảm số lần tính khoảng cách.
 
 === Cây BK
 
