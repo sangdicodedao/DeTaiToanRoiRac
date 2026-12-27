@@ -26,7 +26,9 @@ JOBS = max(1, (os.cpu_count() or 2) // 2)
 
 
 def pytest(*options: str, **settings: str) -> dict[str, Any]:
-    """Chạy cả bộ kiểm thử trên nhiều tiến trình; trả về số ca đạt, số ca bỏ qua và thời gian."""
+    """Chạy cả bộ kiểm thử trên nhiều tiến trình; trả về số ca đạt, số ca bỏ qua, số luồng thao tác đã chạy trong
+    trình duyệt và thời gian.
+    """
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / "report.xml"
         command = [sys.executable, "-X", "utf8", "-m", "pytest", "-q", "-n", str(JOBS), f"--junitxml={path}", *options]
@@ -35,9 +37,14 @@ def pytest(*options: str, **settings: str) -> dict[str, Any]:
         if done.returncode:
             raise SystemExit("Có ca kiểm thử trượt.")
         suites = list(ElementTree.parse(path).getroot().iter("testsuite"))
-    skipped = sum(int(suite.get("skipped", 0)) for suite in suites)
-    total = sum(int(suite.get("tests", 0)) for suite in suites)
-    return {"passed": total - skipped, "skipped": skipped, "seconds": round(perf_counter() - started, 1)}
+    cases = [case for suite in suites for case in suite.iter("testcase")]
+    done_cases = [case.get("name", "") for case in cases if case.find("skipped") is None]
+    return {
+        "passed": len(done_cases),
+        "skipped": len(cases) - len(done_cases),
+        "browser_flows": sum(name.startswith("test_scenario[") for name in done_cases),
+        "seconds": round(perf_counter() - started, 1),
+    }
 
 
 def main() -> None:

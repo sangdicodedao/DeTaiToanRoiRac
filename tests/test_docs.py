@@ -158,7 +158,10 @@ def test_the_report_follows_the_labels(labelled: bool, tmp_path: Path, monkeypat
     quality = {
         "n_topics": 57,
         "systems": [{"system": "Lucene BM25", "precision": 0.5, "map": 0.4, "ndcg": 0.6, "judged_ratio": 1.0}],
-        "agreement": [{"a": "An", "b": "Bình", "count": 1178, "kappa": 0.613}],
+        "agreement": [
+            {"a": "An", "b": "Bình", "count": 577, "kappa": 0.613},
+            {"a": "Chi", "b": "Dũng", "count": 601, "kappa": 0.549},
+        ],
         "ndcg_minus_lucene": {"mean": 0.0123, "low": -0.0045, "high": 0.0291},
     }
     (results / "quality.json").unlink(missing_ok=True)
@@ -171,5 +174,9 @@ def test_the_report_follows_the_labels(labelled: bool, tmp_path: Path, monkeypat
     monkeypatch.setattr(report, "SOURCE", tmp_path / "docs" / "bao-cao")
     words = " ".join(node["c"] for node in report.nodes(report.read_source(), "Str"))
     assert bool(re.findall(r"chưa gán|Chưa xong:|còn thiếu là nhãn", words)) is not labelled
-    for said in ("kappa bằng 0,61", "với kappa 0,61", "57 truy vấn có nhãn của hai người, kappa 0,61"):
+    for said in (
+        "An và Bình gán cùng 577 tài liệu, kappa bằng 0,61; Chi và Dũng gán cùng 601 tài liệu, kappa bằng 0,55.",
+        "57 truy vấn có nhãn của hai người (kappa 0,61 và 0,55), nDCG@10",
+        "57 truy vấn có nhãn của hai người, kappa 0,61 và 0,55;",
+    ):
         assert (said in words) is labelled

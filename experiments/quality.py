@@ -5,13 +5,14 @@
     python experiments/quality.py known-item --lucene-python ... --lucene-index ...
 
 prepare     nạp 60 truy vấn trong queries/topics.txt vào kho, ghi kết quả của Lucene ra queries/lucene_run.json
-            và chép vào thư mục runs của kho, để danh sách gán nhãn gộp cả tài liệu do Lucene tìm được. Số nhãn cần
-            gán được ghi ra results/pool.json. Sau đó hai người mở trang Đánh giá, mỗi người tự gán nhãn mà không
-            xem nhãn của nhau, rồi tải bảng nhãn về thư mục queries. Đề tài cần ít nhất 50 truy vấn; được bỏ những
-            truy vấn thấy không rõ nghĩa.
+            và chép vào thư mục runs của kho, để danh sách gán nhãn gộp cả tài liệu do Lucene tìm được. Kết quả của
+            ViSearch được ghi ra queries/visearch_runs.json, số nhãn cần gán ra results/pool.json. Sau đó hai người
+            mở trang Đánh giá, mỗi người tự gán nhãn mà không xem nhãn của nhau, rồi tải bảng nhãn về thư mục
+            queries. Đề tài cần ít nhất 50 truy vấn; được bỏ những truy vấn thấy không rõ nghĩa.
 report      tính lại kappa, Precision@10, MAP, nDCG@10 từ mọi tệp queries/*judgments*.csv, và hiệu nDCG@10 so với
             Lucene kèm khoảng tin cậy 95% (lấy mẫu lại theo truy vấn). Truy vấn mới có một người gán thì chưa tính.
-            Không cần cài Lucene.
+            Hai cặp chia nhau danh sách thì kappa được tính cho từng cặp. Mọi thứ cần dùng nằm trong queries, nên
+            không cần kho và không cần Lucene.
 known-item  phép thử không cần người gán nhãn: truy vấn được tạo từ một bài, đáp án là chính bài đó. Đây là số
             liệu bổ trợ, không thay cho nhãn của người.
 """
@@ -26,7 +27,6 @@ import random
 import shutil
 from collections import defaultdict
 from collections.abc import Callable
-from pathlib import Path
 
 import numpy as np
 from common import CORPUS, QUERIES, SEED, add_lucene_options, ask_lucene, open_engine, save, summary
@@ -41,6 +41,7 @@ LUCENE = "Lucene BM25"
 OURS = "ViSearch BM25"
 JUDGMENTS = "*judgments*.csv"
 LUCENE_RUN = QUERIES / "lucene_run.json"
+OUR_RUNS = QUERIES / "visearch_runs.json"
 RESAMPLES = 10_000
 
 
@@ -64,18 +65,27 @@ def prepare(args: argparse.Namespace) -> None:
     results = {query: row["docs"] for (query, _), row in zip(topics, found["queries"], strict=True)}
     LUCENE_RUN.write_text(json.dumps({"system": LUCENE, "results": results}, ensure_ascii=False), encoding="utf-8")
 
-    runs = evaluation.systems(open_engine(), share_lucene_run())
+    folder = CORPUS / "runs"
+    folder.mkdir(exist_ok=True)
+    shutil.copyfile(LUCENE_RUN, folder / "lucene.json")
+
+    runs = evaluation.systems(open_engine(), folder)
+    ours = [
+        {"system": name, "results": {query: run(query) for query, _ in topics}}
+        for name, run in runs.items()
+        if name != LUCENE
+    ]
+    OUR_RUNS.write_text(json.dumps(ours, ensure_ascii=False), encoding="utf-8")
     sizes = [len(evaluation.pool(query, runs.values())) for query, _ in topics]
     print(f"Đã nạp {len(topics)} truy vấn. Mỗi người cần gán {sum(sizes)} nhãn, "
           f"trung bình {np.mean(sizes):.1f} tài liệu mỗi truy vấn (nhiều nhất {max(sizes)}).")  # fmt: skip
     save("pool", {"topics": len(topics), "judgments_per_person": sum(sizes), "docs_per_topic": summary(sizes)})
 
 
-def share_lucene_run() -> Path:
-    folder = CORPUS / "runs"
-    folder.mkdir(exist_ok=True)
-    shutil.copyfile(LUCENE_RUN, folder / "lucene.json")
-    return folder
+def saved_runs() -> dict[str, evaluation.System]:
+    """Tên hệ thống -> cách lấy kết quả mà nó cho lúc lập danh sách gán nhãn."""
+    runs = [*json.loads(OUR_RUNS.read_text(encoding="utf-8")), json.loads(LUCENE_RUN.read_text(encoding="utf-8"))]
+    return {run["system"]: run["results"].get for run in runs}
 
 
 def report(_: argparse.Namespace) -> None:
@@ -86,11 +96,13 @@ def report(_: argparse.Namespace) -> None:
         )
     number = {query: i for i, (query, _) in enumerate(read_topics())}
     grades: dict[tuple[int, int, str], int] = {}  # hai tệp có thể cùng chứa một nhãn, nhưng không được trái nhau
+    spelling: dict[tuple[str, ...], str] = {}  # hôm nay ghi "An", hôm sau ghi "an" thì vẫn là một người
     for path in files:
         with path.open(encoding="utf-8-sig", newline="") as file:
             rows = list(csv.DictReader(file))
         for row in rows:
             query, annotator = evaluation.from_cell(row["query"]), evaluation.from_cell(row["annotator"])
+            annotator = spelling.setdefault(tuple(tokenize(annotator)), annotator)
             if query not in number:
                 continue
             key, grade = (number[query], int(row["doc_id"]), annotator), int(row["grade"])
@@ -109,8 +121,7 @@ def report(_: argparse.Namespace) -> None:
         for (topic, doc, annotator), grade in grades.items()
         if topic in shared
     ]
-    runs = evaluation.systems(open_engine(), share_lucene_run())
-    result = evaluation.evaluate_systems(topics, judgments, runs, 10)
+    result = evaluation.evaluate_systems(topics, judgments, saved_runs(), 10)
     queries = {i: query for query, i in number.items()}
     for row in result["unfinished"]:
         print(f"  {row['annotator']} còn {row['left']} tài liệu chưa gán ở “{queries[row['topic_id']]}”.")

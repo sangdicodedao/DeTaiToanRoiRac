@@ -15,8 +15,9 @@ const ENOUGH = 50; // ít truy vấn hơn thì điểm trung bình còn dao đ�
 const NAME_KEY = "visearch.annotator";
 const savedName = () => (storage.getItem(NAME_KEY) ?? "").trim();
 
-/** Các truy vấn mà người này chưa gán nhãn nào. */
-const untouched = (topics, person) => topics.filter((topic) => !(person in topic.judged));
+/** Các truy vấn mà người này chưa gán nhãn nào, tìm vòng từ sau truy vấn ở vị trí `at`. */
+const untouched = (topics, person, at) =>
+  [...topics.slice(at + 1), ...topics.slice(0, Math.max(at, 0))].filter((topic) => !(person in topic.judged));
 
 function verdict(kappa) {
   if (kappa >= 0.8) return "rất cao";
@@ -60,11 +61,15 @@ export const EvaluationPage = {
     watch(name, (value) => storage.setItem(NAME_KEY, value));
 
     const person = computed(() => name.value.trim());
-    // Truy vấn đang gán dở đứng trước những truy vấn chưa động tới.
-    const left = computed(() => [
-      ...props.data.report.unfinished.filter((row) => row.annotator === person.value).map((row) => row.topic_id),
-      ...untouched(props.data.topics, person.value).map((topic) => topic.id),
-    ]);
+    // Truy vấn đang gán dở đứng trước, rồi tới những truy vấn chưa động tới, kể từ sau truy vấn xa nhất đã gán.
+    const left = computed(() => {
+      const { topics, report } = props.data;
+      const furthest = topics.map((topic) => person.value in topic.judged).lastIndexOf(true);
+      return [
+        ...report.unfinished.filter((row) => row.annotator === person.value).map((row) => row.topic_id),
+        ...untouched(topics, person.value, furthest).map((topic) => topic.id),
+      ];
+    });
     function progress(topic, annotator, n) {
       const { unfinished } = props.data.report;
       const row = unfinished.find((row) => row.topic_id === topic.id && row.annotator === annotator);
@@ -200,9 +205,7 @@ export const JudgingPage = {
     if (at < 0) throw new ApiError("Truy vấn này không còn trong danh sách.");
     const annotator = savedName();
     const pool = annotator ? await get(`/api/topics/${argument}/pool`, { annotator }, signal) : [];
-    // Truy vấn kế tiếp mà người này chưa gán, tìm vòng từ truy vấn hiện tại.
-    const following = [...topics.slice(at + 1), ...topics.slice(0, at)];
-    return { topic: topics[at], annotator, pool, next: untouched(following, annotator)[0] };
+    return { topic: topics[at], annotator, pool, next: untouched(topics, annotator, at)[0] };
   },
   setup(props) {
     const name = ref("");

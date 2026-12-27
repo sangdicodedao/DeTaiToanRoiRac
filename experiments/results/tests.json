@@ -1,5 +1,5 @@
 {
- "measured_at": "2026-12-26T23:36",
+ "measured_at": "2026-12-27T00:07",
  "machine": {
   "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
   "ram_gb": 15.7,
@@ -11,14 +11,16 @@
   "pyroaring": "1.2.0"
  },
  "compiled": {
-  "passed": 950,
+  "passed": 953,
   "skipped": 0,
-  "seconds": 103.8
+  "browser_flows": 42,
+  "seconds": 109.9
  },
  "interpreted": {
-  "passed": 905,
-  "skipped": 45,
-  "seconds": 78.5
+  "passed": 907,
+  "skipped": 46,
+  "browser_flows": 0,
+  "seconds": 87.5
  },
  "core_branches": {
   "covered": 903,

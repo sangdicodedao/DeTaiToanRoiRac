@@ -36,8 +36,9 @@ function ask(method, target, headers, content) {
   return new Promise((resolve) => answers.set(asked, resolve));
 }
 
-/** Nhớ số tài liệu sau mỗi lần kho đổi, để lần sau trang đầu hiện đúng số ấy ngay cả khi kho chưa mở xong. */
+/** Kho vừa đổi: xin trình duyệt đừng tự dọn nó khi ổ đĩa đầy, và nhớ số tài liệu để lần sau trang đầu hiện đúng ngay. */
 async function remember() {
+  navigator.storage.persist();
   const [, , body] = await ask("GET", COUNT, [], new ArrayBuffer(0));
   storage.setItem(name, JSON.parse(new TextDecoder().decode(body)).total);
 }

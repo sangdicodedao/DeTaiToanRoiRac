@@ -57,9 +57,15 @@ export async function patternsReachTheMiddleOfAWord(open) {
 
 /** Tệp và nhãn còn nguyên sau khi tải lại trang; thẻ mở sau không ghi đè lên thẻ mở trước; tải được bảng nhãn; xóa được. */
 export async function whatTheUserAddsIsKept(open) {
-  const page = await open("#/tai-lieu");
+  const asked = () => Boolean(globalThis.asked); // đã xin trình duyệt giữ kho lâu dài chưa
+  const page = await open("#/tai-lieu", {
+    setup: () => (navigator.storage.persist = async () => (globalThis.asked = true)),
+  });
+  await page.until(() => document.querySelector(".strip").innerText === "");
+  assert.equal(await page.run(asked), false, "chưa có gì đáng giữ thì không hỏi");
   await give(page, { "Sổ gieo mạ.txt": "Gieo mạ ngày mồng ba, đặt tên là zirconitoba." });
   await says(page, ".reports", "Đã thêm 1 tài liệu");
+  assert.equal(await page.run(asked), true);
   await page.run(async () => {
     const send = (method, path, body) =>
       fetch(path, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });

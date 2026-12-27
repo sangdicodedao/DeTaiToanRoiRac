@@ -66,7 +66,7 @@ Trên Windows có thể nhấp đúp `run.bat`. Người quen Docker thì chạy
     [N3], [Trung vị Boole #so(tre.library.at("Boole, 10 kết quả đầu").median) ms; top-10 #so(tre.library.at("xếp hạng BM25").median) ms, p95 #so(tre.library.at("xếp hạng BM25").p95) ms. So với Lucene: #so(lu.slower_than_pyserini) lần về thời gian, #so(lu.size_ratio) lần về dung lượng], [E3, E6, E8],
     [N4], if co-nhan {
       let cl = ket-qua("quality")
-      [#so(cl.n_topics) truy vấn có nhãn của hai người, kappa #so(cl.agreement.first().kappa)\; nDCG\@10 trừ của Lucene: #so(cl.ndcg_minus_lucene.mean, le: 3)]
+      [#so(cl.n_topics) truy vấn có nhãn của hai người, kappa #kappa-nguoi(cl)\; nDCG\@10 trừ của Lucene: #so(cl.ndcg_minus_lucene.mean, le: 3)]
     } else [*Chưa xong:* #so(ket-qua("pool").topics) truy vấn, danh sách tài liệu và công cụ tính đã sẵn sàng, còn chờ hai người gán nhãn. Trên #so(hoi.XQuAD.questions + hoi.MKQA.questions) câu hỏi có sẵn đáp án thì không kém Lucene], [@chat-luong, E16],
     [M1–M3], [Phát biểu hình thức, tính đúng, thời gian và bộ nhớ trong trường hợp xấu nhất], [@mo-hinh, @thuat-toan],
     [M4, M5, M7], [Top-$k$ chính xác; thứ tự giao tham lam cách tối ưu trung bình #phan-tram(ket-qua("order").ratio_to_best.trộn.at("tham lam").mean - 1)\; ba loại khẳng định; cận dưới và độ khó], [E14, @bang-m5, Mệnh đề 1.5, 3.4, 4.4],

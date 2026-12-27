@@ -29,6 +29,7 @@
   (if x < 0 and tron > 0 { "−" } else { "" }) + than
 }
 #let phan-tram(x, le: 1) = so(100 * x, le: le) + "%"
+#let kappa-nguoi(cl) = cl.agreement.map(h => so(h.kappa)).join(" và ") // nhóm chia hai cặp thì có hai số
 
 /// Chỗ nhóm phải điền. report.py tô đỏ những chữ này.
 #let can-dien(loi) = underline[\[#loi\]]

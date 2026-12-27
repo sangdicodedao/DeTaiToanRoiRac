@@ -83,8 +83,8 @@ def fill(folder: Path) -> None:
     library.add("Nhật ký đồng áng", "\n".join(diary), "nhat-ky.txt")
     long_name = "BAO_CAO_TONG_KET_NAM_HOC_2025_2026_PHONG_DAO_TAO_VA_CONG_TAC_SINH_VIEN_BAN_CHINH_THUC"
     library.add(long_name, "Lúa đã gặt xong.", f"{long_name}.txt")
-    library.store.add_topic("lúa", "")
-    library.store.add_topic('lúa 14" gió', "")
+    for query in ("lúa", 'lúa 14" gió', "nắng nhẹ"):
+        library.store.add_topic(query, "")
     library.save()
     library.close()
 

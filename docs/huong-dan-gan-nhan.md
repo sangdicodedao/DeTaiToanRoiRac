@@ -11,9 +11,14 @@ cần mở [trang Đánh giá](https://sangdicodedao.github.io/DeTaiToanRoiRac/#
 đoạn trích là đủ với đa số), nên mỗi người cần khoảng 3 đến 6 giờ. Nên chia thành nhiều buổi, mỗi buổi 10 truy vấn. Nhãn được
 lưu ngay khi bấm; đóng máy lúc nào cũng được.
 
+**Bốn người thì chia đôi được.** Hai người gán 30 truy vấn đầu (577 nhãn mỗi người); hai người kia gán 30 truy vấn sau (601 nhãn),
+bắt đầu bằng cách bấm vào truy vấn "số nguyên tố" trong danh sách. Mỗi truy vấn vẫn có nhãn của đúng hai người độc lập, còn thời
+gian của mỗi người giảm một nửa. Báo cáo ghi kappa của từng cặp. Trang Đánh giá vẫn đếm cả phần của cặp kia vào số truy vấn chưa
+gán; gán xong phần mình là xong.
+
 Đề tài chỉ cần 50 truy vấn. Muốn làm vừa đủ thì cả hai cùng gán 50 truy vấn đầu danh sách: tập lệnh chỉ tính những truy vấn có
-nhãn của cả hai người. Truy vấn nào cả hai cùng thấy không rõ nghĩa thì có thể bỏ, nhưng phải bỏ **trước** khi gán, không phải
-sau khi đã xem kết quả.
+nhãn của hai người. Truy vấn nào cả hai cùng thấy không rõ nghĩa thì có thể bỏ, nhưng phải bỏ **trước** khi gán, không phải sau
+khi đã xem kết quả.
 
 ## Thang điểm
 
@@ -40,22 +45,29 @@ Phân vân giữa hai mức thì mở bài ra đọc (bấm vào tên bài). V�
 ## Các bước
 
 **1. Mở trang Đánh giá** tại <https://sangdicodedao.github.io/DeTaiToanRoiRac/#/danh-gia>, ghi tên của mình, bấm **Bắt đầu gán
-nhãn**. Mỗi người làm trên máy của mình, điện thoại cũng được, và luôn ghi đúng một tên. Truy vấn và danh sách cần gán ở đây
-trùng khít với bản cài trên máy, đủ 1 178 tài liệu.
+nhãn**. Mỗi người làm trên máy của mình, điện thoại cũng được, và luôn ghi đúng một tên. Nhận link qua Zalo hay Messenger thì mở
+nó bằng Chrome hoặc Safari: cửa sổ web nằm trong các ứng dụng ấy có thể không giữ nhãn và không cho tải tệp về. Truy vấn và danh
+sách cần gán ở đây trùng khít với bản cài trên máy, đủ 1 178 tài liệu.
 
 **2. Gán nhãn.** Bấm một trong ba mức, hoặc chọn tài liệu rồi gõ phím `0`, `1`, `2`; trang tự chuyển sang tài liệu kế tiếp. Gán
-đủ thì bấm **Truy vấn kế tiếp**. Truy vấn bỏ dở không bị quên: lần sau, nút **Bắt đầu gán nhãn** mở lại nó trước.
+đủ thì bấm **Truy vấn kế tiếp**. Buổi sau, nút **Bắt đầu gán nhãn** mở lại truy vấn bỏ dở, rồi đi tiếp từ chỗ đã gán tới.
 
 Nhãn nằm trong trình duyệt đang dùng, không gửi đi đâu. Vì vậy hãy làm từ đầu tới cuối trên cùng một trình duyệt, không dùng cửa
-sổ ẩn danh, và không xóa dữ liệu duyệt web khi chưa tải bảng nhãn về. Safari còn có thể tự xóa dữ liệu của một trang lâu không mở.
+sổ ẩn danh, và không xóa dữ liệu duyệt web khi chưa tải bảng nhãn về. Riêng Safari, là lõi của mọi trình duyệt trên iPhone và
+iPad, tự xóa dữ liệu của trang nào bảy ngày không được mở, nên ở đó đừng nghỉ lâu giữa chừng.
 
-**3. Tải nhãn.** Cuối mỗi buổi, vào trang Đánh giá, bấm **Tải bảng nhãn (CSV)**. Tệp mới nhất chứa mọi nhãn từ đầu, nên chỉ cần
-giữ tệp đó. Khi trang ghi "đã gán đủ các truy vấn" thì đó là bản cuối.
+**3. Tải nhãn.** Cuối mỗi buổi, vào trang Đánh giá, bấm **Tải bảng nhãn (CSV)**. Hãy bấm thử một lần ngay sau truy vấn đầu tiên
+để chắc rằng máy mình tải được. Tệp mới nhất chứa mọi nhãn từ đầu, nên chỉ cần giữ tệp đó. Khi mọi truy vấn thuộc phần mình đều
+có nhãn và không truy vấn nào ghi "còn thiếu" thì đó là bản cuối.
 
-**4. Ghép hai bảng.** Đổi tên cho khác nhau, ví dụ `judgments-an.csv` và `judgments-binh.csv`, rồi đặt cả hai vào
-`experiments/queries/`. Tập lệnh đọc mọi tệp CSV có chữ `judgments` trong tên, nên mỗi người chỉ để lại một tệp.
+**4. Ghép các bảng.** Đổi tên cho khác nhau, ví dụ `judgments-an.csv` và `judgments-binh.csv`, rồi đặt tất cả vào
+`experiments/queries/`. Tập lệnh đọc mọi tệp CSV có chữ `judgments` trong tên, nên mỗi người chỉ để lại tệp mới nhất.
 
-**5. Tính kết quả và dựng lại báo cáo** trên máy có kho 100 000 bài (README ghi cách tải kho và cài các gói cần thêm):
+Lỡ mất nhãn trong trình duyệt thì không phải làm lại: mở tệp CSV của buổi trước xem đã gán tới truy vấn nào, chọn truy vấn kế sau
+trên trang Đánh giá rồi gán tiếp, và để cả tệp cũ lẫn tệp mới vào thư mục. Tập lệnh gộp chúng lại, và dừng nếu hai tệp trái nhau.
+
+**5. Tính kết quả và dựng lại báo cáo.** Không cần kho 100 000 bài: thứ hạng mà bốn hệ thống cho từng truy vấn đã ghi sẵn trong
+`experiments/queries/`. Máy cần các gói kiểm thử, thực nghiệm (cách cài ghi trong README) và Word hoặc LibreOffice:
 
 ```
 python experiments/quality.py report
@@ -64,7 +76,10 @@ python docs/build.py
 
 Tập lệnh in ra kappa, Precision@10, MAP, nDCG@10 của từng hệ thống, và hiệu nDCG@10 so với Lucene kèm khoảng tin cậy 95%. Ai còn
 sót tài liệu nào thì nó cũng nói ra. Báo cáo tự điền các con số này vào tóm tắt, chương 6, chương 8 và phụ lục, thay cho những câu
-ghi là chưa gán xong. Lệnh thứ hai cần Word hoặc LibreOffice.
+ghi là chưa gán xong.
+
+**6. Đưa lên GitHub** các tệp nhãn, `experiments/results/quality.json` và báo cáo mới bằng một pull request, để một thành viên khác
+đọc và duyệt (yêu cầu R9).
 
 ## Gán trên bản cài ở máy
 

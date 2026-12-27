@@ -507,6 +507,18 @@ export async function aHalfJudgedTopicIsNotForgotten(open) {
   assert.doesNotMatch(await page.text(".rows .facts"), /Dũng: \d+ nhãn, còn thiếu/);
 }
 
+/** Hai cặp chia nhau danh sách: ai bắt đầu từ giữa thì buổi sau gán tiếp từ chỗ ấy, không bị đưa về đầu. */
+export async function judgingGoesOnFromWhereItStopped(open) {
+  const page = await judge(open, "Giang", 2);
+  await page.run(() => document.querySelectorAll(".pool li button:first-child").forEach((button) => button.click()));
+  await page.until(() => document.querySelector(".pool + p").innerText === "Đã gán đủ.");
+  await page.quiet();
+  await page.visit("#/danh-gia");
+  await page.click("button", "Bắt đầu gán nhãn");
+  await page.until(() => document.querySelector(".pool li"));
+  assert.equal(await hash(page), "#/danh-gia/3");
+}
+
 /** Truy vấn đang soạn còn nguyên khi qua trang khác; thêm xong thì báo kết quả và bàn phím ở yên. */
 export async function draftedTopicsAreKeptAndCounted(open) {
   const page = await open("#/danh-gia");

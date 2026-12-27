@@ -1522,6 +1522,27 @@ câu nói ngược.
 Tập lệnh tính kết quả cũng lệch nghĩa một chút: nó tính cả truy vấn mới có một người gán, trong khi báo cáo ghi "truy vấn có nhãn của hai người". Nay
 những truy vấn ấy được đếm riêng và không tính vào độ đo, nhờ vậy hai người có thể dừng ở 50 truy vấn đầu danh sách.
 
+### Nhãn mất giữa chừng, và một người thành hai
+
+Nhãn nằm trong trình duyệt của người gán. Safari tự xóa dữ liệu của trang nào bảy ngày không được mở, và trình duyệt nào cũng có thể dọn bớt khi ổ đĩa đầy.
+Ngay sau lần ghi đầu tiên của người dùng, trang nay xin trình duyệt giữ kho lâu dài (`navigator.storage.persist`). Trình duyệt có quyền từ chối, nên hướng
+dẫn dặn tải bảng nhãn cuối mỗi buổi. Lỡ mất thì gán tiếp từ truy vấn kế sau rồi nộp cả hai tệp: tập lệnh gộp chúng lại, và dừng nếu hai tệp trái nhau.
+
+Tập lệnh còn tin vào tên người gán. Hôm nay ghi "An", hôm sau ghi "an" thì một người thành hai. Báo cáo lại chỉ đọc kappa của cặp đầu tiên, nên con số in ra
+có thể chỉ tính trên một phần số nhãn mà không ai hay. Nay tên được chuẩn hóa như mọi chữ khác trong hệ thống, và báo cáo kể đủ mọi cặp.
+
+Cách sửa đầu tiên là cấm quá hai tên. Nó sai: 1 178 nhãn mỗi người mất ba đến sáu giờ, mà bốn người thì chia được thành hai cặp, mỗi cặp nửa danh sách. Truy
+vấn nào cũng vẫn có hai người gán độc lập, đúng điều đề tài đòi. Cách chia này lại lộ ra một chỗ hở khác: ai bắt đầu từ giữa danh sách thì buổi sau bị nút
+"Bắt đầu gán nhãn" đưa về truy vấn đầu tiên, tức phần của cặp kia. Nay nút ấy đi tiếp từ chỗ đã gán tới.
+
+`quality.py report` cho ra con số duy nhất còn thiếu của báo cáo, vậy mà trước đó chưa có ca kiểm nào. Nó sẽ chỉ chạy một lần, ngay trước lúc nộp, nên sai
+thì không còn dịp nào để thấy. Ca kiểm mới đi trọn con đường: mỗi người một kho riêng, gán qua đúng các cổng REST của trang web, tải CSV, một người mất nhãn
+giữa chừng, rồi so kết quả với số tính tay. Bài đúng duy nhất đứng đầu ở một hệ thống và đứng thứ ba ở hệ thống kia thì nDCG@10 là 1 và 1/log₂(1 + 3) = 0,5.
+
+Lệnh ấy còn bắt người chạy phải có kho 100 000 bài trên máy, dù nó chỉ cần thứ hạng của 60 truy vấn. Nay `quality.py prepare` ghi sẵn thứ hạng của cả bốn hệ
+thống vào `experiments/queries`, nên ai có bảng nhãn cũng tính lại được N4 trong một giây, không cần kho, không cần Lucene. Trên 2 356 nhãn thử, hai cách cho
+cùng một kết quả ở mọi con số. Đổi công thức xếp hạng mà quên chạy lại `prepare` thì danh sách cần gán và thứ hạng lệch nhau; một ca kiểm canh điều đó.
+
 ### Điền xong thì tràn trang
 
 Báo cáo còn ba chỗ để trống: tên giảng viên, tỷ lệ đóng góp và mục khai báo công cụ. Bản trước dài đúng 40 trang, nên chỉ cần điền chừng mười dòng là
@@ -1529,8 +1550,11 @@ thành 41, quá số trang đề cho phép. Nay báo cáo được dựng thử 
 đủ chỗ thì nhảy nguyên khối sang trang sau và để lại khoảng trống; chữ thì chảy vào được, nên đoạn văn đi trước hình mà nó nói tới. Bảng ngắn không bị cắt
 đôi nữa. Cả ba trạng thái đều vừa 40 trang và còn dư ít nhất một phần năm trang.
 
-**Bằng chứng.** 950 ca kiểm thử đều đạt, trong đó có 6 ca mới; phá lại từng chỗ vừa sửa thì đúng ca kiểm của nó báo hỏng. Trên link thật, 2 356 nhãn thử của
+**Bằng chứng.** 953 ca kiểm thử đều đạt, trong đó có 9 ca mới; phá lại từng chỗ vừa sửa thì đúng ca kiểm của nó báo hỏng. Trên link thật, 2 356 nhãn thử của
 hai người còn nguyên sau khi tải lại trang, và bảng nhãn tải về cho tập lệnh tính ra đúng những con số mà trang web hiện.
+
+Có một số viết tay bị cũ đi ngay trong chặng này: báo cáo ghi "40 luồng thao tác trong trình duyệt", trong khi vừa có thêm hai luồng. Nay số ấy cũng được đọc
+từ kết quả chạy kiểm thử như các số khác.
 
 **Còn chưa ai kiểm.** Hai người vẫn chưa gán nhãn, nên báo cáo vẫn ghi là chưa có kappa và nDCG@10 trên nhãn của người.
 

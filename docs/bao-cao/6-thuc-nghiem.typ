@@ -39,7 +39,7 @@ Chứng minh nói về thuật toán, còn thứ chạy trên máy là mã ngu�
 #let bat-db = db.values().map(h => h.killed).sum()
 *Kiểm thử đột biến.* Độ phủ cho biết dòng nào đã chạy, không cho biết kết quả của nó có được kiểm hay không. `mutation.py` cố ý làm sai từng chỗ nhỏ trong #db.len() mô-đun của lõi (đổi `<` thành `<=`, cộng 1 vào hằng số, bỏ một lệnh) rồi chạy lại kiểm thử: #so(bat-db) trên #so(tong-db) đột biến bị phát hiện, tức #phan-tram(bat-db / tong-db). Các đột biến còn sống đã được đọc từng cái: chúng chỉ làm tốn thêm việc hoặc không đổi gì.
 
-*Những lớp còn lại.* Toàn bộ kiểm thử còn được chạy ở chế độ kiểm biên của Numba, vì mã máy đọc quá cuối mảng thường không báo lỗi. Giao diện được thử bằng 40 luồng thao tác trong trình duyệt thật. Bản trực tuyến được gửi cùng một dãy yêu cầu với bản cài trên máy và phải trả lời giống hệt. GitHub Actions chạy tất cả, kèm kiểm kiểu, chứng minh Lean và Docker, trên Ubuntu và Windows ở mỗi lần cập nhật mã.
+*Những lớp còn lại.* Toàn bộ kiểm thử còn được chạy ở chế độ kiểm biên của Numba, vì mã máy đọc quá cuối mảng thường không báo lỗi. Giao diện được thử bằng #so(ca.compiled.browser_flows) luồng thao tác trong trình duyệt thật. Bản trực tuyến được gửi cùng một dãy yêu cầu với bản cài trên máy và phải trả lời giống hệt. GitHub Actions chạy tất cả, kèm kiểm kiểu, chứng minh Lean và Docker, trên Ubuntu và Windows ở mỗi lần cập nhật mã.
 
 #figure(
   caption: [Mỗi định lý ứng với ít nhất một thuộc tính được kiểm trên dữ liệu ngẫu nhiên.],
@@ -274,12 +274,11 @@ Với chi phí trộn, thứ tự tham lam chỉ tốn hơn tối ưu #phan-tram
 
 *E13. Mỗi tính năng giúp được bao nhiêu.* Người gõ không dấu chỉ thiệt chút ít: #phan-tram(khong-dau.on.found10) so với #phan-tram(thua.off.found10) khi gõ đủ dấu (@bang-e13). BM25 hơn hẳn TF-IDF, vì TF-IDF không xét độ dài nên thiên về bài dài; do đó BM25 là mặc định. Chịu lỗi giúp truy vấn gõ sai nhưng làm truy vấn gõ đúng kém đi, vì những từ gần giống chen vào, nên được tắt sẵn. Câu gợi ý giúp ngang thế mà hầu như không gây hại, nên luôn bật.
 
-*N4. Nhãn của người.* #so(gan.topics) truy vấn, mỗi truy vấn kèm một câu mô tả điều cần tìm, được chuẩn bị cho hai người gán độc lập theo ba mức 0, 1, 2. Danh sách cần gán được lập theo cách gộp (_pooling_) @manning: lấy mười kết quả đầu của ba cấu hình ViSearch và của Lucene, trung bình #so(gan.docs_per_topic.mean, le: 1) tài liệu mỗi truy vấn, tức #so(gan.judgments_per_person) nhãn mỗi người. Mức đồng thuận đo bằng hệ số kappa @cohen. E16 không thay được phần này, vì đề tài đòi nhãn do hai người gán độc lập.
+*N4. Nhãn của người.* #so(gan.topics) truy vấn, mỗi truy vấn kèm một câu mô tả điều cần tìm, được chuẩn bị cho hai người gán độc lập theo ba mức 0, 1, 2. Danh sách cần gán được lập theo cách gộp (_pooling_) @manning: lấy mười kết quả đầu của ba cấu hình ViSearch và của Lucene, trung bình #so(gan.docs_per_topic.mean, le: 1) tài liệu mỗi truy vấn, cả thảy #so(gan.judgments_per_person) tài liệu. Mức đồng thuận đo bằng hệ số kappa @cohen.
 #if co-nhan [
   #let cl = ket-qua("quality")
-  #let hai-nguoi = cl.agreement.first()
   #let hieu = cl.ndcg_minus_lucene
-  Hai người gán cùng #so(hai-nguoi.count) tài liệu, kappa bằng #so(hai-nguoi.kappa). Trên #so(cl.n_topics) truy vấn có ít nhất một tài liệu liên quan (@bang-n4), nDCG\@10 của ViSearch trừ đi của Lucene là #so(hieu.mean, le: 3), khoảng tin cậy 95% từ #so(hieu.low, le: 3) tới #so(hieu.high, le: 3)\; đề tài yêu cầu không thấp hơn #so(-0.02).
+  #cl.agreement.map(h => [#h.a và #h.b gán cùng #so(h.count) tài liệu, kappa bằng #so(h.kappa)]).join([; ]). Trên #so(cl.n_topics) truy vấn có ít nhất một tài liệu liên quan (@bang-n4), nDCG\@10 của ViSearch trừ đi của Lucene là #so(hieu.mean, le: 3), khoảng tin cậy 95% từ #so(hieu.low, le: 3) tới #so(hieu.high, le: 3)\; đề tài yêu cầu không thấp hơn #so(-0.02).
 
   #figure(
     caption: [N4. Chất lượng trên #so(cl.n_topics) truy vấn có nhãn của hai người, mức liên quan lấy trung bình.],
@@ -290,5 +289,5 @@ Với chi phí trộn, thứ tự tham lam chỉ tốn hơn tối ưu #phan-tram
     ),
   ) <bang-n4>
 ] else [
-  *Hai người chưa gán nhãn*, nên báo cáo này chưa có kappa và nDCG\@10 trên nhãn của người, và không thay bằng nhãn do máy sinh. Gán xong, `quality.py report` tính các số đó kèm khoảng tin cậy, và dựng lại báo cáo thì chúng tự hiện ở đây. Các bước nằm trong `docs/huong-dan-gan-nhan.md`.
+  E16 không thay được phần này, vì đề tài đòi nhãn do hai người gán độc lập. *Hai người chưa gán nhãn*, nên báo cáo này chưa có kappa và nDCG\@10 trên nhãn của người, và không thay bằng nhãn do máy sinh. Gán xong, `quality.py report` tính các số đó kèm khoảng tin cậy, và dựng lại báo cáo thì chúng tự hiện ở đây. Các bước nằm trong `docs/huong-dan-gan-nhan.md`.
 ]

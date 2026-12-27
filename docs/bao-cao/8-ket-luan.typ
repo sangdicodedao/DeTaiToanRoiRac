@@ -7,7 +7,7 @@
 
 Trên 100.000 văn bản, truy vấn Boole có trung vị #so(tre.library.at("Boole, 10 kết quả đầu").median, le: 1) ms, tìm mười kết quả tốt nhất #so(tre.library.at("xếp hạng BM25").median, le: 1) ms, chỉ mục nhỏ hơn của Lucene, và mọi câu trả lời được đối chứng đều trùng với vét cạn. Trên #so(hoi.XQuAD.questions + hoi.MKQA.questions) câu hỏi do người viết, thứ hạng không kém Lucene, và trùng hệt Lucene khi làm tròn độ dài như nó. Sản phẩm cài bằng một lệnh hoặc dùng ngay trên web. #if co-nhan [
   #let cl = ket-qua("quality")
-  Trên #so(cl.n_topics) truy vấn có nhãn của hai người, với kappa #so(cl.agreement.first().kappa), nDCG\@10 của ViSearch trừ đi của Lucene là #so(cl.ndcg_minus_lucene.mean, le: 3), khoảng tin cậy 95% từ #so(cl.ndcg_minus_lucene.low, le: 3) tới #so(cl.ndcg_minus_lucene.high, le: 3).
+  Trên #so(cl.n_topics) truy vấn có nhãn của hai người (kappa #kappa-nguoi(cl)), nDCG\@10 của ViSearch trừ của Lucene là #so(cl.ndcg_minus_lucene.mean, le: 3), khoảng tin cậy 95% từ #so(cl.ndcg_minus_lucene.low, le: 3) tới #so(cl.ndcg_minus_lucene.high, le: 3).
 ] else [Việc còn thiếu là nhãn đánh giá của hai người: công cụ và danh sách đã sẵn sàng, nhưng chừng nào chưa gán xong thì chưa thể kết luận về nDCG\@10 so với Lucene trên nhu cầu tìm thật.]
 
 Các hướng phát triển, theo thứ tự ích lợi dự kiến:
