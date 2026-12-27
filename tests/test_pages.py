@@ -39,7 +39,7 @@ from visearch.service import library as library_module
 from visearch.service.app import HEADERS, create_app
 
 from .files import docx_bytes, locked_pdf, text_pdf
-from .test_browser import REASON, driving
+from .test_browser import REASON, driving, needs_axe
 
 GUIDE = (build.ROOT / "docs" / "giai-thich-ma.md").read_text(encoding="utf-8")
 TEXTS = list(dict.fromkeys(text for part in GUIDE.split("\n\n") if (text := part.strip())))
@@ -416,3 +416,12 @@ def test_the_site_works_in_a_browser(tmp_path: Path) -> None:
                 pytest.fail(f"{scenario}: {error}", pytrace=False)
     together = [one for one, other in pairwise(sorted(GitHubPages.parts)) if one[0] == other[0] and other[1] < one[2]]
     assert together, "trình duyệt tải lần lượt từng khoảng byte của cùng một tệp"
+
+
+@needs_the_built_site
+@needs_axe
+def test_the_surrounding_page_is_accessible(tmp_path: Path) -> None:
+    with serving(build.SITE) as address, driving(tmp_path, address, "accessibility.mjs") as play:
+        for screen in ("onlineAndLoading", "onlineAndReady"):
+            if error := play(screen):
+                pytest.fail(f"{screen}: {error}", pytrace=False)

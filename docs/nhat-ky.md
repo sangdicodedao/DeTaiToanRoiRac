@@ -1677,12 +1677,12 @@ có đi hết được các trang không.
 ### Ngón tay thật trên iPhone
 
 Những lần thử trước chỉ gọi `click()` từ trong trang. Cách ấy bỏ qua đúng phần dễ hỏng nhất: cú chạm có trúng nút không, và Safari có cho tải tệp không.
-Lần này dùng XCUITest, bộ thử giao diện của Apple, chạm vào màn hình iPhone giả lập như ngón tay. Trên iPhone 16 Pro chạy iOS 18.5: gõ tên, chạm "Rất liên
-quan" thì dòng tiến độ đổi thành "đã gán 1 trên 20 tài liệu"; chạm "Tải bảng nhãn (CSV)" thì Safari hỏi lại, đồng ý thì tệp nằm trong máy, đủ dòng tiêu đề và
-đúng nhãn vừa gán.
+Lần này dùng XCUITest, bộ thử giao diện của Apple, chạm vào màn hình iPhone giả lập như ngón tay, trên iOS 18.5, 26.2 và 26.5. Cả ba đều đạt: gõ tên, chạm
+"Rất liên quan" thì dòng tiến độ đổi thành "đã gán 1 trên 20 tài liệu"; chạm "Tải bảng nhãn (CSV)" thì Safari hỏi lại, đồng ý thì tệp nằm trong thư mục Tải
+về, đủ dòng tiêu đề và đúng nhãn vừa gán.
 
-Lần chạy đầu, trên iOS 26.2, cú chạm không ăn. Ảnh chụp cho thấy lý do: Safari mới cài hiện một ô mẹo che đúng hàng nút, cú chạm rơi vào ô ấy. Trang không
-phải sửa gì.
+Trên iOS 26, lần chạy đầu cú chạm không ăn. Ảnh chụp cho thấy lý do: Safari mới cài hiện một ô mẹo che đúng hàng nút, và cú chạm đầu tiên chỉ tắt ô ấy.
+Trang không phải sửa gì.
 
 ### Lời báo "Đang tải" không bao giờ dứt
 
@@ -1709,9 +1709,13 @@ các trang báo lỗi, mỗi màn hình bốn kiểu: rộng và hẹp, sáng v�
 - Cây truy vấn rộng hơn màn hình điện thoại thì cuộn được bằng ngón tay mà không cuộn được bằng bàn phím. Chỉ thị `v-scrolls` theo dõi bốn khung cuộn được:
   nội dung tràn khung thì khung thành một chỗ dừng của phím Tab, vừa khung thì không, để phím Tab khỏi dừng thừa.
 
+Soi lại trên link công khai thì gặp thêm hai điểm chỉ trang ấy mới có: hai chân trang cùng một vai trò, và màn hình chờ giao diện tải về không có tiêu đề. Cả
+hai nằm trong `pages/index.html`. Đã sửa, và có một ca kiểm riêng canh trang này.
+
 Một chỗ axe-core không tự kết luận: chữ của tên bài nằm trên vệt vàng chuyển màu. Tính tay theo công thức của WCAG được 7,80 ở nền sáng và 4,54 ở nền tối, mức
 AA đòi 4,5.
 
-**Bằng chứng.** Trả lại mã cũ thì bộ soi báo đúng những chỗ vừa kể; mã mới thì không còn vi phạm nào. 961 ca đạt, trong đó 46 luồng thao tác và 4 lượt soi; độ phủ nhánh của lõi giữ nguyên 903/908. GitHub chạy bộ soi này ở mỗi lần cập nhật mã.
+**Bằng chứng.** Trả lại mã cũ thì bộ soi báo đúng những chỗ vừa kể; mã mới thì không còn vi phạm nào. 962 ca đạt, trong đó 46 luồng
+thao tác và 5 ca soi; độ phủ nhánh của lõi giữ nguyên 903/908. GitHub chạy bộ soi này ở mỗi lần cập nhật mã.
 
 **Ý nghĩa.** Giao diện nhìn thì đẹp vẫn có thể nói sai với người không nhìn nó. Muốn biết thì phải đọc đúng thứ họ nghe, chứ không đọc ảnh chụp màn hình.

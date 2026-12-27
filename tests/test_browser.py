@@ -70,6 +70,7 @@ def missing() -> str | None:
 
 REASON = missing()
 pytestmark = pytest.mark.skipif(REASON is not None, reason=REASON or "")
+needs_axe = pytest.mark.skipif("VISEARCH_AXE" not in os.environ, reason="cần axe-core, chỉ đường bằng VISEARCH_AXE")
 
 
 def fill(folder: Path) -> None:
@@ -158,7 +159,7 @@ def test_scenario(scenario: str, play: Callable[[str], str | None]) -> None:
         pytest.fail(error, pytrace=False)
 
 
-@pytest.mark.skipif("VISEARCH_AXE" not in os.environ, reason="cần axe-core, chỉ đường bằng VISEARCH_AXE")
+@needs_axe
 @pytest.mark.parametrize("screen", ["wideAndLight", "wideAndDark", "narrowAndLight", "narrowAndDark"])
 def test_accessibility(screen: str, address: str, tmp_path: Path) -> None:
     with driving(tmp_path, address, "accessibility.mjs") as play:

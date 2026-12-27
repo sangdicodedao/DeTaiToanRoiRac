@@ -28,8 +28,15 @@ jobs:
         with: { node-version: 22 }
       - run: python -m pip install -r requirements-dev.txt -c constraints.txt
       - run: python pages/build.py
+      - name: Tải axe-core để soi khả năng tiếp cận
+        working-directory: ${{ runner.temp }}
+        run: |
+          npm pack axe-core@4.14.1 --silent
+          tar -xzf axe-core-4.14.1.tgz
       - run: pytest tests/test_pages.py
-        env: { VISEARCH_BROWSER: google-chrome } # thiếu trình duyệt thì phải báo lỗi, không được bỏ qua
+        env: # thiếu trình duyệt thì phải báo lỗi, không được bỏ qua
+          VISEARCH_BROWSER: google-chrome
+          VISEARCH_AXE: ${{ runner.temp }}/package/axe.min.js
       - uses: actions/upload-pages-artifact@v5
         with: { path: dist }
 

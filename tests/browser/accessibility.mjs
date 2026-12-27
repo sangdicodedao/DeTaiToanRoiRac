@@ -1,6 +1,6 @@
 // Khả năng tiếp cận: axe-core soi từng màn hình theo WCAG 2.2 mức A, AA và các thông lệ tốt mà nó biết.
-// tests/test_browser.py chạy tệp này khi biến môi trường VISEARCH_AXE chỉ tới axe.min.js. Chữ nằm trên nền chuyển
-// màu thì axe-core không tự kết luận được độ tương phản, nên ca này không tính.
+// tests/test_browser.py và tests/test_pages.py chạy tệp này khi biến môi trường VISEARCH_AXE chỉ tới axe.min.js. Chữ
+// nằm trên nền chuyển màu thì axe-core không tự kết luận được độ tương phản, nên ca này không tính.
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -69,12 +69,12 @@ const SCREENS = [
   ["#/quan-tri"],
 ];
 
-async function inspect(open, options) {
+async function inspect(open, options, screens = SCREENS) {
   const found = [];
-  const queue = SCREENS.values();
+  const queue = screens.values();
   const lane = async () => {
     for (const [address, act] of queue) {
-      const page = await open(address, { ...options, setup: `() => {${AXE}}` });
+      const page = await open(address, { ...options, setup: `() => {${AXE}; ${options.setup ?? ""}}` });
       await act?.(page);
       await page.quiet();
       const faults = await page.run(async (tags) => {
@@ -93,3 +93,10 @@ export const wideAndLight = (open) => inspect(open, {});
 export const wideAndDark = (open) => inspect(open, { dark: true });
 export const narrowAndLight = (open) => inspect(open, { width: 390 });
 export const narrowAndDark = (open) => inspect(open, { width: 390, dark: true });
+
+// Bản trực tuyến còn có trang chứa: những gì hiện ra khi giao diện chưa tải xong, rồi chân trang riêng của nó.
+export const onlineAndLoading = (open) => inspect(open, { setup: "delete globalThis.Worker" }, [["#/tim"]]);
+export const onlineAndReady = (open) => inspect(open, {}, [
+  ["#/tim"],
+  ["#/quan-tri", (page) => page.until(() => document.title.startsWith("Quản trị"))],
+]);
