@@ -1794,6 +1794,12 @@ Sửa một câu toán rất dễ làm rơi một điều kiện. Một tập l�
 cách nói thì đọc so từng cái, nghĩa không đổi. Mọi con số, 34 nguồn trích dẫn và 11 công thức đứng riêng dòng của bản cũ đều còn. Số đo vẫn do chương trình đọc từ
 `experiments/results/`, không gõ tay.
 
+### Bảng phân công ghi rõ khối lượng
+
+Bảng cũ chỉ ghi "kiểm lại chứng minh T1, T2", không cho biết phải kiểm bao nhiêu. Bảng mới ghi bằng số: 30 định lý, mệnh đề, bổ đề và ví dụ chia cho bốn người kiểm
+chứng, 1 302 nhãn trên 651 tài liệu, 17 thí nghiệm chạy lại, thêm một dòng tổng. Bốn phát biểu 8.1 tới 8.4 của phần mở rộng trước đây chưa giao cho ai, nay đi cùng
+T4. Ca kiểm số nhãn của bản hướng dẫn nay đọc cả bảng này.
+
 **Bằng chứng.** 82 ca kiểm tài liệu, giao diện và nhãn đạt, trong đó có ca tính lại ví dụ ở mục 3.6 bằng chính chương trình. Tệp Word đúng lược đồ. Trên một bản
 sao, điền thử mọi ô còn trống rồi thêm nhãn giả để xem trước bố cục: cả hai trường hợp vẫn đúng 40 trang.
 

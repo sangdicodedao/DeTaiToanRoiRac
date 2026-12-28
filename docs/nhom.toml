@@ -7,26 +7,29 @@ giang_vien = ""
 # Nội dung mục khai báo sử dụng công cụ trí tuệ nhân tạo, bắt buộc theo quy định 1.8 của học phần.
 khai_bao = ""
 
+# Dòng cuối bảng phân công: tổng khối lượng của bốn người.
+ca_nhom = "Kiểm chứng 30 phát biểu toán học phủ T1–T6, F5 và phần mở rộng. Gán 1.302 nhãn trên 651 tài liệu. Chạy lại 17 thí nghiệm. Nghiệm thu sản phẩm, báo cáo và video."
+
 [[thanh_vien]]
 ten = "Vũ Toàn Thắng"
 ma_sinh_vien = "25112106"
-phan_viec = "Gán nhãn 30 truy vấn đầu; kiểm lại chứng minh T1, T2"
-dong_gop = ""
+phan_viec = "Phụ trách kiểm chứng nền tảng tập hợp (T1, T2): soát từng bước 8 định lý, mệnh đề, bổ đề về giao, hợp, hiệu, xâu bit, cụm từ, đối chiếu với mã nguồn. Đọc và gán độc lập 314 nhãn cho 30 truy vấn đầu để tính kappa, nDCG@10."
+dong_gop = "25%"
 
 [[thanh_vien]]
 ten = "Phạm Tiến Sang"
 ma_sinh_vien = "25112105"
-phan_viec = "Trưởng nhóm: chốt yêu cầu, duyệt giao diện, quản lý kho mã và bản trực tuyến; gán nhãn 30 truy vấn sau; kiểm lại chứng minh T3, T5; chạy lại toàn bộ thực nghiệm; duyệt pull request; phát hành v1.0"
-dong_gop = ""
+phan_viec = "Trưởng nhóm, chịu trách nhiệm chung về sản phẩm và báo cáo. Chốt phạm vi, yêu cầu, giao diện và chuẩn hành văn. Quản lý kho mã, bản trực tuyến, duyệt pull request và phát hành v1.0. Kiểm chứng phần tối ưu truy vấn và xếp hạng (T3, T5): 9 định lý, mệnh đề, bổ đề, gồm tính đúng của WAND. Chạy lại 17 thí nghiệm để đối chiếu báo cáo. Đọc và gán độc lập 337 nhãn cho 30 truy vấn sau."
+dong_gop = "25%"
 
 [[thanh_vien]]
 ten = "Nguyễn Đức Việt"
 ma_sinh_vien = "25112206"
-phan_viec = "Gán nhãn 30 truy vấn đầu; kiểm lại chứng minh T4 và ví dụ tính tay"
-dong_gop = ""
+phan_viec = "Phụ trách kiểm chứng phần nén, tìm theo mẫu (T4, mở rộng): 8 định lý, mệnh đề, bổ đề về Elias–Fano, VByte, cận lý thuyết thông tin, chỉ mục FM. Tính tay lại ví dụ mục 3.6. Đọc và gán độc lập 314 nhãn cho 30 truy vấn đầu."
+dong_gop = "25%"
 
 [[thanh_vien]]
 ten = "Nguyễn Đăng Anh"
 ma_sinh_vien = "25112005"
-phan_viec = "Gán nhãn 30 truy vấn sau; kiểm lại chứng minh T6, Mệnh đề 7.1 và 7.2; dùng thử bằng tệp thật trên máy tính và điện thoại; xem lại và lồng tiếng video demo"
-dong_gop = ""
+phan_viec = "Phụ trách kiểm chứng phần chịu lỗi và cập nhật (T6, F5): soát 5 phát biểu về khoảng cách có trọng số, cây BK, gộp logarit. Nghiệm thu sản phẩm bằng tệp thật trên máy tính và điện thoại. Kiểm nội dung và lồng tiếng video demo. Đọc và gán độc lập 337 nhãn cho 30 truy vấn sau."
+dong_gop = "25%"

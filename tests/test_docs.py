@@ -173,6 +173,10 @@ def test_the_labelling_guide_counts_the_documents() -> None:
         f'Dừng khi nút cuối trang ghi "Truy vấn kế tiếp: “{topics[0]}”".',
     ):
         assert said in guide
+    shares = re.findall(
+        r"(\d+) nhãn cho 30 truy vấn (đầu|sau)", (ROOT / "docs" / "nhom.toml").read_text(encoding="utf-8")
+    )
+    assert all(int(count) == sum(sizes[:30] if half == "đầu" else sizes[30:]) for count, half in shares)
 
 
 @pytest.mark.parametrize("labelled", [False, True])

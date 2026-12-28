@@ -40,12 +40,14 @@ Ai không quen viết toán tử thì mở "Ghép điều kiện". Công thức 
 = Phân công công việc <phu-luc-phan-cong>
 
 #bang(
-  columns: (auto, auto, 1fr, auto, auto), align: (left, left, left, left, left),
-  dau: ([Thành viên], [Mã SV], [Phần việc được giao], [Đóng góp], [Ký tên]),
+  columns: (auto, 1fr, auto, auto), align: (left, left, left, left),
+  dau: ([Thành viên], [Phần việc được giao], [Đóng góp], [Ký tên]),
   ..nhom.thanh_vien.map(nguoi => (
-    nguoi.ten, nguoi.ma_sinh_vien, if nguoi.phan_viec == "" { can-dien[nhóm điền] } else { nguoi.phan_viec },
+    [#nguoi.ten #linebreak() #nguoi.ma_sinh_vien],
+    if nguoi.phan_viec == "" { can-dien[nhóm điền] } else { nguoi.phan_viec },
     if nguoi.dong_gop == "" { can-dien[nhóm điền] } else { nguoi.dong_gop }, [],
   )).flatten(),
+  vach[*Cả nhóm*], nhom.ca_nhom, [100%], [],
 )
 
 = Khai báo sử dụng công cụ trí tuệ nhân tạo <phu-luc-ai>
