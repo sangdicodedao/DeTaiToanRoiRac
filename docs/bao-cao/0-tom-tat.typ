@@ -6,12 +6,12 @@
 
 = Tóm tắt
 
-ViSearch là ứng dụng web tìm kiếm trong kho tài liệu tiếng Việt: nhận tệp PDF, DOCX, TXT; tìm có dấu hoặc không dấu, theo biểu thức AND, OR, NOT, theo cụm từ và theo mẫu như `th*ng`; chịu được lỗi gõ; xếp hạng bằng BM25 hoặc TF-IDF; và cho thấy vì sao mỗi kết quả được chọn. Ứng dụng cài và chạy bằng một lệnh; một bản trực tuyến chạy ngay trong trình duyệt, kèm sẵn 100.000 bài Wikipedia tiếng Việt.
+ViSearch là ứng dụng web tìm kiếm văn bản tiếng Việt. Người dùng nạp tệp PDF, DOCX hoặc TXT rồi gõ điều cần tìm, có dấu hay không dấu đều được. Ô tìm kiếm nhận vài từ rời, một cụm từ, một biểu thức AND, OR, NOT, hoặc một mẫu như `th*ng` khi chỉ nhớ một phần của từ. Gõ nhầm thì có câu gợi ý. Kết quả xếp theo BM25 hoặc TF-IDF, kèm lời giải thích vì sao từng bài được chọn. Ứng dụng cài bằng một lệnh, hoặc mở ngay bản trực tuyến có sẵn 100.000 bài Wikipedia tiếng Việt.
 
 - Bản trực tuyến: #link("https://sangdicodedao.github.io/DeTaiToanRoiRac/")
 - Mã nguồn: #link("https://github.com/sangdicodedao/DeTaiToanRoiRac")
 
-Lõi tìm kiếm được tự cài hoàn toàn trên một chỉ mục ngược nén bằng mã Elias–Fano. Mỗi thuật toán của lõi được phát biểu và chứng minh: giao, hợp, hiệu trên danh sách tăng ngặt và trên xâu bit; khử phép NOT bằng luật De Morgan; cận dung lượng của mã nén; tính đúng của phép tìm $k$ kết quả tốt nhất có cắt tỉa; cây BK trên khoảng cách Levenshtein có trọng số cho dấu thanh; và, thuộc phần mở rộng, chỉ mục FM để tìm theo mẫu. Phần tính đúng của cả sáu bài toán được kiểm lại bằng Lean 4, với 43 định lý. Mọi kết quả sau đây đo trên 100.000 văn bản.
+Phần lõi được viết từ đầu, không dùng thư viện tìm kiếm nào. Nó giữ một chỉ mục ngược nén bằng mã Elias–Fano và đổi mỗi truy vấn thành các phép giao, hợp, hiệu trên những tập tài liệu. Báo cáo chứng minh các phép này đúng, trên danh sách tăng ngặt cũng như trên xâu bit, khử phép NOT bằng luật De Morgan và đưa ra cận dung lượng của mã nén. Phép tìm $k$ kết quả tốt nhất bỏ qua phần lớn tài liệu mà vẫn trả về đúng kết quả của vét cạn. Từ gõ nhầm được tìm bằng cây BK trên một khoảng cách Levenshtein có trọng số riêng cho dấu thanh. Chỉ mục FM, thuộc phần mở rộng, lo các mẫu có dấu \*. Lean 4 đã kiểm lại phần tính đúng của cả sáu bài toán, gồm 43 định lý.
 
 #figure(
   caption: [Kết quả chính trên 100.000 văn bản.],

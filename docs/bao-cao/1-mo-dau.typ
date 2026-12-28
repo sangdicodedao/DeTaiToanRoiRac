@@ -2,11 +2,13 @@
 
 == Bài toán thực tiễn
 
-Một phòng ban, một lớp học hay một thư viện nhỏ thường giữ vài trăm tới vài chục nghìn tệp PDF, Word và văn bản thuần. Tìm lại một thông tin bằng ô tìm kiếm của hệ điều hành thì gặp bốn trở ngại với tiếng Việt: nhiều người quen gõ không dấu; cùng một chữ có nhiều cách mã hóa và hai kiểu đặt dấu thanh; gõ nhầm một phím là không ra gì; và kết quả không được xếp theo mức liên quan.
+Một phòng ban, một lớp học hay một thư viện nhỏ thường giữ vài trăm tới vài chục nghìn tệp PDF, Word và văn bản thuần. Tìm lại một thông tin trong đó bằng ô tìm kiếm của hệ điều hành không dễ, nhất là với tiếng Việt. Nhiều người quen gõ không dấu. Cùng một chữ lại có nhiều cách mã hóa và hai kiểu đặt dấu thanh, nên hai tệp cùng viết "hòa" mà máy có thể coi là hai chữ khác nhau. Gõ nhầm một phím thì có khi không ra gì. Còn khi ra nhiều tệp, chúng thường không xếp theo mức liên quan.
 
-Đằng sau nhu cầu ấy là một bài toán của Toán rời rạc. Mỗi từ ứng với _tập hợp_ các tài liệu chứa nó. Tìm tài liệu có "đại học" mà không có "cao đẳng" là lấy hiệu của hai tập, và cả truy vấn là một _cây biểu thức_ trên các phép tập hợp. Với 100.000 tài liệu và hơn bảy trăm nghìn từ, câu hỏi trở thành: biểu diễn các tập ấy thế nào cho gọn, tính biểu thức theo thứ tự nào cho nhanh, và làm sao chứng minh rằng cách nhanh vẫn cho đúng kết quả của cách hiển nhiên. ViSearch trả lời các câu hỏi đó bằng một ứng dụng dùng được thật.
+Nhìn bằng Toán rời rạc, mỗi từ ứng với _tập hợp_ các tài liệu chứa nó. Tìm tài liệu có "đại học" mà không có "cao đẳng" là lấy hiệu của hai tập. Truy vấn dài hơn là một _cây biểu thức_ trên các phép tập hợp. Định nghĩa chỉ có vậy, cái khó nằm ở cỡ dữ liệu. Kho dùng trong báo cáo có 100.000 tài liệu với hơn bảy trăm nghìn từ khác nhau. Phải lưu chừng ấy tập cho gọn, tính biểu thức cho nhanh, rồi chứng minh rằng cách tính nhanh cho đúng kết quả của cách hiển nhiên là đọc lần lượt từng tài liệu.
 
 == Người dùng mục tiêu
+
+ViSearch dành cho người hay phải tìm lại tài liệu của mình (@bang-nguoi-dung). F1–F6 là mã chức năng.
 
 #figure(
   caption: [Bốn nhóm người dùng và những gì ViSearch làm cho họ.],
@@ -22,15 +24,14 @@ Một phòng ban, một lớp học hay một thư viện nhỏ thường giữ 
 
 == Phạm vi và giới hạn
 
-Sản phẩm có đủ sáu chức năng F1–F6 và giải sáu bài toán T1–T6 của đề tài. Lõi, gồm chỉ mục, phép tập hợp, nén, xếp hạng và khoảng cách chuỗi, được cài từ đầu, không dùng thư viện tìm kiếm nào. Thư viện ngoài chỉ dùng để đọc tệp, làm máy chủ, giao diện, và đối chứng khi đo (Lucene, Roaring).
+Sản phẩm có đủ sáu chức năng F1–F6 và giải sáu bài toán T1–T6 của đề tài. Chỉ mục, các phép tập hợp, mã nén, xếp hạng và khoảng cách chuỗi đều được cài từ đầu. Thư viện ngoài chỉ lo việc xung quanh như đọc tệp, làm máy chủ và vẽ giao diện. Lucene và Roaring chỉ dùng để đối chứng khi đo.
 
-Các giới hạn được chọn từ đầu: một kho trên một máy, do một người quản lý, nên không có đăng nhập và phân quyền; không nhận dạng chữ trong ảnh quét; tìm theo từ, không theo nghĩa. Trong hai phần mở rộng tùy chọn của đề tài, chỉ mục FM được làm trọn vẹn (@mau-fm); xếp hạng lai với vectơ được thử và đo, nhưng không đưa vào sản phẩm vì lợi cho kiểu câu hỏi này mà hại cho kiểu khác (E17).
+Có những việc ViSearch không làm, và giới hạn này được chọn từ đầu. Mỗi kho nằm trên một máy và do một người quản lý, nên ứng dụng không có đăng nhập hay phân quyền. Nó không nhận dạng chữ trong ảnh quét, và tìm theo từ chứ không theo nghĩa. Đề tài gợi ý hai phần mở rộng. Chỉ mục FM được làm trọn vẹn (@mau-fm), còn xếp hạng lai với vectơ chỉ dừng ở mức thử và đo (E17).
 
 == Đóng góp của nhóm
 
-- *Một lõi tìm kiếm mà mọi thuật toán đều có chứng minh gắn với mã.* Biến trong chứng minh là biến của chương trình; bộ kiểm thử dừng ở từng vòng lặp để kiểm đúng bất biến đã phát biểu (@kiem-thu), và Lean 4 kiểm lại phần tính đúng của cả sáu bài toán (@lean).
-- *Cắt tỉa vẫn đúng khi kho thay đổi.* Bổ đề 5.1 cho phép hiệu chỉnh các cận điểm đã tính sẵn, thay vì tính lại, khi thêm hoặc xóa tài liệu.
-- *Khoảng cách chuỗi hợp với tiếng Việt.* Sai dấu thanh tốn bằng nửa sai chữ mà vẫn là một metric (Định lý 6.1), nên cây BK dùng được. Ví dụ 6.3 cho thấy một cách cho giá khác, thoạt nhìn tự nhiên hơn, làm phép tìm bỏ sót.
-- *Hai cận cho thứ tự giao.* Danh sách ngắn trước là tốt nhất trong trường hợp xấu nhất (Mệnh đề 3.3), và không bao giờ tốn quá hai lần thứ tự tốt nhất (Mệnh đề 3.5).
-- *Tìm theo mẫu trên chính bộ mã nén của chỉ mục.* Nhờ Định lý 8.1, tìm được `*đuôi` hay `đầu*đuôi` mà không phải đọc từ điển, bằng một chỉ mục nhỏ hơn chính từ điển (E15).
-- *Đo ở quy mô thật.* Mọi kết quả đo trên 100.000 văn bản, có Lucene làm đối chứng, chạy lại được bằng một lệnh.
+Thuật toán nào trong lõi cũng có chứng minh, và chứng minh gắn thẳng với mã nguồn. Biến trong chứng minh là biến của chương trình. Bộ kiểm thử dừng ở từng vòng lặp để kiểm đúng bất biến đã phát biểu (@kiem-thu), còn Lean 4 kiểm lại phần tính đúng của cả sáu bài toán (@lean). Phần thực nghiệm đo trên 100.000 văn bản, lấy Lucene làm đối chứng, và chạy lại được bằng một lệnh.
+
+Thứ tự giao các danh sách có hai cận. Giao danh sách ngắn trước là cách tốt nhất trong trường hợp xấu nhất (Mệnh đề 3.3), và trên dữ liệu nào nó cũng không tốn quá hai lần thứ tự tốt nhất (Mệnh đề 3.5). Với xếp hạng, thêm hay xóa tài liệu không buộc phải tính lại các cận điểm. Bổ đề 5.1 cho biết cách hiệu chỉnh để phép cắt tỉa vẫn đúng.
+
+Tiếng Việt cần một khoảng cách chuỗi riêng. ViSearch tính sai dấu thanh bằng nửa sai chữ, và khoảng cách ấy vẫn là một metric (Định lý 6.1) nên dùng được cây BK. Ví dụ 6.3 nêu một cách cho giá thoạt nhìn tự nhiên hơn, nhưng làm phép tìm bỏ sót. Với những mẫu như `*đuôi` hay `đầu*đuôi`, Định lý 8.1 cho phép tìm trên chính bộ mã nén của chỉ mục mà không đọc từ điển.

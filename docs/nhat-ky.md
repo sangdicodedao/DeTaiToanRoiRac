@@ -1763,3 +1763,38 @@ hai cùng trượt. 963 ca đạt, độ phủ nhánh của lõi vẫn là 903/9
 và không còn vi phạm nào.
 
 **Ý nghĩa.** Trước khi nhờ người khác làm một việc, hãy hỏi kết quả nào cần tới nó.
+
+## Chặng 35. Viết lại lời văn của báo cáo
+
+**Mục tiêu.** Bản cũ đủ ý nhưng đọc mệt. Sửa câu chữ của cả báo cáo mà không đụng tới số liệu, định lý và nguồn trích dẫn, và vẫn trong 40 trang.
+
+### Khó đọc ở chỗ nào
+
+Đếm trên phần văn xuôi, không kể bảng, hình và công thức:
+
+| | Bản cũ | Bản mới |
+|---|---|---|
+| dấu chấm phẩy | 138 | 7 |
+| dấu hai chấm | 101 | 18 |
+| câu dài hơn 40 chữ | 45 | 15 |
+| đoạn mở bằng một cụm in đậm | 46 | 0 |
+
+Bản cũ hay nối ba bốn ý bằng dấu chấm phẩy, và mở đoạn bằng một cụm in đậm thay cho câu chuyển ý. Nó cũng nhắc tới p95, MRR hay kappa mà không nói đó là gì.
+Bản mới tách câu, viết phần phân tích thành đoạn văn, nói trước mỗi thuật toán xem nó gỡ khó khăn nào, và giải thích bốn chỉ số ở mục 6.2. Trong 15 câu dài còn
+lại, hơn nửa nằm ở chương chứng minh, nơi cắt câu ra thì điều kiện rời khỏi kết luận.
+
+### Vẫn trong 40 trang
+
+Dễ đọc hơn thì dài hơn: văn xuôi tăng từ khoảng 15 100 lên 16 400 chữ. Cỡ chữ và lề giữ nguyên, nên chỗ phải lấy từ nơi khác. Bỏ những câu nhắc lại điều bảng đã
+nói, rút chữ trong ô bảng, đổi thứ tự vài đoạn để bảng không bị đẩy sang trang sau và để lại khoảng trắng.
+
+### Sửa lời mà không sửa nghĩa
+
+Sửa một câu toán rất dễ làm rơi một điều kiện. Một tập lệnh so hai bản: 45 định nghĩa, định lý, ví dụ và thuật toán còn đủ, 33 cái giống hệt từng chữ. 12 cái đổi
+cách nói thì đọc so từng cái, nghĩa không đổi. Mọi con số, 34 nguồn trích dẫn và 11 công thức đứng riêng dòng của bản cũ đều còn. Số đo vẫn do chương trình đọc từ
+`experiments/results/`, không gõ tay.
+
+**Bằng chứng.** 82 ca kiểm tài liệu, giao diện và nhãn đạt, trong đó có ca tính lại ví dụ ở mục 3.6 bằng chính chương trình. Tệp Word đúng lược đồ. Trên một bản
+sao, điền thử mọi ô còn trống rồi thêm nhãn giả để xem trước bố cục: cả hai trường hợp vẫn đúng 40 trang.
+
+**Ý nghĩa.** Người làm ra hệ thống đọc bản nào cũng hiểu. Báo cáo thì viết cho người chưa thấy nó bao giờ.
