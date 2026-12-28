@@ -1835,10 +1835,12 @@ Số trong phim là của lần chạy trên máy dựng phim, nên thời gian 
 ### Soát trước khi xuất
 
 Phim có 9 000 khung hình, dài đúng 300 giây. Tập lệnh soát tìm khung thiếu, khung hỏng, chỗ đứng hình và khung lạc. Nó bắt được ba khung mất quầng sáng ở chỗ nối giữa
-các tiến trình dựng, sai đúng một phần ba mươi giây, mắt thường khó thấy nhưng vẫn dựng lại. Phần tiếng thì cho máy nhận dạng tiếng Việt nghe từng câu: bản thu sạch sai
-3,6% số chữ, bản đã trộn nhạc và tiếng động sai 4,1%, nên nhạc không lấn lời.
+các tiến trình dựng, sai đúng một phần ba mươi giây, mắt thường khó thấy nhưng vẫn dựng lại.
 
-Giọng đọc tổng hợp bằng máy, cuối phim có ghi rõ. Kèm theo là tệp phụ đề và một bản chỉ có nhạc với tiếng động để thay bằng giọng thật. Phim không nằm trong kho mã, như
-slide và lời nói.
+Bốn nhân vật và người dẫn mỗi người một giọng, đều tổng hợp bằng máy, cuối phim có ghi rõ. Hai bộ nhận dạng tiếng Việt nghe lại từng câu. Vòng đầu bản thu sạch sai 3,6%
+số chữ, có chỗ "chuồng bồ câu" nghe thành "trùng bồ câu". 16 câu được thu lại, mỗi câu từ 12 đến 50 lượt, lấy lượt hai máy nghe ra đúng nhất rồi dựng lại phần hình cho khớp
+miệng. Giờ bản thu sạch và bản đã trộn nhạc, tiếng động cùng sai 2,6%, phần lớn là tên riêng và chữ đồng âm, nên nhạc không lấn lời.
+
+Phim đi kèm tệp phụ đề, không nằm trong kho mã, như slide và lời nói.
 
 **Ý nghĩa.** Phim quảng cáo thì chỉ cần khoe chạy nhanh. Phim cho môn Toán rời rạc phải trả lời câu "vì sao nó đúng", nên ca đối chứng và phần chứng minh chiếm ba mươi giây.
