@@ -1839,7 +1839,8 @@ các tiến trình dựng, sai đúng một phần ba mươi giây, mắt thư�
 
 Bốn nhân vật và người dẫn mỗi người một giọng, đều tổng hợp bằng máy, cuối phim có ghi rõ. Hai bộ nhận dạng tiếng Việt nghe lại từng câu. Vòng đầu bản thu sạch sai 3,6%
 số chữ, có chỗ "chuồng bồ câu" nghe thành "trùng bồ câu". 16 câu được thu lại, mỗi câu từ 12 đến 50 lượt, lấy lượt hai máy nghe ra đúng nhất rồi dựng lại phần hình cho khớp
-miệng. Giờ bản thu sạch và bản đã trộn nhạc, tiếng động cùng sai 2,6%, phần lớn là tên riêng và chữ đồng âm, nên nhạc không lấn lời.
+miệng. Giờ bản thu sạch sai 21/796 chữ (2,6%), tệp phim cuối có đủ nhạc và tiếng động sai 22 chữ (2,8%), phần lớn là tên riêng và chữ đồng âm.
+Một cảnh bị chớp một khung ở phút 1:04 vì máy quay xuất phát lẫn trong cái tủ cũng được dời lại và dựng lại.
 
 Phim đi kèm tệp phụ đề, không nằm trong kho mã, như slide và lời nói.
 
