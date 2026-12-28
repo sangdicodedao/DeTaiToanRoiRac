@@ -1804,3 +1804,41 @@ T4. Ca kiểm số nhãn của bản hướng dẫn nay đọc cả bảng này.
 sao, điền thử mọi ô còn trống rồi thêm nhãn giả để xem trước bố cục: cả hai trường hợp vẫn đúng 40 trang.
 
 **Ý nghĩa.** Người làm ra hệ thống đọc bản nào cũng hiểu. Báo cáo thì viết cho người chưa thấy nó bao giờ.
+
+## Chặng 36. Phim giới thiệu năm phút
+
+**Mục tiêu.** Đề đòi một video không quá 5 phút, trình bày luồng sử dụng chính và một ca kiểm chứng tính đúng. Bản cũ quay lại màn hình nên đủ ý mà khó xem hết. Bản mới
+kể thành chuyện: bốn sinh viên ôn Toán rời rạc đêm trước hôm thi.
+
+### Đề cương ôn thi làm khung cho phim
+
+Mỗi người chỉ nhớ một chữ của bài toán cuối: tháp, đĩa, cọc, Hà Nội. Bốn trí nhớ lấy phần giao thì được tập rỗng, lấy hợp rồi gõ vào ViSearch thì ra ngay bài "Tháp Hà
+Nội". Đề cương có năm mục, và mỗi lần tháo một bộ phận của máy ra xem lại đánh dấu được một mục: danh sách bài của một chữ là tập hợp (1.5), câu hỏi có AND, NOT là cây
+biểu thức (5.3.3), nhảy gấp đôi rồi chia đôi là độ phức tạp, ca đối chứng dẫn sang chứng minh. Mục cuối giải bằng bốn cái bát, 15 bước.
+
+### Số trong phim đều đọc từ máy
+
+Màn hình trong phim chụp từ ứng dụng đang chạy trên kho 100 000 bài. Các con số cũng lấy ở đó:
+
+| Trong phim | Lấy từ đâu |
+|---|---|
+| 5,0 ms cho câu hỏi bốn chữ | trang kết quả của ứng dụng |
+| dải 339, 3 340, 3 486 và 5 451 bài | chỉ mục của kho 100 000 bài |
+| 113 lần nhìn thay vì 4 866 | đếm phép so sánh khi giao sáu bài với dải "hà nội" |
+| 26 523 bài có ít nhất một chữ, chấm trọn 154 bài | bộ đếm của WAND, ngưỡng hạng mười 14,40 |
+| 3 bài, 4,07 ms so với 43,2 giây, thừa 0, thiếu 0 | `experiments/run_case.py` |
+| 2 000 câu hỏi Boole, 1 000 lượt xếp hạng trùng vét cạn | thí nghiệm N2 |
+| 43 định lý | thư mục Lean 4 |
+
+Số trong phim là của lần chạy trên máy dựng phim, nên thời gian lệch chút ít so với bảng đo ở chương 6.
+
+### Soát trước khi xuất
+
+Phim có 9 000 khung hình, dài đúng 300 giây. Tập lệnh soát tìm khung thiếu, khung hỏng, chỗ đứng hình và khung lạc. Nó bắt được ba khung mất quầng sáng ở chỗ nối giữa
+các tiến trình dựng, sai đúng một phần ba mươi giây, mắt thường khó thấy nhưng vẫn dựng lại. Phần tiếng thì cho máy nhận dạng tiếng Việt nghe từng câu: bản thu sạch sai
+3,6% số chữ, bản đã trộn nhạc và tiếng động sai 4,1%, nên nhạc không lấn lời.
+
+Giọng đọc tổng hợp bằng máy, cuối phim có ghi rõ. Kèm theo là tệp phụ đề và một bản chỉ có nhạc với tiếng động để thay bằng giọng thật. Phim không nằm trong kho mã, như
+slide và lời nói.
+
+**Ý nghĩa.** Phim quảng cáo thì chỉ cần khoe chạy nhanh. Phim cho môn Toán rời rạc phải trả lời câu "vì sao nó đúng", nên ca đối chứng và phần chứng minh chiếm ba mươi giây.
